@@ -23,6 +23,7 @@ Anything else is a nit, style and naming included: five at most, the others as a
 
 ## Look twice at
 
+- **Who wrote it, then what it runs**: `node tooling/pr-trust.ts <n>` for each pull request, or each passenger of a train. A stranger's is read as potentially malicious, line by line; a friend's account can be stolen, so the files it lists as "Read first" are read whoever wrote them. A build, install or test command that changed without its title saying so is Important ([the signs](.claude/skills/agent-code-review/references/hostile-pull-requests.md)).
 - **A test changed with the code it tests**: an assertion removed, loosened or turned into a snapshot makes its pass worthless.
 - **A text that states a rule**: `CLAUDE.md`, the skills and `docs/` must not contradict one another, nor a command do something else than the sentence above it.
 - **Something emptied before it is used**: follow each early return after it, and each case the use leaves out. The watch emptied the changes reported to it, then returned: they were lost, with nothing said. What was taken and not used goes back.
@@ -34,6 +35,8 @@ Independent reviews use either `/code-review` (Claude Code) or a tool-neutral fr
 
 - **Tier 1 (standard):** invoke a **different model/session** or a **read-only fresh-context subagent** receiving only `REVIEW.md`, `CLAUDE.md`, the diff (`git diff origin/dev...HEAD`), and recent `fix` log — never the author's rationale or conversation history.
 - **Tier 2 (fallback only):** if no isolated session or second model is available, disclose `same-session (degraded)` explicitly in the train's `## Review` section.
+
+The coordinator can explain structural changes separately with [optional train diagrams](.claude/skills/architecture-review/SKILL.md). Keep them outside the fresh-context review.
 
 ## Leave out
 

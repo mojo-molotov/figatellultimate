@@ -21,10 +21,13 @@
     "batch:preflight": "node tooling/batch-preflight.ts",
     "commit:safe": "node tooling/commit-safe.ts",
     "gitflow:report": "node tooling/gitflow-report.ts",
+    "skill:eval": "node tooling/skill-eval.ts",
+    "issue:audit": "node tooling/issue-audit.ts",
     "issue:evidence": "node tooling/issue-evidence.ts",
     "project:audit": "node tooling/project-audit.ts",
     "project:move": "node tooling/project-move.ts",
     "session:start": "node tooling/session-start.ts",
+    "todo:reconcile": "node tooling/todo-reconcile.ts",
     "issues:bulk": "node tooling/bulk-issues-cli.ts",
     "translations:report": "node tooling/translations-report.ts",
     "content:lint": "node tooling/content-lint.ts",
@@ -94,7 +97,7 @@
     "dependency-cruiser": "18.9.1",
     "eslint": "10.17.0",
     "eslint-import-resolver-typescript": "4.4.6",
-    "eslint-plugin-import-x": "4.20.2",
+    "eslint-plugin-import-x": "4.20.4",
     "eslint-plugin-react-hooks": "7.1.1",
     "fast-check": "4.11.0",
     "happy-dom": "21.0.4",
@@ -104,7 +107,7 @@
     "mdast-util-from-markdown": "2.1.0",
     "mdast-util-to-string": "4.0.0",
     "playwright": "1.66.0",
-    "prettier": "3.10.2",
+    "prettier": "3.10.3",
     "publint": "0.3.25",
     "speedscope": "1.25.0",
     "tsdown": "0.23.9",
@@ -113,6 +116,7 @@
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
     "valibot": "1.6.0",
-    "vitest": "5.1.0"
+    "vitest": "5.1.0",
+    "yaml": "2.9.1"
   }
 }

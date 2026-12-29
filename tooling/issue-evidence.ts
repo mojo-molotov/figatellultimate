@@ -21,6 +21,7 @@ import { parseArgs } from 'node:util';
 
 import * as v from 'valibot';
 
+import { creditedHandles, externalHandles } from './contributor-credit.ts';
 import { checkDoneWhenEvidence, extractDoneWhenCriteria } from './evidence-check.ts';
 import { read, runGh, type Gh } from './train.ts';
 
@@ -79,7 +80,7 @@ export function evidenceMarkdown(review: Review, input: unknown) {
   const pending: string[] = [];
 
   for (const [index, row] of proof.items.entries()) {
-    const line = `- ${row.criterion} **(${row.kind})** — ${row.evidence.trim() || 'Evidence required'}`;
+    const line = `- ${row.criterion} **(${row.kind})**: ${row.evidence.trim() || 'Evidence required'}`;
 
     if (rows[index]?.evidence) verified.push(line);
     else pending.push(line);
@@ -98,6 +99,40 @@ export function evidenceMarkdown(review: Review, input: unknown) {
   if (pending.length) lines.push('', '### Human review required', ...pending);
 
   return { ok: result.ok, markdown: lines.join('\n') + '\n' };
+}
+
+/** A private reminder only. Unavailable comment or commit history must never block the evidence report. */
+export function creditReminder({ issue, pr }: Pick<Review, 'issue' | 'pr'>, gh: Gh = runGh): string {
+  try {
+    const rows = (path: string, query: string) =>
+      read(gh, ['api', '--paginate', `repos/{owner}/{repo}/${path}?per_page=100`, '--jq', query])
+        .split(/\r?\n/)
+        .filter(Boolean);
+
+    const commenters = externalHandles(
+      rows(`issues/${String(issue)}/comments`, '.[] | select(.user.type != "Bot") | .user.login'),
+    );
+
+    if (!commenters.length) return '';
+
+    const trailers = rows(`pulls/${String(pr)}/commits`, '.[] | .commit.message | @json')
+      .map((row) => v.parse(v.string(), JSON.parse(row)))
+      .filter((message) => /(?:Reviewed|Suggested|Reported)-by:/i.test(message))
+      .map((input) =>
+        execFileSync('git', ['-c', 'trailer.separators=:#', 'interpret-trailers', '--parse'], {
+          input,
+          encoding: 'utf8',
+        }),
+      )
+      .join('\n');
+
+    const credited = new Set(creditedHandles(trailers).map((handle) => handle.toLowerCase()));
+    const missing = commenters.filter((handle) => !credited.has(handle.toLowerCase()));
+
+    return missing.length ? `Consider credit for ${missing.join(', ')}.` : '';
+  } catch {
+    return '';
+  }
 }
 
 function readReview(issue: string, pr: string): Review {
@@ -244,6 +279,9 @@ if (import.meta.main) {
       );
 
     const review = readReview(issue, pr);
+    const reminder = creditReminder(review);
+
+    if (reminder) process.stderr.write(`${reminder}\n`);
 
     if (file === undefined && values.set === undefined) {
       if (values.post === true) throw new Error('--post requires either checklist.json or --set entries.');

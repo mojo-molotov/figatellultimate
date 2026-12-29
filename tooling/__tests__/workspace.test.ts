@@ -24,7 +24,12 @@ import { format } from 'prettier';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-import { extractErrorLines, formatLogError, stripAnsi } from '../../.claude/skills/ci-triage/scripts/ci-report.mts';
+import {
+  extractErrorLines,
+  formatLogError,
+  jobOutcome,
+  stripAnsi,
+} from '../../.claude/skills/ci-triage/scripts/ci-report.mts';
 import { addTestTags, reportersFor } from '../allure.ts';
 import { discoverPackages } from '../boundaries/roles.ts';
 import { CHECK_WAVES, runCheckWaves } from '../check.ts';
@@ -258,6 +263,79 @@ function uncalledToolingModules(): string[] {
   return [...modules].filter((module) => !reached.has(module)).sort();
 }
 
+/**
+ * `tooling/` scripts run by a single skill and nothing else (no manifest, workflow, hook, rule, doc, or shared tooling
+ * import). Such scripts belong in `.claude/skills/<skill>/scripts/` rather than `tooling/`.
+ */
+function singleSkillToolingModules(): {
+  readonly singleSkill: string[];
+  readonly shared: ReadonlySet<string>;
+  readonly skillsByModule: ReadonlyMap<string, ReadonlySet<string>>;
+} {
+  const files = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  })
+    .split('\0')
+    .filter((path) => path !== '' && !path.endsWith('/') && existsSync(join(ROOT, path)));
+
+  const code = files.filter((path) => /\.(m?ts|tsx|[mc]?js)$/.test(path) && !path.endsWith('.d.ts'));
+  const modules = new Set(code.filter((path) => /^tooling\/.*\.m?ts$/.test(path) && !isTestCode(path)));
+
+  const ownerOf = (test: string): string | undefined =>
+    [...modules]
+      .filter(
+        (module) =>
+          posix.dirname(test) === `${posix.dirname(module)}/__tests__` &&
+          [`${stemOf(module)}.`, `${stemOf(module)}-`].some((prefix) => basename(test).startsWith(prefix)),
+      )
+      .sort((a, b) => stemOf(b).length - stemOf(a).length)[0];
+
+  const skillOf = (path: string): string | undefined => /^\.claude\/skills\/([^/]+)\//.exec(path)?.[1];
+  const skillsByModule = new Map<string, Set<string>>();
+  const shared = new Set<string>(CHECKED_BY_OWN_TEST);
+
+  for (const file of files) {
+    const skill = skillOf(file);
+    const isCode = code.includes(file);
+
+    for (const target of callsIn(file, isCode)) {
+      if (!modules.has(target)) continue;
+
+      if (skill === undefined) shared.add(target);
+      else {
+        const set = skillsByModule.get(target) ?? new Set<string>();
+
+        set.add(skill);
+        skillsByModule.set(target, set);
+      }
+    }
+
+    if (!isCode) continue;
+
+    const owner = isTestCode(file) ? ownerOf(file) : undefined;
+
+    for (const target of importsOf(file, modules)) {
+      if (target === file || target === owner) continue;
+
+      if (skill === undefined) shared.add(target);
+      else {
+        const set = skillsByModule.get(target) ?? new Set<string>();
+
+        set.add(skill);
+        skillsByModule.set(target, set);
+      }
+    }
+  }
+
+  const singleSkill = [...modules]
+    .filter((module) => !shared.has(module) && skillsByModule.get(module)?.size === 1)
+    .sort();
+
+  return { singleSkill, shared, skillsByModule };
+}
+
 describe('workspace invariants', () => {
   it('runs every tooling module from somewhere other than its own tests', () => {
     const uncalled = uncalledToolingModules();
@@ -266,6 +344,15 @@ describe('workspace invariants', () => {
     expect(uncalled).not.toContain('tooling/gitflow.ts');
     expect(uncalled).not.toContain('tooling/console.setup.ts');
     expect(uncalled).toEqual([]);
+  });
+
+  it('keeps single-skill scripts inside their skill scripts/ folder rather than tooling/', () => {
+    const { singleSkill, shared, skillsByModule } = singleSkillToolingModules();
+
+    // Precondition: the scan discovers both shared tooling modules and skill references.
+    expect(shared.has('tooling/gitflow.ts')).toBe(true);
+    expect(skillsByModule.size).toBeGreaterThan(0);
+    expect(singleSkill).toEqual([]);
   });
 
   it('keeps every test file in a sibling `__tests__` folder, and its temporary files out of the sources', () => {
@@ -421,6 +508,32 @@ describe('workspace invariants', () => {
 
     expect(passed.ok).toBe(true);
     expect(passed.outcomes).toHaveLength(2);
+  });
+
+  it('reports the step stopped by the job time limit even when GitHub also reports cancellation', () => {
+    const job = { databaseId: 1, name: 'Example app', conclusion: 'cancelled' };
+
+    const steps = [
+      { name: 'Set up job', conclusion: 'success' },
+      { name: 'Exercise navigation in Chromium', conclusion: 'cancelled' },
+      { name: 'Upload', conclusion: 'skipped' },
+    ];
+
+    const notes = ['The job has exceeded the maximum execution time of 1h0m0s', 'The operation was canceled.'];
+
+    expect(jobOutcome({ ...job, steps }, notes)).toEqual({ infra: false, step: 'Exercise navigation in Chromium' });
+
+    const cleanup = [
+      { name: 'Build', conclusion: 'failure' },
+      { name: 'Upload logs', conclusion: 'cancelled' },
+    ];
+
+    expect(jobOutcome({ ...job, steps: cleanup }, notes)).toEqual({ infra: false, step: 'Upload logs' });
+    expect(jobOutcome(job, ['The job was not acquired by Runner'])).toEqual({ infra: true });
+    expect(jobOutcome({ ...job, conclusion: 'timed_out', steps }, [])).toEqual({
+      infra: false,
+      step: 'Exercise navigation in Chromium',
+    });
   });
 
   it('strips CSI and OSC escape sequences and preserves stderr details in ci-report.mts', () => {

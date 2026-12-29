@@ -1,4 +1,4 @@
-import { applySetFlags, evidenceMarkdown, evidenceTemplate, postEvidence } from '../issue-evidence.ts';
+import { applySetFlags, creditReminder, evidenceMarkdown, evidenceTemplate, postEvidence } from '../issue-evidence.ts';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -9,6 +9,12 @@ import {
 } from '../evidence-check.ts';
 
 describe('evidence-check', () => {
+  it('keeps evidence indexes tied to the first Done when section', () => {
+    const body = '## Acceptance criteria\n- [ ] Old\n## Done when\n- [x] First\n## Done when\n- [ ] Later';
+
+    expect(extractDoneWhenCriteria(body)).toEqual(['First']);
+  });
+
   it('extracts Done when bullets and passes when every criterion has evidence', () => {
     const body = '## Scope\n\nDo work.\n\n## Done when\n\n- [x] CLI exits 0.\n- Tests pass.\n\n## Notes\n\nNone.';
 
@@ -72,8 +78,9 @@ describe('reviewing the current issue against a PR head', () => {
     });
 
     expect(complete.ok).toBe(true);
+    expect(complete.markdown).not.toContain('\u2014');
     expect(complete.markdown).toContain(review.head);
-    expect(complete.markdown).toContain('VoiceOver announced results on Safari');
+    expect(complete.markdown).toContain('**(human)**: VoiceOver announced results on Safari');
     expect(complete.markdown).not.toContain('Closes #');
   });
   it('keeps wrapped criteria and excludes examples in comments or code fences', () => {
@@ -169,5 +176,30 @@ describe('reviewing the current issue against a PR head', () => {
     expect(updated).toEqual({ prUrl: 'https://updated', issueUrl: 'https://updated' });
     expect(patchCalls.some((call) => call.includes('PATCH repos/{owner}/{repo}/issues/comments/700'))).toBe(true);
     expect(patchCalls.some((call) => call.includes('PATCH repos/{owner}/{repo}/issues/comments/800'))).toBe(true);
+  });
+});
+
+describe('issue feedback credit', () => {
+  it.each([
+    ['Reviewed-by: @Ada', 'Consider credit for @Ben.'],
+    ['Refs #12\nReviewed-by: @Ada', 'Consider credit for @Ben.'],
+    ['Suggested-by: @ada\nReported-by: @Ben\nCloses #12', ''],
+    ['Reviewed-by: @Ada\n\nA paragraph follows.', 'Consider credit for @Ada, @Ben.'],
+  ])('checks actual trailers in %j', (message, expected) => {
+    const reminder = creditReminder({ issue: 12, pr: 34 }, (args) => {
+      const commits = args.includes('repos/{owner}/{repo}/pulls/34/commits?per_page=100');
+
+      return {
+        status: 0,
+        stdout: commits ? JSON.stringify('Fix\n\n' + message) : 'mojo-molotov\nAda\nhelper[bot]\nBen\nada\n',
+        stderr: '',
+      };
+    });
+
+    expect(reminder).toBe(expected);
+  });
+
+  it('keeps evidence available when the optional lookup fails', () => {
+    expect(creditReminder({ issue: 12, pr: 34 }, () => ({ status: 1, stdout: '', stderr: 'offline' }))).toBe('');
   });
 });

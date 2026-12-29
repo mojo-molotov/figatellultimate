@@ -449,6 +449,8 @@ export type MissingImageDiagnostic = DiagnosticOf<
   'missing-image',
   'error',
   {
+    /** The path needs quoting or encoding even when the file exists. */
+    readonly bareSpace?: true;
     readonly image: string;
     /** The frontmatter field or the declaration (`folderPages.images["news"]`); `null` for the entry's body. */
     readonly field: string | null;

@@ -1,5 +1,9 @@
 /** The branches `pnpm branches` may delete: those a merged pull request holds whole, and no other. */
-import { describe, expect, it } from 'vitest';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it, onTestFinished } from 'vitest';
 
 import { type Branch, judgeBranches, planWorktreeCleanup, type Pull } from '../branches.ts';
 
@@ -123,4 +127,98 @@ describe('planWorktreeCleanup', () => {
       },
     ]);
   });
+});
+
+it('keeps ignored notes, nested checkouts and a detached rebase when deleting merged branches', () => {
+  const root = mkdtempSync(join(tmpdir(), 'branch cleanup '));
+
+  onTestFinished(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  const git = (cwd: string, ...args: string[]) =>
+    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], {
+      cwd,
+      encoding: 'utf8',
+      stdio: 'pipe',
+    }).trim();
+
+  git(root, 'init', '-b', 'dev');
+  git(root, 'init', '--bare', join(root, 'origin.git'));
+  git(root, 'remote', 'add', 'origin', join(root, 'origin.git'));
+  writeFileSync(join(root, '.gitignore'), 'TODO.md\n.tmp/\nnode_modules/\n');
+  writeFileSync(join(root, 'file'), 'base');
+  git(root, 'add', '.gitignore', 'file');
+  git(root, 'commit', '-m', 'base');
+
+  const names = ['notes', 'nested', 'late', 'clean', 'rebasing'];
+
+  for (const name of names) git(root, 'worktree', 'add', '-b', 'fix/' + name, join(root, '.tmp', name));
+
+  const folder = (name: string) => join(root, '.tmp', name);
+  const inner = join(folder('nested'), '.tmp', 'inner');
+
+  mkdirSync(join(folder('clean'), 'node_modules'));
+  writeFileSync(join(folder('clean'), 'node_modules', 'built'), 'generated');
+  git(root, 'worktree', 'add', '--detach', inner);
+  writeFileSync(join(inner, 'draft'), 'draft');
+  writeFileSync(join(folder('notes'), 'TODO.md'), 'keep');
+  writeFileSync(join(root, 'file'), 'dev');
+  git(root, 'commit', '-am', 'dev');
+  writeFileSync(join(folder('rebasing'), 'file'), 'branch');
+  git(folder('rebasing'), 'commit', '-am', 'branch');
+
+  const pulls = names.map((name, index) =>
+    pull(index + 1, 'fix/' + name, 'MERGED', git(root, 'rev-parse', 'fix/' + name)),
+  );
+
+  expect(
+    spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', 'rebase', 'dev'], {
+      cwd: folder('rebasing'),
+    }).status,
+  ).toBe(1);
+  expect(git(folder('rebasing'), 'rev-parse', '--abbrev-ref', 'HEAD')).toBe('HEAD');
+
+  // Substitute only GitHub. Let Git return a clean status before the late note arrives.
+  const preload = join(root, 'edge.mjs');
+
+  writeFileSync(
+    preload,
+    `
+    import child from 'node:child_process';
+    import { syncBuiltinESMExports } from 'node:module';
+    import { writeFileSync } from 'node:fs';
+    import { join } from 'node:path';
+    const spawn = child.spawnSync;
+    child.spawnSync = (command,args,options) => {
+      if (command === 'gh') return {status:0,stdout:JSON.stringify(${JSON.stringify(pulls)})};
+      const result = spawn(command,args,options);
+      if (command === 'git' && args.includes('status') && args[1].endsWith('late'))
+        writeFileSync(join(args[1],'TODO.md'),'keep');
+      return result;
+    };
+    syncBuiltinESMExports();
+  `,
+  );
+
+  const output = execFileSync(
+    process.execPath,
+    ['--import', './edge.mjs', join(import.meta.dirname, '..', 'branches.ts'), '--worktrees', '--delete'],
+    { cwd: root, encoding: 'utf8' },
+  );
+
+  expect(output).toContain('TODO.md');
+  expect(output).toContain('inner');
+  expect(output).toContain('rebase');
+  expect(existsSync(join(inner, 'draft'))).toBe(true);
+  expect(existsSync(folder('clean'))).toBe(false);
+
+  for (const name of ['notes', 'late']) expect(existsSync(join(folder(name), 'TODO.md'))).toBe(true);
+
+  expect(git(root, 'branch', '--list', 'fix/*', '--format=%(refname:short)').split('\n')).toEqual([
+    'fix/late',
+    'fix/nested',
+    'fix/notes',
+    'fix/rebasing',
+  ]);
 });

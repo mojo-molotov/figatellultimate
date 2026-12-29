@@ -112,6 +112,7 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
   const grid = rt.el('div', 'grid-2');
   const progCard = rt.el('section', 'card');
 
+  progCard.id = 'roadmap-progress';
   progCard.append(rt.el('h2', undefined, 'Overall progress'));
   const hero = rt.el('div', 'ring-hero');
 
@@ -322,6 +323,8 @@ function mountRoadmapBoard(rt: DashRuntime, raw: unknown): void {
   }));
 
   const card = rt.el('section', 'card');
+
+  card.id = 'roadmap-board';
   const head = rt.el('div', 'card-head');
   const ctls = rt.el('div', 'controls');
   const search = rt.search('Filter milestones');
@@ -481,6 +484,7 @@ function mountRoadmapTable(rt: DashRuntime, raw: unknown): void {
 
   const card = rt.el('section', 'card');
 
+  card.id = 'roadmap-table';
   card.append(rt.el('h2', undefined, 'Milestone list'));
   const wrap = rt.el('div', 'table-wrap');
 
@@ -565,25 +569,33 @@ export function renderRoadmapDashboard(markdown: string, options: DashboardRun =
   const kpis: DashboardKpi[] = [
     {
       label: 'Overall progress',
-      tab: 'comparison',
+      tab: 'overview',
+      target: 'roadmap-progress',
+      targetLabel: 'Overall progress',
       value: `${String(overallPct)}%`,
       sub: `${String(totalClosed)} / ${String(totalIssues)} closed`,
     },
     {
       label: 'Completed milestones',
       tab: 'table',
+      target: 'roadmap-table',
+      targetLabel: 'Milestone list',
       value: `${String(completed)} / ${String(milestones.length)}`,
       tone: 'ok',
     },
     {
       label: 'Open issues',
       tab: 'board',
+      target: 'roadmap-board',
+      targetLabel: 'Milestones',
       value: String(remaining),
       tone: remaining === 0 ? 'ok' : 'neutral',
     },
     {
       label: 'Active milestones',
       tab: 'board',
+      target: 'roadmap-board',
+      targetLabel: 'Milestones',
       value: String(milestones.filter((m) => m.pct > 0 && m.pct < 100).length),
     },
   ];

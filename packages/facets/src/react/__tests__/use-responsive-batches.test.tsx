@@ -22,6 +22,7 @@ function Harness({
     activeDesktopBatch,
     loadedScrollBatches,
     hasMoreScroll,
+    loadMore,
     sentinelRef,
     selectPage,
     prefetchPage,
@@ -42,6 +43,11 @@ function Harness({
       <span data-testid="desktop-items">{(activeDesktopBatch ?? []).join(',')}</span>
       <span data-testid="scroll-items">{loadedScrollBatches.flat().join(',')}</span>
       <span data-testid="more">{String(hasMoreScroll)}</span>
+      {hasMoreScroll ? (
+        <button type="button" onClick={loadMore}>
+          Load more
+        </button>
+      ) : null}
       <button
         type="button"
         onClick={() => {
@@ -163,6 +169,23 @@ describe('useResponsiveBatches', () => {
 
     rerender(<Harness batchUrls={['/third/2']} load={load} onDrawn={(items) => drawn.push(items)} />);
     expect(new Set(drawn)).toEqual(new Set(['/third/2: ']));
+  });
+
+  it('accepts Load more as soon as a replacement phone list is committed', async () => {
+    stubMatchMedia(true);
+    const load = vi.fn((url: string) => Promise.resolve([url]));
+    const { rerender } = render(<Harness batchUrls={[]} load={load} />);
+
+    // Exercise the first committed control before passive effects run, without a second click.
+    const click = vi.fn().mockImplementationOnce(() => {
+      screen.getByRole('button', { name: 'Load more' }).click();
+    });
+
+    rerender(<Harness batchUrls={['/filtered/2']} load={load} onDrawn={click} />);
+    expect(load).toHaveBeenCalledExactlyOnceWith('/filtered/2');
+    await waitFor(() => {
+      expect(screen.getByTestId('scroll-items').textContent).toBe('/filtered/2');
+    });
   });
 
   it('says nothing of a page that fails once the reader has left it', async () => {

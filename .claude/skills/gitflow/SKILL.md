@@ -33,18 +33,19 @@ Short-lived work (`feature/<name>`, `fix/<name>`, `wagon/<name>` and `dependabot
 
    The prefix is `feature/` or `fix/`, never `feat/` or `docs/`: `tooling/gitflow.ts` refuses any other in CI. Name the branch right before pushing, since renaming it on GitHub closes its open pull request, and a new one has to be opened.
 
-2. Commit by subject ([references/commits.md](references/commits.md)), run `pnpm check`, then push and open the pull request:
+2. Commit by subject ([references/commits.md](references/commits.md)), run `pnpm check`, then push and open the pull request as a draft assigned to yourself:
 
    ```sh
    git push -u origin feature/<name>
-   gh pr create --base dev --title "<the squashed commit's header>"
+   gh pr create --base dev --draft --assignee @me --title "<the squashed commit's header>"
    ```
 
-   The title becomes the commit on `dev`: a Conventional Commits header.
+   The title becomes the commit on `dev`: a Conventional Commits header. Mark it ready (`gh pr ready`) once CI is green and it is ready to board a train. On same-repo PRs, `tooling/pr-labels.ts` defaults missing assignees by branch class without overriding manual choices (never via `pull_request_target`). Because local sessions share `@mojo-molotov` with `CODEOWNERS`, GitHub skips self-review requests; see [assignment and Draft/Ready semantics](../../../docs/contributing/triage.md#assignment-and-draftready-semantics).
 
 3. Wait for CI (the ci-triage skill).
 4. Reread the diff against the rules of the skills its files fall under (docs-writing for a page or the published skill, report-dashboards for a dashboard, test-families for a test): a fault a skill already names is not the train's review's to find.
-5. Once every check is green, it boards a train (below), the only way into `dev` for a feature or a fix, alone or with others. A pull request gets no `/code-review` of its own: its CI is enough to board, and the train is reviewed whole before it reaches `dev`. A comment tells its author so (`tooling/train-notice.ts`).
+5. Give each thing a comment asks for a checkbox, and tick it once finished ([Boxes in comments](../issue-delivery/SKILL.md#boxes-in-comments)): an open box holds the pull request back.
+6. Once every check is green and no box is open, it boards a train (below), the only way into `dev` for a feature or a fix, alone or with others. A pull request gets no `/code-review` of its own: its CI and its reconciled boxes are enough to board, and the train is reviewed whole before it reaches `dev`. A comment tells its author so (`tooling/train-notice.ts`).
 
 One subject per branch. Two subjects in the working tree are two branches: stage one, commit it, and start the other from `dev`. When `dev` moved meanwhile, rebase the feature on it (`git rebase origin/dev`, then `git push --force-with-lease`): never force a branch someone else works on.
 
@@ -90,7 +91,7 @@ git branch --force dev origin/dev
 
 - Never push to `main` or `dev`, never force either, and never push with `--no-verify`, but for the one case below.
 - Never merge with a failing or pending check, never with `--admin`.
-- Never merge a train into `dev` without an answered review of its diff at the head being merged (or, for prose, at the head before a fix proved by a command). A pull request boards on green checks alone, and never joins `dev` without a train. Dependabot's are read one by one, by the dependabot skill, before they board. A batch, a version pull request and a back-merge carry commits already reviewed into `dev`, or the versions changesets wrote: their review is the user's agreement on the head whose checks were read, which `tooling/main-merge.ts` takes as an argument (a back-merge goes through `tooling/train-merge.ts`). A hotfix brings new code: it gets `/code-review` like a train.
+- Never merge a train into `dev` without an answered review of its diff at the head being merged (or, for prose, at the head before a fix proved by a command). A pull request boards on green checks with no box left open in its comments, and never joins `dev` without a train. Dependabot's are read one by one, by the dependabot skill, before they board. A batch, a version pull request and a back-merge carry commits already reviewed into `dev`, or the versions changesets wrote: their review is the user's agreement on the head whose checks were read, which `tooling/main-merge.ts` takes as an argument (a back-merge goes through `tooling/train-merge.ts`). A hotfix brings new code: it gets `/code-review` like a train.
 - While a `batch/*` pull request to `main` is open, merge nothing into `dev`: the batch tests one revision. Open other pull requests meanwhile, and merge them after the batch.
 - Never merge into `main` without the user's agreement for that batch, release or hotfix.
 - Never squash `batch/*`, `release/*`, `changeset-release/*`, `hotfix/*` or `main` back-merges: those use `--merge` to keep `main` and `dev` linked. Nor `train/*`: its passengers would become one commit, their messages lost and none of them revertible alone.

@@ -6,6 +6,7 @@ import { dirname, join, matchesGlob, relative } from 'node:path';
 import ts from 'typescript';
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
+import { parse as parseYaml } from 'yaml';
 
 import { FULL_MATRIX, isPlatformSensitive, LIGHT_MATRIX, selectCiMatrix } from '../ci-matrix.ts';
 import { TOOLING_SUITE_NAMES, TOOLING_SUITES } from '../tooling-suites.ts';
@@ -269,7 +270,9 @@ describe('GitHub Actions', () => {
     const mainParams: unknown = Reflect.get(Object(statusRuleOf(mainRuleset)), 'parameters');
 
     expect(reviewWorkflow).toMatch(/^ {4}name: Review answered$/m);
-    expect(reviewWorkflow).toContain('types: [opened, edited, synchronize, reopened, ready_for_review]');
+    expect(reviewWorkflow).toContain(
+      'types: [opened, edited, synchronize, reopened, ready_for_review, assigned, unassigned]',
+    );
     // Draft-skipped events must not share a concurrency group with live ready runs (a stale edited payload can arrive
     // after ready_for_review and cancel it, leaving the required check skipped).
     expect(reviewWorkflow).toMatch(
@@ -279,6 +282,14 @@ describe('GitHub Actions', () => {
     expect(reviewWorkflow).toContain('github.event.pull_request.draft == false');
     expect(reviewWorkflow).toContain('node tooling/train-merge.ts --check "$PR_NUMBER"');
     expect(reviewWorkflow).toContain('ref: dev');
+    expect(reviewWorkflow).not.toMatch(/^\s*issue_comment:/m);
+    expect(reviewWorkflow).not.toMatch(/^\s*checks:\s*write/m);
+    expect(reviewWorkflow).toMatch(/creating, editing, or deleting a general PR comment/i);
+    expect(reviewWorkflow).toContain('node tooling/train-merge.ts <n>');
+
+    const trainGuide = readFileSync(join(ROOT, '.claude', 'skills', 'gitflow', 'references', 'train.md'), 'utf8');
+
+    expect(trainGuide).toMatch(/creating, editing, or deleting a general PR comment \(`issue_comment`\)/i);
     expect(Reflect.get(Object(devRuleset), 'enforcement')).toBe('active');
     expect(Reflect.get(Object(devRuleset), 'bypass_actors')).toEqual([]);
     expect(hasLinearHistory(devRuleset)).toBe(false);
@@ -728,6 +739,27 @@ describe('GitHub Actions', () => {
         return matchesGlob(path, glob) || matchesGlob(`${path}/file`, glob);
       });
 
+    const config = ts.readConfigFile(join(ROOT, 'tsconfig.check.json'), (path) => ts.sys.readFile(path));
+    const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, ROOT);
+    const program = ts.createProgram(parsed.fileNames, parsed.options);
+
+    const sources = program
+      .getSourceFiles()
+      .map((file) => relative(ROOT, file.fileName).replaceAll('\\', '/'))
+      .filter((path) => !path.startsWith('../') && !path.split('/').includes('node_modules'));
+
+    const inputsRoot = turbo.tasks['//#typecheck:root']?.inputs ?? [];
+
+    expect(sources).toContain('examples/next/scripts/browse-anchor.ts');
+    expect(
+      sources.filter(
+        (path) =>
+          !covers(inputsRoot, path) ||
+          inputsRoot.some((input) => input.startsWith('!') && matchesGlob(path, input.slice(1))),
+      ),
+    ).toEqual([]);
+    expect(covers(turbo.tasks['//#test:tooling:repo']?.inputs, '.changeset/sample.md')).toBe(true);
+
     // Complete, disjoint partition of all tooling tests across the 6 Turbo suites.
     const discovered = readdirSync(join(ROOT, 'tooling'), { recursive: true, encoding: 'utf8' })
       .map((path) => `tooling/${path.replaceAll('\\', '/')}`)
@@ -897,6 +929,42 @@ describe('GitHub Actions', () => {
     expect(downloads.filter(({ byPattern }) => !byPattern)).toEqual([]);
   });
 
+  it('builds the default site and checks example parity on each desktop platform', () => {
+    const workflow: unknown = parseYaml(read('.github/workflows/scaffold.yml'));
+    const step = v.object({ run: v.optional(v.string()), 'working-directory': v.optional(v.string()) });
+    const schema = v.object({ jobs: v.object({ parity: v.object({ steps: v.array(step) }) }) });
+    const { steps } = v.parse(schema, workflow).jobs.parity;
+    const [catalog, pack, create, build] = steps.slice(-4);
+
+    expect(workflow).toMatchObject({
+      jobs: {
+        parity: {
+          'runs-on': '${{ matrix.os }}',
+          strategy: { matrix: { os: ['ubuntu-latest', 'windows-latest', 'macos-latest'] } },
+        },
+      },
+    });
+    expect(catalog?.run).toContain('catalog.test.ts');
+    expect(pack?.run).toContain('pnpm pack');
+    expect(create?.run).toContain('node tooling/release/local-registry.mts');
+    expect(create?.run).toContain('--scaffold --verdaccio');
+    // A public version with the same number would block the local publish or mask a missing tarball.
+    const local = { access: '$all', publish: '$authenticated' };
+    const registry: unknown = parseYaml(read('.github/verdaccio.yaml'));
+
+    expect(read('tooling/release/local-registry.mts')).toContain('../../.github/verdaccio.yaml');
+    expect(registry).toMatchObject({
+      packages: { '@figatellultimate/*': local, 'create-figatellultimate': local, '**': { proxy: 'npmjs' } },
+    });
+    expect(registry).not.toHaveProperty(['packages', '@figatellultimate/*', 'proxy']);
+    expect(registry).not.toHaveProperty(['packages', 'create-figatellultimate', 'proxy']);
+    expect(create?.run).toContain('npm create figatellultimate@latest site -- --yes');
+    expect(build).toEqual({
+      'working-directory': '${{ runner.temp }}/site',
+      run: 'npm run build\nnpm run typecheck\n',
+    });
+  });
+
   it('publishes to npm by hand only, what was verified, the right to publish given to one job @allure.label.tag:security', async () => {
     const release = readFileSync(join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
     const [head = '', ...jobs] = release.split(/^(?= {2}\w+:\n {4}name: )/m);
@@ -946,7 +1014,18 @@ describe('GitHub Actions', () => {
 
     // What npm serves is read back after the publish, by a job that holds no right to publish.
     expect(published).toContain('needs: [publish]');
-    expect(published).toContain('node tooling/release/verify-published.mts');
+    const step = v.object({ run: v.optional(v.string()), 'working-directory': v.optional(v.string()) });
+    const schema = v.object({ jobs: v.object({ published: v.object({ steps: v.array(step) }) }) });
+    const { steps } = v.parse(schema, parseYaml(release)).jobs.published;
+    const [install, verifyStep, create, build, browse] = steps.slice(-5);
+
+    expect(install?.run).toContain('pnpm exec playwright install --with-deps chromium');
+    expect(verifyStep?.run).toContain('node tooling/release/verify-published.mts');
+    expect(create?.['working-directory']).toBe('${{ runner.temp }}');
+    expect(create?.run).toContain('/packages/create-figatellultimate/package.json');
+    expect(create?.run).toContain('npm create "figatellultimate@$version" site -- --yes');
+    expect(build).toEqual({ 'working-directory': '${{ runner.temp }}/site', run: 'npm run build' });
+    expect(browse?.run).toBe('node tooling/site-a11y.ts "$RUNNER_TEMP/site" --navigation');
     // Nothing is announced before npm serves it.
     expect(announce).toContain('needs: [published]');
     expect(announce).toContain('node tooling/release/announce.mts --post');

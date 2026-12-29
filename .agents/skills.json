@@ -5,7 +5,7 @@
       "name": "agent-code-review",
       "path": ".claude/skills/agent-code-review/SKILL.md",
       "userInvoked": false,
-      "description": "Use this skill whenever finding, installing, updating, or auditing third-party skills, plugins, MCP servers, hooks, or install scripts, or checking for infection. Not for ordinary PRs."
+      "description": "Use this skill whenever finding, installing, updating, or auditing third-party skills, plugins, MCP servers, hooks, or install scripts, checking for infection, or reading a stranger's pull request or a suspicious one. Not for our own PRs."
     },
     {
       "name": "agent-loops",
@@ -17,7 +17,7 @@
       "name": "animation",
       "path": ".claude/skills/animation/SKILL.md",
       "userInvoked": false,
-      "description": "Use this skill whenever designing, implementing or debugging visual composition, typography, illustrations, UI motion, transitions, 3D scenes or `@figatellultimate/visual-effects`."
+      "description": "Use this skill whenever designing, implementing or debugging visual composition, typography, UI motion, transitions or `@figatellultimate/visual-effects` (use modeling for physical objects and materials, camera for framing and orbits)."
     },
     {
       "name": "architecture-review",
@@ -137,7 +137,7 @@
       "name": "test-families",
       "path": ".claude/skills/test-families/SKILL.md",
       "userInvoked": false,
-      "description": "Use this skill whenever choosing a test layer, widening existing tests (`break-code.ts`), or writing regression tests."
+      "description": "Use this skill whenever choosing a test layer, widening existing tests (`break-code.mts`), or writing regression tests."
     },
     {
       "name": "verify",

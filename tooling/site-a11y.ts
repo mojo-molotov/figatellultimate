@@ -1,10 +1,12 @@
 /**
- * Runs an automated `axe-core` WCAG 2.2 AA accessibility check against a freshly scaffolded Next.js site.
+ * Checks a freshly scaffolded Next.js site in Chromium: its accessibility (`axe-core`, WCAG 2.2 AA), or its journeys.
  *
- *     next start <site> ──> Chromium loads `/` ──> inject axe-core ──> assert 0 violations
+ *     next start <site> ──> Chromium ──┬─ by default ───> `/`, inject axe-core ──────────> assert 0 violations
+ *                                      └─ --navigation ─> home to second post, fr and en ─> assert headings, 0 errors
  *
  * Usage:
- *     node tooling/site-a11y.ts <site> [port]
+ *     node tooling/site-a11y.ts <site> [port]                 (axe-core on the home page)
+ *     node tooling/site-a11y.ts <site> [port] --navigation    (the journeys alone, without axe-core)
  *
  * Key design decisions:
  *     - Reuses `playwright` from the repository root and `axe-core/axe.min.js` from `examples/next` so the scaffold
@@ -13,7 +15,12 @@
  *     - `next start` listens on `localhost`, and the check loads `localhost` too: bound to `127.0.0.1`, Next 16
  *       rewrites a middleware's locale to an absolute `localhost` URL, and the scaffolded home page redirects to
  *       itself; one name keeps the probe, the page and its redirects on one origin, and the site off the network.
+ *     - A page is left once its requests have been quiet for a while, so that a late error counts. Rejected:
+ *       Playwright's `networkidle`, reached once per document, which a client transition never starts again.
  *     - A wait that times out names the last answer it got (a status, a redirect loop), not only that it waited.
+ *
+ * Limitations:
+ *     - `--navigation` knows the default starter alone: a blog with one section and two posts, in French and English.
  */
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -22,10 +29,12 @@ import { join, resolve } from 'node:path';
 import process from 'node:process';
 import { setTimeout as wait } from 'node:timers/promises';
 
-import { chromium } from 'playwright';
+import { chromium, type Page, type Request } from 'playwright';
 
 const AXE_TAGS: readonly string[] = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'];
 const START_TIMEOUT_MS = 90_000;
+const QUIET_MS = 500;
+const QUIET_TIMEOUT_MS = 30_000;
 
 interface AxeViolation {
   readonly id: string;
@@ -85,11 +94,90 @@ function stopProcessGroup(pid: number | undefined): void {
   }
 }
 
+/** Follows a page's requests, and gives the wait for them to stay quiet for `QUIET_MS`. */
+function quietOf(page: Page): () => Promise<void> {
+  const pending = new Set<Request>();
+  let since = Date.now();
+
+  const ended = (request: Request): void => {
+    pending.delete(request);
+    since = Date.now();
+  };
+
+  page.on('request', (request) => pending.add(request));
+  page.on('requestfinished', ended);
+  page.on('requestfailed', ended);
+
+  return async () => {
+    const start = Date.now();
+
+    while (pending.size > 0 || Date.now() - Math.max(since, start) < QUIET_MS) {
+      if (Date.now() - start > QUIET_TIMEOUT_MS) {
+        const urls = [...pending].map((request) => request.url());
+
+        throw new Error(`${page.url()} never went quiet, still waiting for: ${urls.join(', ') || 'new requests'}`);
+      }
+
+      await wait(50);
+    }
+  };
+}
+
+// The default starter omits the French prefix. Follow its actual links so a broken href
+// fails even when the destination would still work if opened directly.
+async function browseStarter(page: Page, origin: string): Promise<void> {
+  const errors: string[] = [];
+  const quiet = quietOf(page);
+
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('response', (response) => {
+    if (response.status() >= 400) errors.push(`HTTP ${String(response.status())} on ${response.url()}`);
+  });
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+
+  for (const locale of ['fr', 'en']) {
+    const prefix = locale === 'fr' ? '' : '/en';
+    const home = new URL(prefix || '/', origin).href;
+
+    const headings = page.locator(`html[lang="${locale}"]`);
+    const french = locale === 'fr';
+
+    const destinations = [
+      ['/blog', 'Blog'],
+      ['/blog/news', french ? 'Actualités' : 'News'],
+      ['/blog/news/first-post', french ? 'Premier billet' : 'First post'],
+      ['/blog/news/second-post', french ? 'Second billet' : 'Second post'],
+    ] as const;
+
+    await page.goto(home);
+    await page.waitForURL(home);
+    await headings.getByRole('heading', { level: 1, name: french ? 'Accueil' : 'Home', exact: true }).waitFor();
+    await quiet();
+
+    for (const [path, name] of destinations) {
+      const href = prefix + path;
+
+      await page.locator(`a[href="${href}"]:visible`).first().click();
+      await page.waitForURL(new URL(href, origin).href);
+      // A client transition can update the address before it replaces the previous page.
+      await headings.getByRole('heading', { level: 1, name, exact: true }).waitFor();
+      await quiet();
+    }
+
+    if (errors.length > 0) throw new Error(`Browser errors in ${locale}: ${errors.join('\n')}`);
+
+    process.stdout.write(`Passed ${locale}: home, blog, news, first and second posts.\n`);
+  }
+}
+
 async function main(): Promise<void> {
-  const [siteArg = '', portArg = '4391'] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const [siteArg = '', portArg = '4391'] = args.filter((arg) => arg !== '--navigation');
 
   if (siteArg.trim() === '') {
-    process.stderr.write('Usage: node tooling/site-a11y.ts <site> [port]\n');
+    process.stderr.write('Usage: node tooling/site-a11y.ts <site> [port] [--navigation]\n');
     process.exitCode = 2;
 
     return;
@@ -106,7 +194,6 @@ async function main(): Promise<void> {
   }
 
   const url = `http://localhost:${portArg}/`;
-  const axePath = resolveAxeScript();
 
   const server = spawn(process.execPath, [nextBin, 'start', '-H', 'localhost', '-p', portArg], {
     cwd: root,
@@ -129,8 +216,14 @@ async function main(): Promise<void> {
     browser = await chromium.launch({ headless: true });
     const page = await browser.newPage();
 
+    if (args.includes('--navigation')) {
+      await browseStarter(page, url);
+
+      return;
+    }
+
     await page.goto(url, { waitUntil: 'networkidle' });
-    await page.addScriptTag({ path: axePath });
+    await page.addScriptTag({ path: resolveAxeScript() });
 
     const raw: unknown = await page.evaluate(async (tags: readonly string[]): Promise<unknown> => {
       const axe: unknown = Reflect.get(globalThis, 'axe');

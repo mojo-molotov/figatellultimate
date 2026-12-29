@@ -15,6 +15,7 @@ Run from the repository's root with `pnpm <script>`. `pnpm check` already runs t
 | `knip` | unused files, exports and dependencies |
 | `lint` | the code's rules, the packages' roles |
 | `lint:packages` | the published exports and types (publint, attw) |
+| `project:audit` | missing issues, incomplete fields, orphaned cards, tracking plan drift, pending field updates and missing repository links in an offline snapshot |
 | `scan:agents` | what agents read here: hidden text, dangerous commands, files a tool runs by itself |
 | `scan:code` | security faults in the code (Semgrep) |
 | `scan:smells` | duplicated code, the most complex functions (Qlty) |
@@ -92,7 +93,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `session-handoff` | whether unfinished work is pushed, recorded once, and resumable (including `/afk`) |
 | `short-commands` | whether what runs on a person's machine is shown first, short, and explained on request |
 | `skill-review` | external tech-watch, skill pruning, session lessons, and `CLAUDE.md` length |
-| `test-families` | where tests live, regression proofs, and test upkeep (`break-code.ts`) |
+| `test-families` | where tests live, regression proofs, and test upkeep (`break-code.mts`) |
 | `verify` | whether the project, run as a user does, still works |
 
 ## Outside the repository

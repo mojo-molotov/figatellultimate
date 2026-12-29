@@ -110,10 +110,17 @@ The next ones arrive in batches of the same size, as the reader scrolls down.
 Each file in `app/` then takes the route it serves:
 
 ```ts
-// app/sitemap.xml/route.ts (likewise `robots.ts`, `llms.txt`…)
+// app/sitemap.xml/route.ts
 import { siteCore } from '@/lib/routes';
 
 export const { GET, generateStaticParams } = siteCore.sitemapRoute;
+```
+
+```ts
+// app/robots.ts
+import { siteCore } from '@/lib/routes';
+
+export default siteCore.robots;
 ```
 
 ### Site pages

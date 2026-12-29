@@ -1,6 +1,6 @@
 ---
 name: animation
-description: Use this skill whenever designing, implementing or debugging visual composition, typography, illustrations, UI motion, transitions, 3D scenes or `@figatellultimate/visual-effects`.
+description: Use this skill whenever designing, implementing or debugging visual composition, typography, UI motion, transitions or `@figatellultimate/visual-effects` (use modeling for physical objects and materials, camera for framing and orbits).
 ---
 
 # Animation
@@ -19,6 +19,7 @@ What should someone understand, feel or be able to do as the interface changes? 
 | Static page, illustration, icon or text spacing | [Compose a still](references/scene-review.md#compose-a-still) | Matched crops at the intended size and the tightest supported width |
 | Zoom, resize, scroll or a flash during replacement | [Check the handoff](references/scene-review.md#check-the-handoff) | The last opaque frame, first blended frame and live result, with positions |
 | A moving object looks wrong | [Isolate depth and motion](references/scene-review.md) | The first failing pose with one variable frozen, then normal playback |
+| A fix shifts deformation to a neighbor or seam | [Check seams and transferred deformation](../modeling/SKILL.md#check-seams-and-transferred-deformation) | Object-space remeasurements of neighboring rigid parts, overhangs, and edges |
 | Chart, diagram or replay | [Dashboard checks](../report-dashboards/SKILL.md#inspect-the-rendered-result) | The same datum, label, focus and hit area before and after redraw |
 
 When the view cannot run, give the exact missing interaction and expected result. Distinguish a computed coordinate, a screenshot you inspected and a sequence you watched. Each answers a different question.

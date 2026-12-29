@@ -2,7 +2,7 @@
  * Read-only CLI audit combining `checkProjectHealth` and `diffProjectFields` (`pnpm project:audit`) so project
  * board drift and stale derived fields can be reported on demand or in CI without mutating GitHub state.
  *
- *     --input <file.json> ──> parseSnapshot ──> checkProjectHealth + diffProjectFields ──> Markdown | JSON report
+ *     --input <file.json> ──> checkProjectHealth + diffProjectFields ──> Markdown, audit summary or JSON
  *
  * Key design decisions:
  *     - Strictly read-only: reads a JSON snapshot offline (`--input <path>`) and writes Markdown or JSON to stdout
@@ -13,6 +13,7 @@
  * Invariants, checked by `project-audit.test.ts`:
  *     - A clean snapshot reports zero findings across every section.
  *     - Every drift item and derived-field diff appears in the rendered Markdown report.
+ *     - The repository audit summary carries counts only and distinguishes missing inputs from clean checks.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -132,7 +133,7 @@ export function formatProjectAuditMarkdown(result: ProjectAuditResult): string {
     for (const finding of linkReport.findings) {
       const current = finding.linkedRepositories.length > 0 ? finding.linkedRepositories.join(', ') : 'none';
 
-      lines.push(`- Project #${String(finding.number)} (${finding.title}) — linked: ${current}`);
+      lines.push(`- Project #${String(finding.number)} (${finding.title}), linked: ${current}`);
       lines.push(`  Repair: \`${finding.repairCommand}\``);
     }
 
@@ -196,6 +197,39 @@ export function formatProjectAuditMarkdown(result: ProjectAuditResult): string {
   return lines.join('\n');
 }
 
+/** Counts for the repository audit. Keep free-form board text and repair commands in the local detail report. */
+function formatProjectAuditSummary(snapshot: ProjectAuditSnapshot): string {
+  const { health, fieldDiffs, linkReport } = runProjectAudit(snapshot);
+
+  const count = (inputs: readonly unknown[] | undefined, findings: readonly unknown[] | undefined): string =>
+    inputs === undefined || inputs.length === 0 || findings === undefined ? 'not checked' : String(findings.length);
+
+  return [
+    '## Project health',
+    '',
+    '| Check | Findings |',
+    '| --- | ---: |',
+    `| Open issues missing from the project | ${String(health.missingFromProject.length)} |`,
+    `| Items missing required fields | ${count(snapshot.requiredFields, health.missingFields)} |`,
+    `| Orphaned items | ${String(health.orphanedItems.length)} |`,
+    `| Tracking plans with drift | ${count(snapshot.trackingIssues, health.trackingDrift)} |`,
+    `| Issues with pending field updates | ${String(fieldDiffs.length)} |`,
+    `| Projects missing repository links | ${count(snapshot.projects, linkReport?.findings)} |`,
+    '',
+  ].join('\n');
+}
+
+/** Reject unknown formats before a typo can send the detailed report to a summary destination. */
+export function renderProjectAudit(snapshot: ProjectAuditSnapshot, format: string): string {
+  if (!['markdown', 'json', 'summary'].includes(format)) throw new TypeError('Expected markdown, json or summary.');
+
+  if (format === 'summary') return formatProjectAuditSummary(snapshot);
+
+  const result = runProjectAudit(snapshot);
+
+  return format === 'json' ? `${JSON.stringify(result, null, 2)}\n` : formatProjectAuditMarkdown(result);
+}
+
 function main(): void {
   const { values } = parseArgs({
     options: {
@@ -207,7 +241,7 @@ function main(): void {
 
   if (values.input === undefined || values.input.trim() === '') {
     process.stderr.write(
-      'Usage: pnpm project:audit --input <snapshot.json> [--format markdown|json] [--output <path>]\n',
+      'Usage: pnpm project:audit --input <snapshot.json> [--format markdown|summary|json] [--output <path>]\n',
     );
     process.exitCode = 1;
 
@@ -221,10 +255,7 @@ function main(): void {
   }
 
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- validated object snapshot boundary
-  const result = runProjectAudit(parsed as ProjectAuditSnapshot);
-
-  const rendered =
-    values.format === 'json' ? `${JSON.stringify(result, null, 2)}\n` : formatProjectAuditMarkdown(result);
+  const rendered = renderProjectAudit(parsed as ProjectAuditSnapshot, values.format);
 
   if (values.output !== undefined) {
     mkdirSync(dirname(values.output), { recursive: true });

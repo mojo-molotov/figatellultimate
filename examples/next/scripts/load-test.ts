@@ -21,6 +21,8 @@ import { gzipSync } from 'node:zlib';
 
 import { chromium, type Page } from 'playwright';
 
+import { SITE_ORIGIN } from '../site-origin.ts';
+
 import {
   benchmarkProcess,
   currentEnvironment,
@@ -107,6 +109,16 @@ writeFileSync(
   configured.replace(options, `${options}\n  turbopack: { root: ${JSON.stringify(join(example, '..', '..'))} },`),
 );
 
+// The published demo excludes the entire blog. Only the disposable full load test needs a large sitemap.
+if (suite === 'all' && posts > 0) {
+  const config = join(target, 'figatellultimate.config.ts');
+  const source = readFileSync(config, 'utf8');
+
+  if (!source.includes('indexed: false,')) throw new Error('Expected the demo blog to opt out of indexing');
+
+  writeFileSync(config, source.replace('indexed: false,', 'indexed: true,'));
+}
+
 // --- The content: real posts' bodies, new titles, dates, tags and authors (deterministic) ------------------------
 let seed = 42;
 
@@ -129,11 +141,13 @@ const BODIES = {
 };
 
 const SUBCATEGORIES = ['empire/decrees', 'empire/chronicles', 'maquis/corsicamon', 'maquis/kitchen'];
+const generatedUrls = new Set<string>();
 const COVERS = readdirSync(join(example, 'public/covers'));
 
 for (let i = 0; i < posts; i++) {
   const slug = `load-${String(i).padStart(5, '0')}`;
-  const folder = join(target, 'content/blog', SUBCATEGORIES[i % SUBCATEGORIES.length] ?? '');
+  const category = SUBCATEGORIES[i % SUBCATEGORIES.length] ?? '';
+  const folder = join(target, 'content/blog', category);
   const day = new Date(Date.UTC(2020, 0, 1) + Math.floor(random() * 6 * 365) * 86_400_000).toISOString().slice(0, 10);
   const tags = ['piano', 'violin', 'flute', 'harp'].filter(() => random() < 0.5);
   const authors = random() < 0.2 ? ['igor', 'napoleon'] : [pick(['igor', 'napoleon'])];
@@ -145,6 +159,7 @@ for (let i = 0; i < posts; i++) {
   ] as const) {
     const dir = locale === 'fr' ? folder : join(folder, 'en');
 
+    generatedUrls.add(`${SITE_ORIGIN}${locale === 'fr' ? '' : '/en'}/blog/${category}/${slug}`);
     mkdirSync(dir, { recursive: true });
 
     const frontmatter = [
@@ -436,6 +451,18 @@ const app = join(target, '.next/server/app');
 const htmlFile = (url: string): string =>
   join(app, `${url.startsWith('/en') ? url : `/fr${url === '/' ? '' : url}`}.html`);
 
+// Check primary locations, never an alternate link that happens to mention the missing page.
+if (posts > 0) {
+  const sitemap = readFileSync(join(app, 'sitemap.xml.body'), 'utf8');
+  const locations = new Set(Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), (match) => match[1]));
+
+  for (const url of generatedUrls) {
+    if (!locations.has(url)) throw new Error(`sitemap.xml: missing ${url}`);
+  }
+
+  console.log(`✓ sitemap.xml: ${String(generatedUrls.size)} generated posts`);
+}
+
 const firstPost = `/blog/${SUBCATEGORIES[0] ?? ''}/load-00000`;
 const LISTS = ['/blog', '/blog/empire', `/blog/${SUBCATEGORIES[0] ?? ''}`, '/authors/igor'];
 const PAGES = ['/', ...LISTS, '/docs', firstPost];
@@ -471,6 +498,18 @@ const pages = new Map(
     { url, html: sizesOf([html]), scripts: sizesOf([...scripts.values()]), ownScripts: own.get(url) ?? sizesOf([]) },
   ]),
 );
+
+/** The French posts a listing holds, counted in the content: a subcategory's files, or an author's posts. */
+const frenchPosts = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory()
+      ? entry.name === 'en'
+        ? []
+        : frenchPosts(join(dir, entry.name))
+      : entry.name.endsWith('.mdx')
+        ? [join(dir, entry.name)]
+        : [],
+  );
 
 // --- Navigation in Chromium: what crosses the network, per step --------------------------------------------------
 const navigation: LoadMeasurements['navigation'][number][] = [];
@@ -662,6 +701,36 @@ if (!values['skip-navigation']) {
       listings.push({ url, withoutBatches: await timesOf(url, false), withBatches: await timesOf(url, true) });
 
     pagination = { serverDelayMs: COLD, listings };
+
+    // The source files give an independent count even if the generated listing index lost a chunk.
+    const listing = `/blog/${SUBCATEGORIES[0] ?? ''}`;
+    const files = frenchPosts(join(target, 'content', listing));
+    const tagged = files.filter((file) => /^tags: \[.*\bharp\b/m.test(readFileSync(file, 'utf8')));
+
+    if (tagged.length === 0 || tagged.length === files.length) throw new Error('Expected harp to narrow the listing');
+
+    for (const [url, expected] of [
+      [listing, files],
+      [`${listing}?tags=harp`, tagged],
+    ] as const) {
+      const allowed = new Set(expected.map((file) => `${listing}/${basename(file, '.mdx')}`));
+
+      await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
+      const cards = page.locator('[data-slot="listing-cards"] [data-key]');
+      const total = await page.locator('[data-slot="listing-total"]').innerText();
+      const shown = await cards.evaluateAll((items) => items.map((item) => item.getAttribute('data-key') ?? ''));
+
+      if (Number(total.replace(/\D/g, '')) !== allowed.size)
+        throw new Error(`${url}: expected ${String(allowed.size)} posts, saw "${total}"`);
+
+      // The example config sets six cards per subcategory page.
+      const count = Math.min(6, allowed.size);
+
+      if (shown.length !== count || new Set(shown).size !== shown.length || shown.some((key) => !allowed.has(key)))
+        throw new Error(`${url}: expected ${String(count)} distinct matching cards, saw ${JSON.stringify(shown)}`);
+
+      console.log(`✓ ${url}: ${String(allowed.size)} posts, ${String(shown.length)} matching cards`);
+    }
   } finally {
     await browser?.close();
     server.kill();
@@ -669,18 +738,6 @@ if (!values['skip-navigation']) {
 }
 
 // --- Budgets: what must not grow with the content, and how fast listings may -------------------------------
-/** The French posts a listing holds, counted in the content: a subcategory's files, or an author's posts. */
-const frenchPosts = (dir: string): string[] =>
-  readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
-    entry.isDirectory()
-      ? entry.name === 'en'
-        ? []
-        : frenchPosts(join(dir, entry.name))
-      : entry.name.endsWith('.mdx')
-        ? [join(dir, entry.name)]
-        : [],
-  );
-
 const listed = (url: string): number => {
   const author = /^\/authors\/(.+)$/.exec(url)?.[1];
 

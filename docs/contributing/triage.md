@@ -136,3 +136,32 @@ Use `completed` only when every criterion is proved, and `duplicate` when anothe
 ## Inactive issues and pull requests (reversible)
 
 After **90 days** of inactivity, check the latest code, linked PRs and blockers. Ask whether the work is still relevant and use the `stale` label if available. After **30 more days** without a reply, review for closure as `not planned` with a reopening note. Never auto-close security reports or tracking issues. A comment, commit or reopening clears the stale designation and starts a fresh review.
+
+## Assignment and Draft/Ready semantics
+
+Assignment is a **time-bounded lease** on active work, not a permanent deed. Keep it aligned with our zero-CI-LLM Gitflow (no coding agents in GitHub Actions, no `pull_request_target`).
+
+### Issue lifecycle
+
+| State | Assignee rule | Notes |
+| --- | --- | --- |
+| `Todo` (unstarted backlog) | **Unassigned** | Filing an issue does not silently claim it. |
+| `In Progress` (active lease) | Active developer/session (`--assign-me`) | Claim with `pnpm project:move <n> --status "In Progress" --assign-me`; record agent/tool, branch/worktree, and timestamp so parallel sessions sharing `@mojo-molotov` do not collide. |
+| Waiting on train or human | Keep current assignee | An open linked PR keeps the lease alive. Exempt `state:blocked` and `user-testing` from stale-claim release. |
+| Stale claim (no open PR, inactive) | Warn, then release to `Todo` | Surfaced by `tooling/project-health.ts` (default threshold: 14 days, excluding `state:blocked` and `user-testing`). |
+| Closed as `completed` | Retain or backfill assignee | Ensures auditability for issues closed directly or via a train’s `Closes` / `Resolves #n`. (`not planned` / duplicate closures do not require one.) |
+
+### Pull request classes, Draft/Ready, and reviewers
+
+| Branch class | Initial state | Ready for review when | Assignee |
+| --- | --- | --- | --- |
+| `feature/*`, `fix/*`, `wagon/*` (same-repo) | Draft | CI is green and ready to board a train | Authoring session (`@me`) |
+| `train/<date>`, `train/dependabot-<date>` | Draft | Gathering is complete; ready for independent review and `tooling/train-merge.ts` | Train conductor (`@me` / `@mojo-molotov`) |
+| `batch/<date>`, `release/*`, `changeset-release/main`, `hotfix/*` | Draft | `batch:preflight` / `BATCH_WORKFLOWS` (or hotfix review) are ready for maintainer approval | `@mojo-molotov` (approval gatekeeper) |
+| `dependabot/*`, external forks | As opened | Once triaged | `@mojo-molotov` (never use `pull_request_target`) |
+
+Query approval-pending PRs with `is:pr is:open assignee:mojo-molotov -is:draft`.
+
+### Solo-account `CODEOWNERS` contract
+
+Because local agents authenticate as `@mojo-molotov` and `.github/CODEOWNERS` also names `@mojo-molotov`, GitHub forbids self-review requests on same-repo PRs and silently skips them (`CODEOWNERS` only notifies for Dependabot and external forks once a PR leaves Draft). Independent verification on `train/*` and `hotfix/*` is therefore anchored in the `## Review` table and SHA-pinned `<!-- review-record/v1 -->` PR comments, checked by `tooling/train-merge.ts`, `tooling/main-merge.ts` (for `hotfix/*`, including follow-up points posted after the last pass), and `.github/workflows/review-answered.yml`.

@@ -161,6 +161,7 @@ function github(
     merge?: number;
     after?: string;
     mergedTrains?: readonly (readonly [number: number, lesson: string])[];
+    assignees?: readonly { readonly login: string }[];
   } = {},
 ) {
   const { head = 'train/2026-12-22', base = 'dev', bucket = 'pass', arrival = ARRIVAL } = change;
@@ -245,6 +246,7 @@ function github(
             headRefOid: HEAD,
             isCrossRepository: false,
             body: change.body ?? body(found, clean),
+            ...(change.assignees === undefined ? {} : { assignees: change.assignees }),
           }),
         );
 
@@ -404,6 +406,90 @@ describe('mergeTrain', () => {
 
     expect(followUps).toContain('pullrequestreview-1/3');
     expect(followUps).not.toContain('pullrequestreview-1/4');
+
+    const cases: readonly (readonly [string, string, number])[] = [
+      ['numbered list of three under To fix', '## To fix\n\n1. First\n2. Second\n3. Third', 3],
+      [
+        'numbered list interrupted by a paragraph and a code block',
+        [
+          '## To fix',
+          '',
+          '1. First',
+          '',
+          'Explanation between items.',
+          '',
+          '2. Second',
+          '',
+          '```ts',
+          'fix();',
+          '```',
+          '',
+          '3. Third',
+        ].join('\n'),
+        3,
+      ],
+      [
+        'two subheadings under To fix',
+        ['## To fix', '', '### First finding', '', '- Detail one', '', '### Second finding', '', 'More context.'].join(
+          '\n',
+        ),
+        2,
+      ],
+      ['Remaining findings: none.', 'Remaining findings: none.', 0],
+      ['Findings left: 0', 'Findings left: 0', 0],
+      ['To fix: nothing.', 'To fix: nothing.', 0],
+      ['To fix heading followed by None.', '## To fix\n\nNone.', 0],
+      ['To fix heading followed by Nothing.', '## To fix\n\nNothing.', 0],
+      ['To fix heading followed by 0', '## To fix\n\n0', 0],
+      ['single-newline empty follow-up', 'To fix:\nNone.', 0],
+      [
+        'prose finding followed by later None. paragraph is not cancelled',
+        '## To fix\n\nGuard empty frontmatter in load.ts.\n\nOther blockers:\n\nNone.',
+        1,
+      ],
+      [
+        'code-block finding followed by later None. paragraph is not cancelled',
+        '## To fix\n\n```ts\nfix();\n```\n\nNone.',
+        1,
+      ],
+      [
+        'single-newline prose finding followed by None. is not cancelled',
+        'To fix:\nGuard empty frontmatter.\n\nNone.',
+        1,
+      ],
+      [
+        'heading with inline colon text still counts following ordered list',
+        '## To fix: two items\n\n1. First\n2. Second',
+        2,
+      ],
+      [
+        'paragraph with inline colon text still counts immediate bullet list',
+        'Changes requested: please fix before merge\n\n- First\n- Second',
+        2,
+      ],
+      ['heading with inline colon text still counts subheadings', '## To fix: two items\n\n### First\n\n### Second', 2],
+      [
+        'inline paragraph finding does not swallow a later unrelated section list',
+        'To fix: handle escaped brackets.\n\n**Already verified:**\n- Clean\n- Tested locally',
+        1,
+      ],
+      [
+        'unrelated ordered list starting at 1. does not attach to a completed ordered list',
+        '## Two fixes left before the merge\n1. First\n2. Second\n\n**Already verified:**\n1. Clean\n2. Tested locally',
+        2,
+      ],
+      ['thematic break closes an open follow-up section', '## To fix\n\n1. First\n\n---\n\n2. Second', 1],
+    ];
+
+    for (const [label, commentBody, expectedCount] of cases) {
+      const actual = checkTrainReview(
+        '7',
+        SKILLS,
+        github({ reviews: [{ at: '2026-01-05T00:00:00Z', body: commentBody }] }).gh,
+      );
+
+      expect(actual, label).toHaveLength(expectedCount);
+    }
   });
 
   it('asks no review section of main, which brings commits already reviewed', () => {
@@ -417,6 +503,7 @@ describe('mergeTrain', () => {
     ['an unanswered review', { body: 'Under way.' }, '## Review'],
     ['a check still running', { bucket: 'pending' }, 'pending'],
     ['a train GitHub has not marked yet', { arrival: 'Vercel' }, ARRIVAL],
+    ['an unassigned train PR', { assignees: [] }, 'no assignee'],
     ['a pull request that takes no train', { head: 'feature/series' }, 'boards a train'],
     ['a train to another branch', { base: 'main' }, 'targets main'],
   ])('changes nothing for %s', (_, change, reason) => {
@@ -454,6 +541,46 @@ it('the gitflow skill shows the table the command reads', () => {
 });
 
 describe('SHA-pinned review records, broadened isLearned, later-debt cap, and --check mode', () => {
+  it.each(['changes-requested', 'fail', 'needs-fixes', 'clean', 'unexpected'])(
+    'rejects a zero-finding verdict of %s',
+    (verdict) => {
+      const { gh, writes } = github({
+        comments: [{ body: recordComment('1', OLDER, 3) }, { body: recordComment('2', HEAD, 0, verdict) }],
+      });
+
+      const problems = mergeTrain('7', SKILLS, gh).join('\n');
+
+      expect(problems).toContain('Pass 2');
+      expect(problems).toContain(verdict);
+      expect(problems).toContain('issuecomment-2');
+      expect(writes).toEqual([]);
+    },
+  );
+
+  it.each(['needs-fixes', 'changes-requested', 'changes requested', 'fail', 'pass', 'Needs-Fixes', '`Pass`'])(
+    'accepts %s on a pass with answered findings',
+    (verdict) => {
+      const { gh } = github({
+        comments: [{ body: recordComment('1', OLDER, 3, verdict) }, { body: recordComment('2', HEAD, 0, '`PASS`') }],
+      });
+
+      expect(checkTrainReview('7', SKILLS, gh)).toEqual([]);
+    },
+  );
+
+  it('rejects an unknown verdict on a pass with answered findings', () => {
+    const { gh } = github({
+      comments: [{ body: recordComment('1', OLDER, 3, 'unknown') }, { body: recordComment('2', HEAD, 0) }],
+    });
+
+    const problems = checkTrainReview('7', SKILLS, gh);
+
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain('Pass 1');
+    expect(problems[0]).toContain('unknown');
+    expect(problems[0]).toContain('issuecomment-1');
+  });
+
   it('parses valid review-record/v1 blocks, ignores fenced examples, and refuses trains missing matching SHA-pinned PR comments', () => {
     const fencedExample = `\`\`\`yaml\n${recordComment('9', HEAD.slice(0, 12), 0)}\n\`\`\``;
     const parsed = reviewRecordsIn([recordComment('1', OLDER, 3), fencedExample, '<!-- review-record/v1\nbroken\n-->']);
@@ -471,6 +598,27 @@ describe('SHA-pinned review records, broadened isLearned, later-debt cap, and --
 
     expect(mergeTrain('7', SKILLS, wrongSha.gh).join('\n')).toContain('Pass 1 lacks a matching immutable SHA-pinned');
     expect(wrongSha.writes).toEqual([]);
+
+    const comments = [{ body: recordComment('1', OLDER, 3) }, { body: recordComment('2', HEAD, 0) }];
+
+    for (const extra of [recordComment('3', HEAD, 1), recordComment('1', OLDER, 2)]) {
+      const unlisted = github({ comments: [...comments, { body: extra, ref: 'issuecomment-42' }] });
+
+      expect(checkTrainReview('7', SKILLS, unlisted.gh).join('\n')).toContain('issuecomment-42');
+      expect(mergeTrain('7', SKILLS, unlisted.gh).join('\n')).toContain('issuecomment-42');
+      expect(unlisted.writes).toEqual([]);
+    }
+
+    const contradictory = github({
+      body: body(found, nothing, clean),
+      comments: [...comments, { body: recordComment('1', OLDER, 0) }],
+    });
+
+    expect(checkTrainReview('7', SKILLS, contradictory.gh).join('\n')).toContain('conflicting finding counts');
+
+    const repeated = github({ body: body(found, clean, clean), comments });
+
+    expect(checkTrainReview('7', SKILLS, repeated.gh).join('\n')).toContain('Pass 2 lacks a matching');
 
     const viaReviewBody = github({
       comments: [{ body: recordComment('1', OLDER, 3) }],

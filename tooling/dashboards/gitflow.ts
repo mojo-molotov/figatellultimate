@@ -245,12 +245,12 @@ const GITFLOW_STYLE = `
 .flow-card h3{margin:0;font:600 15.5px/1.4 var(--sans)}
 .flow-facts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .flow-card h4{margin:20px 0 10px;font:600 13px var(--sans);color:var(--muted)}
-.flow-list{margin:0;padding:0;list-style:none}
-.flow-list li{padding:7px 0;border-bottom:1px solid var(--border-soft);font-size:14px;line-height:1.45}
+.flow-list{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:8px;margin:0;padding:0;list-style:none}
+.flow-list li{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:baseline;overflow-wrap:anywhere;padding:7px 0;border-bottom:1px solid var(--border-soft);font-size:14px;line-height:1.45}
 .flow-list li:last-child{border-bottom:0}
-.flow-list a{font:500 13px var(--mono);margin-right:8px}
+.flow-list a{font:500 13px var(--mono);justify-self:start}
 .flow-card a,.flow-list a{text-decoration:underline;text-underline-offset:3px}
-.flow-list .muted{display:block;font-size:13px}
+.flow-list .muted{grid-column:2;font-size:13px}
 .flow-card summary,.flow-more summary{min-height:40px;display:flex;align-items:center;gap:8px;cursor:pointer;font:500 14px var(--sans)}
 .flow-card summary::before,.flow-more summary::before{content:'▸';color:var(--muted)}
 .flow-card [open]>summary::before,.flow-more[open]>summary::before{content:'▾'}
@@ -580,7 +580,7 @@ function flowList<T extends Pick<FlowStep, 'number' | 'title'>>(
     const item = rt.el('li');
     const said = note(step);
 
-    item.append(flowLink(rt, step.number), step.title);
+    item.append(flowLink(rt, step.number), rt.el('span', 'flow-title', step.title));
 
     if (said !== '') item.append(rt.el('span', 'muted', said));
 
@@ -786,20 +786,25 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
 
   const waited = moments.map((_, at) => snapshot(at).onDev.length);
   const most = Math.max(1, ...waited);
-  const seen = new Set<number>();
+  let seen = new Set<string>();
+  let visible = new Set<string>();
   const opened = new Set<string>();
 
   const needs = ({ lacks }: FlowStep): string =>
     lacks.length === 0 ? 'Ready to merge.' : `Still needs ${lacks.join(', ')}.`;
 
   /** One mark per pull request, those that just came in coming into view. */
-  const marks = (of: readonly FlowStep[], shape: string): HTMLElement => {
+  const marks = (of: readonly FlowStep[], stageName: 'queue' | 'train' | 'dev' | 'main'): HTMLElement => {
     const row = rt.el('span', 'pipe-marks');
 
     row.setAttribute('aria-hidden', 'true');
 
     for (const { number, title } of of) {
-      const mark = rt.el('span', seen.has(number) ? shape : `${shape} new`);
+      const key = `${stageName}:${String(number)}`;
+      const shape = stageName === 'queue' || stageName === 'train' ? 'pipe-car' : 'pipe-parcel';
+
+      visible.add(key);
+      const mark = rt.el('span', seen.has(key) ? shape : `${shape} new`);
 
       mark.addEventListener('mousemove', (event) => {
         rt.tip(event, `#${String(number)} ${title}`);
@@ -869,6 +874,7 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
     const lastBatch = batches.at(-1);
     const carried = trains.reduce((sum, { cars }) => sum + cars.length, aboard.length);
 
+    visible = new Set<string>();
     stages.textContent = '';
     stages.append(
       stage(
@@ -881,7 +887,7 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
               group(
                 'board',
                 'Pull requests',
-                [marks(toBoard, 'pipe-car')],
+                [marks(toBoard, 'queue')],
                 [flowList(rt, toBoard, isNow ? needs : () => '')],
               ),
             ],
@@ -891,14 +897,14 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
           group(
             `train ${String(train.number)}`,
             `Train #${String(train.number)}`,
-            [marks(cars, 'pipe-car'), engine()],
+            [marks(cars, 'train'), engine()],
             [flowList(rt, [train, ...cars], (step) => (isNow && step.isOpen ? needs(step) : ''))],
           ),
         ),
         ...[...new Set(aboard.map((step) => step.aboard))].map((name) => {
           const cars = aboard.filter((step) => step.aboard === name);
 
-          return group(name, name, [marks(cars, 'pipe-car'), engine()], [flowList(rt, cars, () => '')]);
+          return group(name, name, [marks(cars, 'train'), engine()], [flowList(rt, cars, () => '')]);
         }),
       ]),
       stage(
@@ -920,7 +926,7 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
                 group(
                   type,
                   `${label} ${String(ofType.length)}`,
-                  [marks(ofType, 'pipe-parcel')],
+                  [marks(ofType, 'dev')],
                   [flowList(rt, ofType, () => '')],
                 ),
               ];
@@ -934,7 +940,7 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
               group(
                 'main',
                 `Batches ${String(batches.length)}`,
-                [marks(batches, 'pipe-parcel')],
+                [marks(batches, 'main')],
                 [flowList(rt, [...batches].reverse(), ({ mergedAt }) => mergedAt.slice(0, 10))],
               ),
               rt.el('p', 'card-note', `Latest: ${lastBatch.mergedAt.slice(0, 10)}`),
@@ -942,15 +948,14 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
       ]),
     );
 
-    for (const { number } of [...toBoard, ...trains.flatMap(({ cars }) => cars), ...onDev, ...batches])
-      seen.add(number);
+    seen = visible;
 
     range.value = String(at);
     const merge = moments[at];
     const move = merge === undefined ? '' : `#${String(merge.number)} merged into ${merge.base}`;
     const stamp = merge?.mergedAt.slice(0, 19).replace('T', ' ') ?? '';
 
-    date.textContent = merge === undefined ? 'Now' : `${isNow ? 'Now · Last merge' : stamp + ' UTC'} · ${move}`;
+    date.textContent = merge === undefined ? 'Now' : `${isNow ? 'Now, last merge' : stamp + ' UTC'}, ${move}`;
     range.setAttribute('aria-valuetext', `${date.textContent}, ${String(onDev.length)} waiting for a batch`);
     previous.setAttribute('aria-disabled', String(at <= 0));
     next.setAttribute('aria-disabled', String(at >= last));
@@ -992,17 +997,8 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
     date.setAttribute('aria-live', 'off');
     let at = Number(range.value);
 
-    // Reserve room for the busiest queue before starting the replay.
     if (at >= last) {
       at = 0;
-      const peak = waited.indexOf(most);
-
-      if (peak >= 0) {
-        draw(peak);
-        stages.style.minHeight = `${String(stages.offsetHeight)}px`;
-      }
-
-      seen.clear();
       draw(at);
     }
 
@@ -1037,6 +1033,8 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
   );
 
   const card = rt.el('section', 'card');
+
+  card.id = 'gitflow-pipeline';
   const head = rt.el('div', 'card-head');
   const text = rt.el('div');
   const ctls = rt.el('div', 'controls');
@@ -1053,10 +1051,49 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
   if (last > 0) head.append(ctls);
 
   time.append(rt.el('p', 'card-note', `Changes waiting for a batch: ${String(most)} at most`), area, range);
-  card.append(head, date, ...(last > 0 ? [time] : []), stages);
+  // Measure the natural grid and animate its parent so the animation never feeds back into the measurement.
+  const frame = rt.el('div', 'pipe-frame');
+
+  frame.append(stages);
+  card.append(head, date, ...(last > 0 ? [time] : []), frame);
+
+  {
+    let height = 0;
+    let transition: Animation | undefined;
+
+    new ResizeObserver(() => {
+      const nextHeight = stages.offsetHeight;
+
+      if (nextHeight === height) return;
+
+      const from = transition?.playState === 'running' ? frame.offsetHeight : height;
+
+      transition?.cancel();
+      height = nextHeight;
+
+      if (
+        !from ||
+        !height ||
+        document.documentElement.hasAttribute('data-still') ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      )
+        return;
+
+      transition = frame.animate(
+        [
+          { height: `${String(from)}px`, overflow: 'clip' },
+          { height: `${String(height)}px`, overflow: 'clip' },
+        ],
+        { duration: 400, easing: 'ease-out' },
+      );
+    }).observe(stages);
+  }
+
   draw(moments.length - 1);
 
   const exceptions = rt.el('section', 'card');
+
+  exceptions.id = 'gitflow-exceptions';
   const list = rt.el('ul', 'flow-list');
 
   for (const oddity of rt.arr(rt.f(raw, 'oddities'))) {
@@ -1065,7 +1102,7 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
 
     item.append(
       flowLink(rt, number),
-      rt.s(rt.f(oddity, 'what')),
+      rt.el('span', 'flow-title', rt.s(rt.f(oddity, 'what'))),
       rt.el('span', 'muted', steps.find((step) => step.number === number)?.title ?? ''),
     );
     list.append(item);
@@ -1985,7 +2022,10 @@ function mountFlowTrains(rt: DashRuntime, raw: unknown): void {
   const { trains, width } = trainLayout(steps);
 
   if (trains.length === 0) {
-    panel.append(rt.el('p', 'empty', 'No trains yet'));
+    const empty = rt.el('p', 'empty', 'No trains yet');
+
+    empty.id = 'gitflow-trains';
+    panel.append(empty);
 
     return;
   }
@@ -2174,21 +2214,23 @@ function mountFlowTrains(rt: DashRuntime, raw: unknown): void {
   sleepers.style.cssText = 'top:89px;height:5px';
   // One more tile, for what the last length uncovers.
   sleepers.append(...flowLengths(rt, 'ties', Math.max(width, 2600) + 16));
-  panel.append(
-    flowStrip(rt, steps, {
-      heading: 'Trains',
-      note: 'Pull requests reviewed and merged into dev together. The longer a car, the more lines it changes.',
-      label: 'Trains, oldest to latest. Use the arrow keys to move, Enter to see the details.',
-      width,
-      top: 24,
-      height: 132,
-      ground,
-      scene: ['clouds', 'hills', 'trees'],
-      under: sleepers,
-      leads: trains.map(({ number }) => number),
-      marks,
-    }),
-  );
+
+  const strip = flowStrip(rt, steps, {
+    heading: 'Trains',
+    note: 'Pull requests reviewed and merged into dev together. The longer a car, the more lines it changes.',
+    label: 'Trains, oldest to latest. Use the arrow keys to move, Enter to see the details.',
+    width,
+    top: 24,
+    height: 132,
+    ground,
+    scene: ['clouds', 'hills', 'trees'],
+    under: sleepers,
+    leads: trains.map(({ number }) => number),
+    marks,
+  });
+
+  strip.id = 'gitflow-trains';
+  panel.append(strip);
 }
 
 function mountFlowBatches(rt: DashRuntime, raw: unknown): void {
@@ -2200,7 +2242,10 @@ function mountFlowBatches(rt: DashRuntime, raw: unknown): void {
   const { parcels, width } = parcelLayout(steps);
 
   if (parcels.length === 0) {
-    panel.append(rt.el('p', 'empty', 'No batches yet'));
+    const empty = rt.el('p', 'empty', 'No batches yet');
+
+    empty.id = 'gitflow-batches';
+    panel.append(empty);
 
     return;
   }
@@ -2298,21 +2343,23 @@ function mountFlowBatches(rt: DashRuntime, raw: unknown): void {
   // Whole rollers only: the belt ends where its last parcel does.
   chain.append(...flowLengths(rt, 'rollers', Math.floor((width - 32) / 26) * 26));
   track.append(chain);
-  panel.append(
-    flowStrip(rt, steps, {
-      heading: 'Batches',
-      note: 'A batch takes what is ready on dev to main. Releases and hotfixes are shown too.',
-      label: 'Batches, oldest to latest. Use the arrow keys to move, Enter to see the details.',
-      width,
-      top: 12,
-      height: 178,
-      ground,
-      scene: ['windows', 'hooks'],
-      under: track,
-      leads: parcels.map(({ number }) => number),
-      marks,
-    }),
-  );
+
+  const strip = flowStrip(rt, steps, {
+    heading: 'Batches',
+    note: 'A batch takes what is ready on dev to main. Releases and hotfixes are shown too.',
+    label: 'Batches, oldest to latest. Use the arrow keys to move, Enter to see the details.',
+    width,
+    top: 12,
+    height: 178,
+    ground,
+    scene: ['windows', 'hooks'],
+    under: track,
+    leads: parcels.map(({ number }) => number),
+    marks,
+  });
+
+  strip.id = 'gitflow-batches';
+  panel.append(strip);
 }
 
 function mountFlowReviews(rt: DashRuntime, raw: unknown): void {
@@ -2440,16 +2487,36 @@ export function renderGitflowDashboard(data: unknown, options: DashboardRun = {}
       { id: 'reviews', label: 'Reviews' },
     ],
     kpis: [
-      { label: 'Waiting for a batch', tab: 'overview', value: String(waiting) },
-      { label: 'Trains merged', tab: 'trains', value: String(trains) },
-      { label: 'Batches merged', tab: 'batches', value: String(batches) },
+      {
+        label: 'Waiting for a batch',
+        tab: 'overview',
+        target: 'gitflow-pipeline',
+        targetLabel: 'Pipeline',
+        value: String(waiting),
+      },
+      { label: 'Trains merged', tab: 'trains', target: 'gitflow-trains', targetLabel: 'Trains', value: String(trains) },
+      {
+        label: 'Batches merged',
+        tab: 'batches',
+        target: 'gitflow-batches',
+        targetLabel: 'Batches',
+        value: String(batches),
+      },
       {
         label: 'Merges avoided',
         tab: 'trains',
+        target: 'gitflow-trains',
+        targetLabel: 'Trains',
         value: String(num(f(data, 'spared'))),
         sub: 'thanks to trains',
       },
-      { label: 'Exceptions', tab: 'overview', value: String(oddities) },
+      {
+        label: 'Exceptions',
+        tab: 'overview',
+        target: 'gitflow-exceptions',
+        targetLabel: 'Exceptions',
+        value: String(oddities),
+      },
     ],
     data,
     extraStyle: `${GITFLOW_STYLE}${motionStyle(LOOPS)}`,

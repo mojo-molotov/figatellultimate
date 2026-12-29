@@ -204,6 +204,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2 # the base's lockfile, to know which packages are new
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -219,6 +220,11 @@ jobs:
           mode: firewall-free
       - name: Download every package through the firewall
         run: test ! -e node_modules && sfw pnpm install --frozen-lockfile
+      # A second opinion on what the pull request adds, from SafeDep, free and without an account. HEAD is GitHub's merge
+      # of the pull request, whose first parent is its base. Nothing is asked when no package is new.
+      - name: Ask SafeDep about the new packages
+        if: github.event_name == 'pull_request'
+        run: node tooling/new-packages.ts HEAD^1
       # Public pulls use the account's quota where GitHub passes the secrets, anonymous ones where it does not.
       - name: Log in to Docker Hub
         if: env.DOCKERHUB_USERNAME != ''

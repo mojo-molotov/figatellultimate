@@ -1,6 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import { collectSessionStart, formatSessionStart, type SessionStartDeps } from '../session-start.ts';
+
+const ROOT = join(import.meta.dirname, '..', '..');
 
 describe('collectSessionStart and formatSessionStart', () => {
   function fakeDeps(overrides: Partial<SessionStartDeps> = {}): SessionStartDeps {
@@ -34,6 +39,7 @@ describe('collectSessionStart and formatSessionStart', () => {
       },
       exists: (path) => path.endsWith('TODO.md'),
       readText: () => 'Updated 2026-12-25 19:00\n1. ⬜ Secret task that must not be printed\n',
+      now: () => new Date('2026-12-25T19:00:00Z'),
       checkHooks: () => true,
       ...overrides,
     };
@@ -60,6 +66,7 @@ describe('collectSessionStart and formatSessionStart', () => {
       hooksOk: true,
       afk: 'On',
       todoUpdated: null,
+      dueSkillReviews: [],
       openPullRequests: Array.from({ length: 8 }, (_, index) => ({
         number: index + 1,
         head: `feature/p${String(index)}`,
@@ -83,5 +90,102 @@ describe('collectSessionStart and formatSessionStart', () => {
         }),
       ).exitCode,
     ).toBe(1);
+  });
+
+  it('reminds sessions only when weekly or monthly skill review due dates have passed', () => {
+    const todo = [
+      '2026-12-27 10:00 CET',
+      'Next weekly review of the skills: Monday 2026-12-28 (last: 2026-12-23). Next monthly one: 2027-01-22 (last: 2026-12-22).',
+      '1. ⬜ Secret task',
+    ].join('\n');
+
+    const beforeBoth = collectSessionStart(
+      fakeDeps({
+        now: () => new Date('2026-12-27T12:00:00Z'),
+        readText: () => todo,
+      }),
+    );
+
+    expect(beforeBoth.snapshot?.dueSkillReviews).toEqual([]);
+    expect(beforeBoth.message).not.toContain('Skill reviews due');
+
+    const weeklyDue = collectSessionStart(
+      fakeDeps({
+        now: () => new Date('2026-12-29T08:00:00Z'),
+        readText: () => todo,
+      }),
+    );
+
+    expect(weeklyDue.snapshot?.dueSkillReviews).toEqual([{ kind: 'weekly', dueDate: '2026-12-28' }]);
+    expect(weeklyDue.message).toContain('Skill reviews due: weekly (due 2026-12-28) (see skill-review)');
+    expect(weeklyDue.message).not.toContain('monthly');
+    expect(weeklyDue.message).not.toContain('Secret task');
+
+    const bothDue = collectSessionStart(
+      fakeDeps({
+        now: () => new Date('2027-01-23T08:00:00Z'),
+        readText: () => todo,
+      }),
+    );
+
+    expect(bothDue.snapshot?.dueSkillReviews).toEqual([
+      { kind: 'weekly', dueDate: '2026-12-28' },
+      { kind: 'monthly', dueDate: '2027-01-22' },
+    ]);
+    expect(bothDue.message).toContain('Skill reviews due: weekly (due 2026-12-28), monthly (due 2027-01-22)');
+
+    const changelog = '## Reviews\n\n### 2026-12-22, Claude Opus 5.6, 51 → 48\n';
+
+    const beforeFallback = collectSessionStart(
+      fakeDeps({
+        now: () => new Date('2027-01-21T12:00:00Z'),
+        exists: (path) => path.endsWith('changelog.md'),
+        readText: () => changelog,
+      }),
+    );
+
+    expect(beforeFallback.snapshot?.dueSkillReviews).toEqual([]);
+    expect(beforeFallback.message).not.toContain('Skill reviews due');
+
+    const afterFallback = collectSessionStart(
+      fakeDeps({
+        now: () => new Date('2027-01-22T00:00:00Z'),
+        exists: (path) => path.endsWith('changelog.md'),
+        readText: () => changelog,
+      }),
+    );
+
+    expect(afterFallback.snapshot?.dueSkillReviews).toEqual([{ kind: 'monthly', dueDate: '2027-01-22' }]);
+    expect(afterFallback.message).toContain('Skill reviews due: monthly (due 2027-01-22)');
+
+    const techWatchAndLegacy = [
+      '2026-12-27 10:00 CET',
+      'Next tech-watch: Monday 2026-12-28 (last: 2026-12-23).',
+      'Monthly review of the skills: 2026-12-22, next 2027-01-22.',
+    ].join('\n');
+
+    const techWatchDue = collectSessionStart(
+      fakeDeps({
+        now: () => new Date('2026-12-29T08:00:00Z'),
+        readText: () => techWatchAndLegacy,
+      }),
+    );
+
+    expect(techWatchDue.snapshot?.dueSkillReviews).toEqual([{ kind: 'weekly', dueDate: '2026-12-28' }]);
+
+    const inProgressWeekly = collectSessionStart(
+      fakeDeps({
+        now: () => new Date('2026-12-29T08:00:00Z'),
+        readText: () =>
+          '2026-12-29 08:00 CET\nNext weekly review of the skills: in progress (last: 2026-12-23). Next monthly one: 2027-01-22.\n',
+      }),
+    );
+
+    expect(inProgressWeekly.snapshot?.dueSkillReviews).toEqual([]);
+    expect(inProgressWeekly.message).not.toContain('Skill reviews due');
+
+    const skillText = readFileSync(join(ROOT, '.claude', 'skills', 'skill-review', 'SKILL.md'), 'utf8');
+
+    expect(skillText).toContain('pnpm session:start');
   });
 });

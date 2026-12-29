@@ -68,6 +68,29 @@ const files = new Set(
 );
 
 describe('the repository’s skills', () => {
+  it('previews issue evidence in an initialized directory before either public write @allure.label.tag:docs', () => {
+    const guide = readFileSync(join(SKILLS, 'issue-delivery', 'SKILL.md'), 'utf8');
+    const start = guide.indexOf('## Verify the change');
+    const end = guide.indexOf('### Delivery lesson');
+
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+
+    const section = guide.slice(start, end);
+    const init = section.indexOf('review=$(mktemp -d)');
+    const firstUse = section.indexOf('$review/');
+    const report = section.indexOf('> "$review/report.md"');
+    const preview = section.indexOf('cat "$review/report.md"');
+
+    expect(init).toBeGreaterThanOrEqual(0);
+    expect(firstUse).toBeGreaterThan(init);
+    expect(report).toBeGreaterThan(init);
+    expect(preview).toBeGreaterThan(report);
+    expect(section.slice(0, preview)).not.toMatch(/--post|gh (?:pr|issue) comment/);
+    expect(section.slice(preview)).toContain('gh pr comment');
+    expect(section.slice(preview)).toContain('gh issue comment');
+  });
+
   it('pair with path-scoped rules in .claude/rules/ whose paths: globs match tracked files @allure.label.tag:docs', async () => {
     const guide = readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8');
     const ruleFiles = rulePages.map(({ name }) => name);
@@ -188,7 +211,9 @@ describe('the repository’s skills', () => {
   it.each(skills)(
     '$name: named after its folder, its description saying when to use it, short enough to read whole @allure.label.tag:docs',
     async (skill) => {
-      const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(skill.main)?.[1] ?? '';
+      const match = /^---\n([\s\S]*?)\n---\n/.exec(skill.main);
+      const frontmatter = match?.[1] ?? '';
+      const body = match ? skill.main.slice(match[0].length) : skill.main;
       const description = /^description:\s*(.+)$/m.exec(frontmatter)?.[1] ?? '';
 
       // Parsed as a tool does: a second colon, plain to read, had made one of them no YAML at all.
@@ -197,6 +222,11 @@ describe('the repository’s skills', () => {
       expect(description).toContain('Use this skill whenever');
       // The Agent Skills format's limit.
       expect(description.length).toBeLessThanOrEqual(1024);
+      // Soft byte budgets to prevent runaway context growth (all skills sit comfortably below today).
+      expect(Buffer.byteLength(description, 'utf8'), 'keep skill descriptions compact').toBeLessThanOrEqual(260);
+      expect(Buffer.byteLength(body, 'utf8'), 'move what few tasks need into its references/').toBeLessThanOrEqual(
+        20_000,
+      );
       expect(skill.main.length, 'move what few tasks need into its references/').toBeLessThan(20_000);
     },
   );
@@ -302,7 +332,7 @@ describe('the repository’s skills', () => {
     const { scripts } = v.parse(v.object({ scripts: v.record(v.string(), v.string()) }), manifest);
 
     const checks = Object.keys(scripts).filter((name) =>
-      /^(?:check|format:check|depcruise|knip|graphs|(?:lint|scan|test|typecheck)(?::.+)?)$/.test(name),
+      /^(?:check|format:check|depcruise|knip|graphs|project:audit|(?:lint|scan|test|typecheck)(?::.+)?)$/.test(name),
     );
 
     const triage = skills.find(({ name }) => name === 'ci-triage')?.main ?? '';

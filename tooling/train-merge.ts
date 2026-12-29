@@ -68,6 +68,7 @@ const SAFE_TEST_PATH = /^(?!\/)(?!.*\.\.)[a-zA-Z0-9._/-]+\.test\.(?:ts|tsx|mts)$
 
 /** Machine-readable metadata parsed from an immutable SHA-pinned `review-record/v1` PR comment or review. */
 interface ReviewRecord {
+  readonly ref?: string;
   readonly pass: string;
   readonly head: string;
   readonly reviewer: string;
@@ -127,7 +128,7 @@ export function reviewRecordsIn(bodies: readonly string[]): readonly ReviewRecor
       const head = (fields.get('head') ?? '').replaceAll('`', '').toLowerCase();
       const reviewer = fields.get('reviewer') ?? '';
       const rawFindings = fields.get('findings') ?? '';
-      const verdict = fields.get('verdict') ?? '';
+      const verdict = (fields.get('verdict') ?? '').replaceAll('`', '').toLowerCase();
 
       if (
         pass === '' ||
@@ -337,6 +338,27 @@ export function reviewProblems(
 
   if (passes.every(isProof)) problems.push('Its review has no pass: a proof only stands for the one that confirms.');
 
+  const remaining = [...(options.records ?? [])];
+  const counts = new Map<string, number>();
+
+  for (const record of remaining) {
+    const key = record.pass.toLowerCase();
+    const previous = counts.get(key);
+
+    const allowed =
+      record.findings === 0 ? ['pass'] : ['pass', 'needs-fixes', 'changes-requested', 'changes requested', 'fail'];
+
+    if (!allowed.includes(record.verdict))
+      problems.push(
+        `Pass ${record.pass} has verdict "${record.verdict}" for ${String(record.findings)} findings in ${record.ref ?? 'review-record/v1'}. Expected ${allowed.join(' or ')}.`,
+      );
+
+    if (previous !== undefined && previous !== record.findings)
+      problems.push(`Pass ${record.pass} has conflicting finding counts in ${record.ref ?? 'review-record/v1'}.`);
+
+    counts.set(key, record.findings);
+  }
+
   let addsLaterDebt = false;
 
   for (const [index, cells] of passes.entries()) {
@@ -375,22 +397,26 @@ export function reviewProblems(
     if (!isProof(cells) && options.records !== undefined) {
       const read = headOf(cells);
 
-      const matched =
-        read !== undefined &&
-        findingsCount !== null &&
-        options.records.some(
-          (record) =>
-            record.pass.toLowerCase() === (pass || String(index + 1)).toLowerCase() &&
-            (record.head.startsWith(read) || read.startsWith(record.head)) &&
-            record.findings === findingsCount,
-        );
+      const matched = remaining.findIndex(
+        (record) =>
+          read !== undefined &&
+          record.pass.toLowerCase() === (pass || String(index + 1)).toLowerCase() &&
+          (record.head.startsWith(read) || read.startsWith(record.head)) &&
+          record.findings === findingsCount,
+      );
 
-      if (!matched)
+      if (matched >= 0) remaining.splice(matched, 1);
+      else
         problems.push(
           `${name} lacks a matching immutable SHA-pinned \`review-record/v1\` PR comment for head \`${read ?? 'unknown'}\` (${findingsCount === null ? '?' : String(findingsCount)} finding(s)).`,
         );
     }
   }
+
+  for (const record of remaining)
+    problems.push(
+      `Pass ${record.pass} in ${record.ref ?? 'review-record/v1'} has no matching row for ${record.head} (${String(record.findings)} findings).`,
+    );
 
   if (
     base === 'dev' &&
@@ -443,6 +469,7 @@ const pullRequest = v.object({
   headRefOid: v.pipe(v.string(), v.length(40)),
   isCrossRepository: v.boolean(),
   body: v.string(),
+  assignees: v.optional(v.array(v.object({ login: v.string() }))),
 });
 
 const ndjsonBody = v.object({
@@ -451,7 +478,20 @@ const ndjsonBody = v.object({
   ref: v.pipe(v.string(), v.regex(/^(?:issuecomment|pullrequestreview)-[0-9]+$/)),
 });
 
-type Discussion = v.InferOutput<typeof ndjsonBody>;
+/** One PR issue comment or review body with timestamp and anchor reference. */
+export type Discussion = v.InferOutput<typeof ndjsonBody>;
+
+/**
+ * Extracts immutable `review-record/v1` blocks from PR discussion entries with each entry's anchor reference.
+ *
+ * @param discussion - Issue comments and submitted reviews from `discussionOf`.
+ * @returns Parsed review records tagged with their comment/review `ref`.
+ *
+ * @example
+ * discussionRecords([{ body: '<!-- review-record/v1\npass: 1\nhead: aaaaaaaaaaaa\nreviewer: r\nfindings: 0\nverdict: pass\n-->', at: '2026-01-01T00:00:00Z', ref: 'issuecomment-1' }]);
+ */
+export const discussionRecords = (discussion: readonly Discussion[]): readonly ReviewRecord[] =>
+  discussion.flatMap(({ body, ref }) => reviewRecordsIn([body]).map((record) => ({ ...record, ref })));
 
 /**
  * What GitHub says of a pull request to merge.
@@ -468,12 +508,27 @@ export const pullRequestOf = (gh: Gh, number: string): v.InferOutput<typeof pull
   v.parse(
     pullRequest,
     JSON.parse(
-      read(gh, ['pr', 'view', number, '--json', 'state,baseRefName,headRefName,headRefOid,isCrossRepository,body']),
+      read(gh, [
+        'pr',
+        'view',
+        number,
+        '--json',
+        'state,baseRefName,headRefName,headRefOid,isCrossRepository,body,assignees',
+      ]),
     ),
   );
 
-/** Fetches every PR issue-comment and review body with full pagination (avoids `gh pr view`'s 100-item cap). */
-function discussionOf(gh: Gh, number: string): readonly Discussion[] {
+/**
+ * Fetches every PR issue-comment and review body with full pagination (avoids `gh pr view`'s 100-item cap).
+ *
+ * @param gh - Runs GitHub's command line.
+ * @param number - The pull request's number.
+ * @returns All issue comments and submitted review bodies with timestamps and anchor refs.
+ *
+ * @example
+ * discussionOf(runGh, '874');
+ */
+export function discussionOf(gh: Gh, number: string): readonly Discussion[] {
   const parseLines = (raw: string): readonly Discussion[] =>
     raw
       .split(/\r?\n/)
@@ -521,39 +576,170 @@ function prose(text: string): string {
   return lines.join('\n');
 }
 
+const EMPTY_FOLLOW_UP = /^(?:none|nothing|0)(?:\s+(?:left|remaining|findings?|fixes?|points?))?\.?$/i;
+
+const FOLLOW_UP_TRIGGER =
+  /^(?!(?:no|zero|0)\b)(?:(?:\w+ )?(?:fix(?:es)?|findings?|points?) left(?: before (?:the )?merge)?|to fix|remaining (?:fixes|findings)|changes requested)(?:[:.]?$|:\s+(.+))$/i;
+
 function pointsLeft(text: string): number {
   let total = 0;
-  let items: number | undefined;
+
+  let section:
+    | {
+        readonly depth: number;
+        readonly inlineParagraph: boolean;
+        items: number;
+        ordered: boolean | undefined;
+        subDepth: number | undefined;
+        pendingSlot: boolean;
+        canCancel: boolean;
+      }
+    | undefined;
 
   for (const block of fromMarkdown(text).children) {
-    if (block.type === 'list' && items !== undefined) {
-      // The first item fills the slot reserved for an unnumbered request.
-      total += block.children.length - (items === 0 ? 1 : 0);
-      items += block.children.length;
+    if (block.type === 'list' && section !== undefined && section.subDepth === undefined) {
+      const ordered = Boolean(block.ordered);
+
+      if (section.items === 0) {
+        // The first item fills the slot reserved for an unnumbered request.
+        total += block.children.length - (section.pendingSlot ? 1 : 0);
+        section.items = block.children.length;
+        section.ordered = ordered;
+        section.pendingSlot = false;
+        section.canCancel = false;
+        continue;
+      }
+
+      if (section.ordered === true && ordered && (block.start ?? 1) > 1) {
+        total += block.children.length;
+        section.items += block.children.length;
+        continue;
+      }
+
+      section = undefined;
       continue;
     }
 
-    if (block.type === 'heading' || (items !== undefined && items > 0)) items = undefined;
-    else if (block.type !== 'paragraph') continue;
+    if (block.type === 'thematicBreak') {
+      section = undefined;
+      continue;
+    }
+
+    if (block.type === 'heading') {
+      if (section !== undefined && section.depth > 0 && block.depth > section.depth && section.items === 0) {
+        if (section.subDepth === undefined) {
+          section.subDepth = block.depth;
+
+          if (!section.pendingSlot) total += 1;
+
+          section.pendingSlot = false;
+          section.canCancel = false;
+          continue;
+        }
+
+        if (block.depth === section.subDepth) {
+          total += 1;
+          continue;
+        }
+
+        if (block.depth > section.subDepth) continue;
+      }
+
+      section = undefined;
+    } else if (block.type === 'paragraph') {
+      if (section !== undefined) {
+        const trimmed = markdownText(block).trim();
+
+        if (section.canCancel && EMPTY_FOLLOW_UP.test(trimmed)) {
+          total -= 1;
+          section = undefined;
+          continue;
+        }
+
+        if (section.inlineParagraph && section.items === 0) section = undefined;
+        else if (section.items > 0 && section.ordered !== true) section = undefined;
+        else section.canCancel = false;
+      }
+    } else {
+      if (section !== undefined) section.canCancel = false;
+
+      continue;
+    }
 
     for (const line of markdownText(block).split('\n')) {
       const title = line.trim();
+      const match = FOLLOW_UP_TRIGGER.exec(title);
 
-      if (
-        /^(?!(?:no|zero|0)\b)(?:(?:\w+ )?(?:fix(?:es)?|findings?|points?) left(?: before (?:the )?merge)?|to fix|remaining (?:fixes|findings)|changes requested)(?:[:.]?$|: +\S)/i.test(
-          title,
-        )
-      ) {
-        items = 0;
-        total += 1;
+      if (!match) {
+        if (section !== undefined && title !== '') {
+          if (section.canCancel && EMPTY_FOLLOW_UP.test(title)) {
+            total -= 1;
+            section = undefined;
+          } else {
+            section.canCancel = false;
+          }
+        }
+
+        continue;
       }
+
+      const inline = match[1]?.trim();
+
+      if (inline !== undefined) {
+        if (EMPTY_FOLLOW_UP.test(inline)) {
+          section = undefined;
+          continue;
+        }
+
+        section = {
+          depth: block.type === 'heading' ? block.depth : 0,
+          inlineParagraph: block.type === 'paragraph',
+          items: 0,
+          ordered: undefined,
+          subDepth: undefined,
+          pendingSlot: true,
+          canCancel: false,
+        };
+        total += 1;
+        continue;
+      }
+
+      section = {
+        depth: block.type === 'heading' ? block.depth : 0,
+        inlineParagraph: false,
+        items: 0,
+        ordered: undefined,
+        subDepth: undefined,
+        pendingSlot: true,
+        canCancel: true,
+      };
+      total += 1;
     }
   }
 
   return total;
 }
 
-function followUps(gh: Gh, body: string, head: string, discussion: readonly Discussion[]): string[] {
+/**
+ * Checks that every follow-up point posted after the last review pass is answered by an issue or a later commit SHA.
+ *
+ * @param gh - Runs GitHub's command line.
+ * @param body - The pull request's description.
+ * @param head - The pull request's full head SHA.
+ * @param discussion - All issue comments and submitted reviews from `discussionOf`.
+ * @param base - The target branch (`dev` for trains, `main` for hotfixes).
+ * @returns Every unanswered follow-up error; empty when all points are answered.
+ *
+ * @example
+ * followUps(runGh, '', 'a'.repeat(40), [], 'dev'); // []
+ */
+export function followUps(
+  gh: Gh,
+  body: string,
+  head: string,
+  discussion: readonly Discussion[],
+  base: Base = 'dev',
+): string[] {
   const table = reviewTable(body);
 
   if (typeof table === 'string') return [];
@@ -604,14 +790,14 @@ function followUps(gh: Gh, body: string, head: string, discussion: readonly Disc
 
         if (result.status === 0 && result.stdout.trim() === 'true') continue;
       } else if (answer) {
-        commits ??= commitsBetween(gh, 'dev', head).commits;
+        commits ??= commitsBetween(gh, base, head).commits;
         const matches = commits.filter((commit) => commit.sha.startsWith(answer));
 
         if (matches.length === 1 && (matches[0]?.committedAt ?? '') > entry.at) continue;
       }
 
       problems.push(
-        `Unanswered #${entry.ref}. Add "- ${key}: #<issue>" or a later train commit SHA in the description.`,
+        `Unanswered #${entry.ref}. Add "- ${key}: #<issue>" or a later ${base === 'main' ? 'hotfix' : 'train'} commit SHA in the description.`,
       );
     }
   }
@@ -820,8 +1006,17 @@ const hasLaterLesson = (body: string): boolean => {
   return typeof passes !== 'string' && passes.some((cells) => keptIn(cells[5] ?? '').length > 0);
 };
 
-/** Checks whether a repo-relative path exists at `head` via GitHub Contents API (covers files added by the train). */
-function remoteHasFile(gh: Gh, head: string): (path: string) => boolean {
+/**
+ * Checks whether a repo-relative path exists at `head` via GitHub Contents API (covers files added by the PR).
+ *
+ * @param gh - Runs GitHub's command line.
+ * @param head - The pull request's head SHA.
+ * @returns A memoized predicate checking local disk first and then GitHub Contents API.
+ *
+ * @example
+ * remoteHasFile(runGh, 'a'.repeat(40))('tooling/train-merge.ts');
+ */
+export function remoteHasFile(gh: Gh, head: string): (path: string) => boolean {
   const cache = new Map<string, boolean>();
 
   return (path: string): boolean => {
@@ -845,6 +1040,15 @@ function remoteHasFile(gh: Gh, head: string): (path: string) => boolean {
   };
 }
 
+const assignmentProblems = (
+  number: string,
+  headRefName: string,
+  assignees?: readonly { readonly login: string }[],
+): readonly string[] =>
+  isTrain(headRefName) && assignees !== undefined && assignees.length === 0
+    ? [`Its train PR has no assignee: assign the conductor (gh pr edit ${number} --add-assignee @me).`]
+    : [];
+
 /**
  * Validates a train (or `main` back-merge) pull request's review table, SHA-pinned `review-record/v1` comments, and
  * `later:` debt cap strictly read-only, without mutating GitHub.
@@ -864,7 +1068,7 @@ export function checkTrainReview(
   gh: Gh = runGh,
   context: LessonContext & { readonly laterDebtTrains?: number | undefined } = {},
 ): readonly string[] {
-  const { state, baseRefName, headRefName, headRefOid, isCrossRepository, body } = pullRequestOf(gh, number);
+  const { state, baseRefName, headRefName, headRefOid, isCrossRepository, body, assignees } = pullRequestOf(gh, number);
 
   if (state !== 'OPEN') return [`It is ${state.toLowerCase()} already.`];
 
@@ -876,11 +1080,12 @@ export function checkTrainReview(
   if (headRefName === 'main') return [];
 
   const discussion = discussionOf(gh, number);
-  const records = reviewRecordsIn(discussion.map((entry) => entry.body));
+  const records = discussionRecords(discussion);
   const laterDebtTrains = context.laterDebtTrains ?? (hasLaterLesson(body) ? unresolvedLaterDebtTrains(gh) : 0);
   const hasFile = context.hasFile ?? remoteHasFile(gh, headRefOid);
 
   return [
+    ...assignmentProblems(number, headRefName, assignees),
     ...followUps(gh, body, headRefOid, discussion),
     ...reviewProblems(body, headRefOid, skills, (last) => ownCommits(gh, 'dev', last, headRefOid), 'dev', {
       ...context,
@@ -910,7 +1115,7 @@ export function mergeTrain(
   gh: Gh = runGh,
   context: LessonContext & { readonly laterDebtTrains?: number | undefined } = {},
 ): readonly string[] {
-  const { state, baseRefName, headRefName, headRefOid, isCrossRepository, body } = pullRequestOf(gh, number);
+  const { state, baseRefName, headRefName, headRefOid, isCrossRepository, body, assignees } = pullRequestOf(gh, number);
 
   if (state !== 'OPEN') return [`It is ${state.toLowerCase()} already.`];
 
@@ -922,11 +1127,12 @@ export function mergeTrain(
   const checks = checksOf(gh, number);
   const late = checkProblems(checks);
   const discussion = headRefName === 'main' ? [] : discussionOf(gh, number);
-  const records = reviewRecordsIn(discussion.map((entry) => entry.body));
+  const records = discussionRecords(discussion);
   const laterDebtTrains = context.laterDebtTrains ?? (hasLaterLesson(body) ? unresolvedLaterDebtTrains(gh) : 0);
   const hasFile = context.hasFile ?? remoteHasFile(gh, headRefOid);
 
   const problems = [
+    ...assignmentProblems(number, headRefName, assignees),
     ...(headRefName === 'main'
       ? []
       : reviewProblems(body, headRefOid, skills, (last) => ownCommits(gh, 'dev', last, headRefOid), 'dev', {

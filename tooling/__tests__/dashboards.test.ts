@@ -62,7 +62,9 @@ function expectDashboardRules(html: string | undefined): void {
     ),
   ).toBeNull();
 
-  const names = [...own.matchAll(/<h1[^>]*>([^<]+)<|role="tab"[^>]*>([^<]+)<|class="kpi-label"[^>]*>([^<]+)</g)].map(
+  const markup = own.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '');
+
+  const names = [...markup.matchAll(/<h1[^>]*>([^<]+)<|role="tab"[^>]*>([^<]+)<|class="kpi-label"[^>]*>([^<]+)</g)].map(
     ([, title, tab, figure]) => (title ?? tab ?? figure ?? '').trim(),
   );
 
@@ -133,6 +135,9 @@ function expectDashboardRules(html: string | undefined): void {
     if (rules?.includes('solid var(--bg)') === true)
       expect(css).toMatch(/@media\(forced-colors:active\)\{\.tabs\{border-inline-color:Canvas\}/);
   }
+
+  expect(html).not.toContain('class="kpi-arrow">↗<');
+  expect(html).not.toMatch(/<button[^>]*class="kpi"/);
 
   for (const box of ['shell', 'card', 'kpi']) {
     const paddings = [...css.matchAll(new RegExp(`(?<=[{}\\s])\\.${box}\\{[^}]*?padding[\\w-]*:([^;}]+)`, 'g'))]
@@ -885,9 +890,9 @@ describe('custom report dashboards', () => {
     expect(lhHtml).toContain('<span class="tabs-place" aria-hidden="true"></span>\n  <nav class="tabs"');
     expect(lhHtml).toContain('<script data-dash-shell>function tabScrollTarget(');
     expect(lhHtml).toMatch(/scroll === ['"]up['"] \? tabScrollTarget\(fromY, top\)/);
-    // A tab goes up only; a KPI, above the bar, still brings the view it opens to the screen.
-    expect(lhHtml).toMatch(/activate\(id, false, ['"]up['"]\)/);
-    expect(lhHtml).toMatch(/activate\(id, true, ['"]reveal['"]\)/);
+    // A tab goes up only; a KPI jumps straight to its target block.
+    expect(lhHtml).toMatch(/activate\(id, false, ['"]up['"], ['"]push['"]\)/);
+    expect(lhHtml).toMatch(/jumpToTarget\(view, target, ['"]push['"]\)/);
     expect(lhHtml).not.toMatch(/\.tabs['"]\)\?\.scrollIntoView/);
     // A run dated with its zone, one without a date marked so; on a phone, each run a centered card.
     expect(lhHtml).toContain('<span>#41</span><span class="muted">2026-12-21 02:48 (UTC)</span>');
@@ -984,5 +989,458 @@ describe('custom report dashboards', () => {
     expect(scHtml).not.toMatch(/el\(['"]button['"],\s*['"]chip['"]/);
     expect(scHtml).not.toContain('markdown.html');
     expect(buildFamilyDashboard({ family: 'ci', markdown: '' })).toBeUndefined();
+  });
+
+  it('links every interactive KPI card across all nine custom dashboards to its target block with focus and instant scroll', async () => {
+    const dir = tempDir();
+
+    writeFileSync(
+      join(dir, 'graphs.json'),
+      JSON.stringify({
+        workspace: {
+          nodes: [
+            { id: 'packages/cli', label: 'cli', group: 'tooling', href: 'https://example.com/cli' },
+            { id: 'packages/core', label: 'core', group: 'core', href: 'https://example.com/core' },
+          ],
+          arrows: [{ from: 'packages/cli', to: 'packages/core' }],
+          cycles: [],
+        },
+        packages: [{ name: 'cli', nodes: ['a.ts'], arrows: [], cycles: [] }],
+        violations: [],
+      }),
+    );
+    writeFileSync(join(dir, 'architecture.md'), '# Architecture\n');
+    writeFileSync(
+      join(dir, 'benchmark.json'),
+      JSON.stringify({
+        title: 'Benchmarks',
+        workload: { posts: 100 },
+        measurements: [
+          {
+            label: 'figatellultimate build',
+            durationMs: 12000,
+            peakRssBytes: 256 * 1024 * 1024,
+            timing: { runs: 3, medianMs: 11800, stddevMs: 300, cvPct: 2.5, iqrMs: 250, minMs: 11500, maxMs: 12400 },
+          },
+        ],
+        caches: [{ name: 'Compiled', path: '.cache', bytes: 1024 * 1024, files: 12 }],
+        profiles: [{ label: 'build', kind: 'cpu', path: 'profiles/build.cpuprofile' }],
+      }),
+    );
+    writeFileSync(
+      join(dir, 'load-test.json'),
+      JSON.stringify({
+        measuredAt: '2026-12-20T00:00:00Z',
+        posts: 2500,
+        times: [{ step: 'build', seconds: 32.1 }],
+        sizes: { searchIndexBytes: 51200 },
+        pages: [
+          {
+            url: '/',
+            html: { raw: 20000, gzip: 5000, brotli: 4000 },
+            scripts: { raw: 100000, gzip: 30000, brotli: 25000 },
+            ownScripts: { raw: 20000, gzip: 6000, brotli: 5000 },
+          },
+        ],
+        shell: { files: 12, scripts: { raw: 80000, gzip: 24000, brotli: 20000 } },
+        navigation: [
+          { step: 'open /', rscRequests: 2, bytes: { HTML: 5000, RSC: 4000, JS: 20000, image: 1000, other: 0 } },
+        ],
+        budgets: [{ label: 'typecheck (s)', measured: 5, atMost: 10 }],
+      }),
+    );
+    writeFileSync(
+      join(dir, 'gitflow.json'),
+      JSON.stringify({
+        generatedAt: '2026-12-29T00:00:00Z',
+        waiting: 1,
+        spared: 2,
+        steps: [
+          {
+            number: 10,
+            kind: 'feature',
+            title: 'Add feature',
+            head: 'feature/one',
+            base: 'train/2026-12-29',
+            state: 'merged',
+            createdAt: '2026-12-28T10:00:00Z',
+            mergedAt: '2026-12-28T11:00:00Z',
+            commit: '1111111',
+            additions: 10,
+            deletions: 2,
+            files: 1,
+            train: 11,
+          },
+          {
+            number: 11,
+            kind: 'train',
+            title: 'chore: train 2026-12-29',
+            head: 'train/2026-12-29',
+            base: 'dev',
+            state: 'merged',
+            createdAt: '2026-12-28T11:00:00Z',
+            mergedAt: '2026-12-28T12:00:00Z',
+            commit: '2222222',
+            additions: 10,
+            deletions: 2,
+            files: 1,
+            passengers: [10],
+          },
+          {
+            number: 12,
+            kind: 'batch',
+            title: 'chore: batch 2026-12-29',
+            head: 'batch/2026-12-29',
+            base: 'main',
+            state: 'merged',
+            createdAt: '2026-12-28T12:00:00Z',
+            mergedAt: '2026-12-28T13:00:00Z',
+            commit: '3333333',
+            additions: 10,
+            deletions: 2,
+            files: 1,
+          },
+        ],
+        oddities: [{ number: 11, what: 'CI failed once' }],
+      }),
+    );
+    writeFileSync(
+      join(dir, 'packages.json'),
+      JSON.stringify({
+        brotliLabel: 'Brotli',
+        packages: [
+          {
+            name: '@fig/core',
+            published: '0.1.0',
+            announced: 'patch',
+            expected: 'minor',
+            total: { now: { raw: 3000, gzip: 1000, brotli: 900 }, npm: { raw: 3000, gzip: 1000, brotli: 900 } },
+            sizes: [
+              {
+                now: { entry: '.', raw: 3000, gzip: 1000, brotli: 900 },
+                npm: { entry: '.', raw: 3000, gzip: 1000, brotli: 900 },
+              },
+            ],
+            changes: [
+              {
+                pkg: '@fig/core',
+                entry: '.',
+                name: 'load',
+                kind: 'changed',
+                verdict: 'check',
+                reason: 'check',
+                via: [],
+              },
+            ],
+          },
+        ],
+      }),
+    );
+
+    const requests = [
+      { family: 'arch-graphs', markdown: '', assetsDir: dir },
+      { family: 'benchmarks', markdown: '', assetsDir: dir },
+      { family: 'load', markdown: '', assetsDir: dir },
+      {
+        family: 'lighthouse',
+        markdown:
+          '## Desktop\n\n### Scores\n\n| Page | Perf | A11y | BP | SEO | FCP | LCP | TBT | CLS | imgWasted | Audit | Full report |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |\n| `/docs` | 85 | 100 | 100 | 100 | 0.3 s | 0.5 s | 0 ms | 0.001 | 0 KiB | ✓ | [HTML](files/docs.html), [JSON](files/docs.json) |\n',
+      },
+      {
+        family: 'example',
+        markdown:
+          '# Example app: Linux\n\n## Content and rendering\n\n| Locale | Mounted URLs | Blog entries |\n| --- | ---: | ---: |\n| en | 100 | 50 |\n\n| Rendering metric | Value |\n| --- | ---: |\n| Mounted URLs | 100 |\n| Fully static routes | 200 |\n\n## Generated artifacts\n\n| Artifact | Files | Raw | Gzip | Brotli |\n| --- | ---: | ---: | ---: | ---: |\n| Client JavaScript | 4 | 100 KiB | 30 KiB | 25 KiB |\n\n## Static acceptance\n\n| Area | Criterion | Checks | Result |\n| --- | --- | ---: | --- |\n| Rendering | Static | 200 | Passed |\n',
+      },
+      { family: 'gitflow', markdown: '', assetsDir: dir },
+      { family: 'packages', markdown: '', assetsDir: dir },
+      {
+        family: 'roadmap',
+        markdown:
+          '| Milestone | Summary | Progress | Remaining |\n| --- | --- | --- | ---: |\n| [Alpha](https://example.com/m1) | Ship core | `████░░░░░░` 2 / 5 (40%) | 3 open |\n',
+      },
+      {
+        family: 'scaffolding',
+        markdown:
+          '# Scaffolding: pnpm, blog\n\n- package manager: pnpm 10.0.0\n- results: 4 passed, 1 failed\n\n| Step | Command | Result |\n| --- | --- | --- |\n| Create the site | `pnpm create figatellultimate site` | ✓ |\n| Build and typecheck | `pnpm run build` | ✖ |\n',
+      },
+    ];
+
+    // Built by Node, as in CI: Vitest renames imported helpers that the page serializes via `.toString()`.
+    const buildAll = `import { buildFamilyDashboard } from ${JSON.stringify(new URL('../dashboards/index.ts', import.meta.url).href)};
+      const list = JSON.parse(process.argv[1]);
+      process.stdout.write(JSON.stringify(list.map((item) => [item.family, buildFamilyDashboard(item) ?? ''])));`;
+
+    const rawPages: unknown = JSON.parse(
+      execFileSync(process.execPath, ['--input-type=module', '-e', buildAll, JSON.stringify(requests)], {
+        encoding: 'utf8',
+        maxBuffer: 2 ** 26,
+      }),
+    );
+
+    const pages: (readonly [string, string])[] = Array.isArray(rawPages)
+      ? rawPages.filter(
+          (entry): entry is readonly [string, string] =>
+            Array.isArray(entry) && typeof entry[0] === 'string' && typeof entry[1] === 'string',
+        )
+      : [];
+
+    expect(pages.map(([family]) => family).sort()).toEqual(Object.keys(DASHBOARD_WORKFLOWS).sort());
+
+    let interactiveCount = 0;
+    let staticCount = 0;
+    let backChecks = 0;
+    let pushChecks = 0;
+    let arrowChecks = 0;
+    let modifiedClickChecks = 0;
+
+    for (const [family, html] of pages) {
+      expectDashboardRules(html);
+
+      const win = new Window({
+        url: `https://example.com/${family}/`,
+        settings: {
+          enableJavaScriptEvaluation: true,
+          suppressInsecureJavaScriptEnvironmentWarning: true,
+          disableJavaScriptFileLoading: true,
+          handleDisabledFileLoadingAsSuccess: true,
+        },
+      });
+
+      const scrollCalls: ScrollToOptions[] = [];
+      const pushedHashes: string[] = [];
+      const replacedHashes: string[] = [];
+      let tabEvents = 0;
+
+      win.scrollTo = (arg: ScrollToOptions | number) => {
+        if (typeof arg === 'object') scrollCalls.push(arg);
+      };
+
+      const origPushState = win.history.pushState.bind(win.history);
+      const origReplaceState = win.history.replaceState.bind(win.history);
+
+      win.history.pushState = (state, title, url) => {
+        if (typeof url === 'string') pushedHashes.push(url);
+
+        origPushState(state, title, url);
+      };
+
+      win.history.replaceState = (state, title, url) => {
+        if (typeof url === 'string') replacedHashes.push(url);
+
+        origReplaceState(state, title, url);
+      };
+
+      win.addEventListener('dash:tab', () => {
+        tabEvents += 1;
+      });
+
+      try {
+        win.document.write(html);
+        await win.happyDOM.waitUntilComplete();
+
+        const cards = [...win.document.querySelectorAll('.kpi')];
+
+        expect(cards.length, family).toBeGreaterThan(0);
+
+        const tabs = [...win.document.querySelectorAll('[role="tab"]')];
+
+        if (tabs.length >= 2) {
+          const pushesBeforeArrow = pushedHashes.length;
+          const replacesBeforeArrow = replacedHashes.length;
+
+          tabs[0]?.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+          expect(pushedHashes.length, `${family} arrow key does not push history`).toBe(pushesBeforeArrow);
+          expect(replacedHashes.length, `${family} arrow key replaces history`).toBeGreaterThan(replacesBeforeArrow);
+          tabs[1]?.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+          arrowChecks += 1;
+        }
+
+        for (const card of cards) {
+          if (card instanceof win.HTMLAnchorElement) {
+            interactiveCount += 1;
+            const view = card.dataset['view'];
+            const targetId = card.dataset['target'];
+            const arrow = card.querySelector('.kpi-arrow');
+            const spoken = card.querySelector('.spoken');
+
+            expect(view, `${family} card view`).toBeTruthy();
+            expect(targetId, `${family} card target`).toBeTruthy();
+            expect(card.getAttribute('href'), `${family} card href`).toBe(`#${targetId ?? ''}`);
+            expect(card.hasAttribute('title'), `${family} card avoids duplicate title`).toBe(false);
+            expect(arrow?.textContent, `${family} arrow`).toBe('↓');
+            expect(arrow?.getAttribute('aria-hidden'), `${family} arrow hidden`).toBe('true');
+            expect(spoken?.textContent, `${family} accessible destination`).toContain(', go to ');
+
+            if (modifiedClickChecks === 0) {
+              const modEvent = new win.MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true });
+
+              card.dispatchEvent(modEvent);
+              expect(modEvent.defaultPrevented, `${family} modified KPI click preserves default`).toBe(false);
+              modifiedClickChecks += 1;
+            }
+
+            const prevHash = win.location.hash;
+            const prevTab = win.document.querySelector('[role="tab"][aria-selected="true"]')?.id;
+            const beforeCount = scrollCalls.length;
+            const pushesBeforeClick = pushedHashes.length;
+
+            card.click();
+
+            const panel = win.document.getElementById(`panel-${view ?? ''}`);
+            const tab = win.document.getElementById(`tab-${view ?? ''}`);
+            const target = win.document.getElementById(targetId ?? '');
+
+            expect(tab?.getAttribute('aria-selected'), `${family}:${targetId ?? ''} tab selected`).toBe('true');
+            expect(panel?.hasAttribute('hidden'), `${family}:${targetId ?? ''} panel visible`).toBe(false);
+            expect(target, `${family}:${targetId ?? ''} target exists`).not.toBeNull();
+            expect(
+              target !== null && panel?.contains(target) === true,
+              `${family}:${targetId ?? ''} target inside panel`,
+            ).toBe(true);
+            expect(win.location.hash, `${family}:${targetId ?? ''} hash`).toBe(`#${targetId ?? ''}`);
+            expect(win.document.activeElement, `${family}:${targetId ?? ''} focus`).toBe(target);
+            expect(scrollCalls.length, `${family}:${targetId ?? ''} scrolled`).toBeGreaterThan(beforeCount);
+            expect(scrollCalls.at(-1)?.behavior, `${family}:${targetId ?? ''} instant scroll`).toBe('instant');
+
+            if (prevHash !== `#${targetId ?? ''}` && prevTab !== undefined) {
+              expect(pushedHashes.length, `${family}:${targetId ?? ''} pushes history`).toBe(pushesBeforeClick + 1);
+              expect(pushedHashes.at(-1), `${family}:${targetId ?? ''} pushed hash`).toBe(`#${targetId ?? ''}`);
+              pushChecks += 1;
+
+              origReplaceState(null, '', prevHash);
+              const eventsBeforeBack = tabEvents;
+
+              win.dispatchEvent(new win.PopStateEvent('popstate'));
+              win.dispatchEvent(new win.HashChangeEvent('hashchange'));
+              expect(tabEvents, `${family}:${targetId ?? ''} popstate+hashchange runs once`).toBe(eventsBeforeBack + 1);
+              expect(
+                win.document.getElementById(prevTab)?.getAttribute('aria-selected'),
+                `${family}:${targetId ?? ''} back restores tab`,
+              ).toBe('true');
+              backChecks += 1;
+            }
+          } else {
+            staticCount += 1;
+            expect(card.tagName, `${family} non-interactive card`).toBe('DIV');
+            expect(card.querySelector('.kpi-arrow'), `${family} non-interactive arrow`).toBeNull();
+          }
+        }
+      } finally {
+        await win.happyDOM.close();
+      }
+    }
+
+    expect(interactiveCount).toBeGreaterThanOrEqual(30);
+    expect(staticCount).toBeGreaterThanOrEqual(2);
+    expect(arrowChecks).toBeGreaterThanOrEqual(8);
+    expect(modifiedClickChecks).toBe(1);
+    expect(pushChecks).toBeGreaterThanOrEqual(30);
+    expect(backChecks).toBeGreaterThanOrEqual(30);
+  });
+
+  it('restores arch-graphs explorer state on browser Back after entering via a KPI card without spurious tab scroll', async () => {
+    const html = execFileSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        `import { renderGraphsDashboard } from './tooling/dashboards/graphs.ts';
+        const graph = {
+          generatedAt: '2026-12-29T12:00:00Z',
+          workspace: {
+            nodes: [
+              { id: 'packages/core', label: 'core', layer: 'foundation', kind: 'workspace', fanIn: 1, fanOut: 0 },
+              { id: 'packages/cli', label: 'cli', layer: 'tooling', kind: 'workspace', fanIn: 0, fanOut: 1 },
+            ],
+            edges: [{ from: 'packages/cli', to: 'packages/core', kind: 'runtime' }],
+            cycles: [],
+            violations: [],
+          },
+          packages: [
+            {
+              name: 'core',
+              layer: 'foundation',
+              nodes: [
+                { id: 'src/a.ts', label: 'a.ts', kind: 'module', fanIn: 0, fanOut: 1 },
+                { id: 'src/b.ts', label: 'b.ts', kind: 'module', fanIn: 1, fanOut: 0 },
+              ],
+              edges: [{ from: 'src/a.ts', to: 'src/b.ts', kind: 'runtime' }],
+              cycles: [],
+              violations: [],
+            },
+            {
+              name: 'cli',
+              layer: 'tooling',
+              nodes: [{ id: 'src/index.ts', label: 'index.ts', kind: 'module', fanIn: 0, fanOut: 0 }],
+              edges: [],
+              cycles: [],
+              violations: [],
+            },
+          ],
+          mermaid: {},
+        };
+        process.stdout.write(renderGraphsDashboard(graph));`,
+      ],
+      { cwd: new URL('../..', import.meta.url), encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 },
+    );
+
+    const win = new Window({
+      url: 'https://example.com/arch-graphs/',
+      settings: {
+        enableJavaScriptEvaluation: true,
+        suppressInsecureJavaScriptEnvironmentWarning: true,
+        disableJavaScriptFileLoading: true,
+        handleDisabledFileLoadingAsSuccess: true,
+      },
+    });
+
+    const scrollCalls: ScrollToOptions[] = [];
+    let tabEvents = 0;
+
+    win.scrollTo = (arg: ScrollToOptions | number) => {
+      if (typeof arg === 'object') scrollCalls.push(arg);
+    };
+
+    win.addEventListener('dash:tab', () => {
+      tabEvents += 1;
+    });
+
+    try {
+      win.document.write(html);
+      await win.happyDOM.waitUntilComplete();
+
+      const kpi = win.document.querySelector('a.kpi[data-target="graphs-explorer"]');
+
+      expect(kpi instanceof win.HTMLAnchorElement).toBe(true);
+
+      if (!(kpi instanceof win.HTMLAnchorElement)) return;
+
+      kpi.click();
+      expect(win.location.hash).toBe('#graphs-explorer');
+
+      const select = win.document.querySelector('#panel-explorer select');
+
+      expect(select instanceof win.HTMLSelectElement).toBe(true);
+
+      if (!(select instanceof win.HTMLSelectElement)) return;
+
+      expect(select.value).toBe('cli');
+      select.value = 'core';
+      select.dispatchEvent(new win.Event('change', { bubbles: true }));
+      expect(win.location.search).toContain('graph=core');
+      expect(win.location.hash).toBe('#graphs-explorer');
+
+      const scrollsBeforeBack = scrollCalls.length;
+      const tabsBeforeBack = tabEvents;
+
+      // Simulate browser Back to the KPI entry (#graphs-explorer with no query parameters).
+      win.history.replaceState(null, '', '/arch-graphs/#graphs-explorer');
+      win.dispatchEvent(new win.PopStateEvent('popstate'));
+      expect(select.value).toBe('cli');
+      expect(scrollCalls.length).toBe(scrollsBeforeBack);
+      expect(tabEvents).toBe(tabsBeforeBack);
+    } finally {
+      await win.happyDOM.close();
+    }
   });
 });

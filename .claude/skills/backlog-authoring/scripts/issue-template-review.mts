@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import * as v from 'valibot';
 
-import { withoutIssueComments } from './issue-text.ts';
+import { withoutIssueComments } from '../../../../tooling/issue-text.ts';
 
 const source = v.object({
   number: v.number(),
@@ -120,7 +120,10 @@ export function reviewTemplate(pool: readonly Sample[], draft: Sample) {
 if (import.meta.main) {
   const [path, input] = process.argv.slice(2);
 
-  if (!path || !input) throw new Error('Usage: node tooling/issue-template-review.ts pool.jsonl NUMBER_OR_DRAFT_JSON');
+  if (!path || !input)
+    throw new Error(
+      'Usage: node .claude/skills/backlog-authoring/scripts/issue-template-review.mts pool.jsonl NUMBER_OR_DRAFT_JSON',
+    );
 
   const pool = readFileSync(path, 'utf8')
     .split(/\r?\n/)

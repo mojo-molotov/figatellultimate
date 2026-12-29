@@ -2,10 +2,16 @@ name: Review answered
 
 # Deterministic, zero-LLM verification of train `## Review` tables, SHA-pinned `review-record/v1` comments, and
 # `later:` lesson debt. Reports the `Review answered` check under pinned GitHub Actions (`app_id: 15368`).
+#
+# Limitation (`issue_comment`): creating, editing, or deleting a general PR comment does not re-trigger this check on
+# the PR head. In GitHub Actions, `issue_comment` runs against the default branch (`dev`), not the PR head commit, and
+# attaching a check run back to the PR head would require `checks: write` on untrusted comment events. Keeping this
+# workflow strictly read-only (`contents: read`, `pull-requests: read`), `node tooling/train-merge.ts <n>` re-reads all
+# PR comments live right before merging into `dev` and blocks any unanswered follow-up point.
 on:
   pull_request:
     branches: [dev]
-    types: [opened, edited, synchronize, reopened, ready_for_review]
+    types: [opened, edited, synchronize, reopened, ready_for_review, assigned, unassigned]
   pull_request_review:
     types: [submitted, edited]
 

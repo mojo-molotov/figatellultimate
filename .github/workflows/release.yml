@@ -51,7 +51,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - id: select
-        uses: changesets/action/select-mode@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        uses: changesets/action/select-mode@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
       - name: Refuse to release a version nobody chose
         if: inputs.mode == 'release' && steps.select.outputs.mode == 'publish'
         run: |
@@ -93,7 +93,7 @@ jobs:
           node-version: 24
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - uses: changesets/action/version@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+      - uses: changesets/action/version@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
           commit-message: 'chore: version packages'
           pr-title: 'chore: version packages'
@@ -133,7 +133,7 @@ jobs:
           path: ${{ runner.temp }}/sbom/*.cdx.json
           retention-days: 30
       - id: pack
-        uses: changesets/action/pack@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        uses: changesets/action/pack@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
           publish-plan-artifact-id: ${{ needs.plan.outputs.publish-plan-artifact-id }}
 
@@ -217,17 +217,17 @@ jobs:
       # No dependency's script runs beside the right to publish.
       - name: Install dependencies, without their scripts
         run: pnpm install --frozen-lockfile --ignore-scripts
-      - uses: changesets/action/publish@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+      - uses: changesets/action/publish@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
           pack-dir-artifact-id: ${{ needs.pack.outputs.pack-dir-artifact-id }}
           create-github-releases: true
 
   # What npm serves once published, read back as a user installs it: each public package at its version and tag.
   published:
-    name: Read the packages back from npm
+    name: Read the packages back from npm and build a new site
     needs: [publish]
     if: inputs.mode == 'release'
-    timeout-minutes: 15
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -235,9 +235,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+      - name: Prepare Chromium for the starter navigation check
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm exec playwright install --with-deps chromium
       # The registry can take a few minutes to serve a new version everywhere: read again before failing.
       - name: Check each public package on npm
         run: |
@@ -247,6 +252,20 @@ jobs:
             if [ "$attempt" -lt 5 ]; then sleep 60; fi
           done
           exit 1
+
+      - name: Create a clean site with the released scaffolder
+        working-directory: ${{ runner.temp }}
+        env:
+          npm_config_yes: 'true'
+          npm_config_cache: ${{ runner.temp }}/scaffold-cache
+        run: |
+          version=$(node -p "require(process.env.GITHUB_WORKSPACE + '/packages/create-figatellultimate/package.json').version")
+          npm create "figatellultimate@$version" site -- --yes
+      - name: Build the published starter for production
+        working-directory: ${{ runner.temp }}/site
+        run: npm run build
+      - name: Browse the published site in French and English
+        run: node tooling/site-a11y.ts "$RUNNER_TEMP/site" --navigation
 
   # A short post in GitHub Discussions, once npm serves what it announces. Run again, it finds its own and posts nothing.
   announce:

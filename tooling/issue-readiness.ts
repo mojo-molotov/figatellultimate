@@ -3,6 +3,7 @@
  * Reviewers still decide whether the outcomes are measurable and the premise holds on dev.
  */
 import { readFileSync } from 'node:fs';
+import { isatty } from 'node:tty';
 
 import * as v from 'valibot';
 
@@ -54,17 +55,48 @@ export function checkIssueReadiness(issue: ReadyIssueInput): IssueReadinessRepor
 
   const body = issueProse(issue.body).replace(/\r\n?/g, '\n');
 
-  const sections = body.split(/^#{1,6}[ \t]+/m).slice(1);
+  const sections = body.split(/^(?=#{1,6}[ \t]+)/m).flatMap((part) => {
+    const heading = /^(#{1,6})[ \t]+(.*)/.exec(part);
 
-  const section = (name: string): string => {
-    const content = sections.find((part) => part.split('\n')[0]?.trim().toLowerCase() === name);
+    if (!heading) return [];
 
-    return content?.split('\n').slice(1).join('\n').trim() ?? '';
-  };
+    return [
+      {
+        depth: heading[1]?.length ?? 0,
+        name: heading[2]?.trim().toLowerCase(),
+        text: part.slice(heading[0].length).trim(),
+      },
+    ];
+  });
 
-  if (!substantive(section('scope'))) missing.push('Write a non-empty Scope section');
+  // A deeper heading can introduce scope details, but another form field always ends the scope.
+  let scopeDepth = 0;
+  let hasScope = false;
 
-  const done = section('done when');
+  for (const { depth, name, text } of sections) {
+    if (scopeDepth === 0) {
+      if (name !== 'scope') continue;
+
+      scopeDepth = depth;
+    } else if (
+      depth <= scopeDepth ||
+      /^(scope|evidence|environment|area|done when|notes)(?:[ \t]+#+)?$/.test(name ?? '')
+    )
+      break;
+
+    if (
+      text
+        .split('\n')
+        .some((line) => substantive(line.trim().replace(/^(?:[-*+]|\d{1,9}[.)])(?:\s+|$)(?:\[[ xX]\]\s*)?/, '')))
+    ) {
+      hasScope = true;
+      break;
+    }
+  }
+
+  if (!hasScope) missing.push('Write a non-empty Scope section');
+
+  const done = sections.find(({ name }) => name === 'done when')?.text ?? '';
   const items = extractDoneWhenCriteria('## Done when\n' + done);
 
   if (items.length === 0 || items.some((item) => !substantive(item)))
@@ -100,16 +132,23 @@ export function inspectGitHubIssue(input: unknown): IssueReadinessReport {
 }
 
 if (import.meta.main) {
-  try {
-    const result = inspectGitHubIssue(JSON.parse(readFileSync(0, 'utf8')));
-
-    process.stdout.write(JSON.stringify({ ...result, route: result.ready ? 'review' : 'triage' }, null, 2) + '\n');
-
-    if (!result.ready) process.exitCode = 1;
-  } catch {
-    process.stderr.write(
-      'Cannot verify an open issue. Supply a GitHub REST issue with labels, milestone and dependency summary. Return to triage.\n',
-    );
+  if (process.argv.slice(2).length > 0 || isatty(0)) {
+    process.stderr.write('Usage: gh api repos/{owner}/{repo}/issues/<n> | node tooling/issue-readiness.ts\n');
     process.exitCode = 2;
+  } else {
+    try {
+      const result = inspectGitHubIssue(JSON.parse(readFileSync(0, 'utf8')));
+
+      process.stdout.write(JSON.stringify({ ...result, route: result.ready ? 'review' : 'triage' }, null, 2) + '\n');
+
+      if (!result.ready) process.exitCode = 1;
+    } catch (error) {
+      if (!(error instanceof SyntaxError) && !v.isValiError(error)) throw error;
+
+      process.stderr.write(
+        'Cannot verify an open issue. Supply a GitHub REST issue with labels, milestone and dependency summary. Return to triage.\n',
+      );
+      process.exitCode = 2;
+    }
   }
 }

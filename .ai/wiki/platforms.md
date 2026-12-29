@@ -1,5 +1,12 @@
 # Platform facts
 
+## A GitHub Actions retry can repeat an old success with a new job ID
+- date: 2026-12-29
+- evidence: in macOS run 51435742295, the Node 24 success had job IDs 158939959350 and 158952461886 on attempts 1 and 2. Both completed at 2026-12-23T21:11:59Z. Node 26 failed on attempt 6 after five zero-step cancellations.
+- redo: gh api --paginate 'repos/{owner}/{repo}/actions/runs/51435742295/jobs?filter=all&per_page=10' --jq '.jobs[] | [.id,.name,.run_attempt,.conclusion,.completed_at]'
+- consequence: a higher job ID alone cannot establish that the job passed after a failure.
+- stale when: GitHub changes how the jobs endpoint reports retries.
+
 ## GitHub: a pull request in conflict gets no CI run
 - date: 2026-12
 - evidence: met on this repository's own pull requests, checks back once the conflict was resolved.
@@ -83,3 +90,15 @@
 - evidence: on GitHub Actions `windows-latest`, `tooling/__tests__/agent-guard.test.ts` hit 90 s `ETIMEDOUT` with `0/24` packages cached (run `51728478757`: `90,167 ms` Node 24, `90,230 ms` Node 26). Per-phase timing (run `51730727761`) measured `292–327 ms` launch, `46,401–48,732 ms` `Add-Type -AssemblyName` (`System.Runtime.WindowsRuntime` + `System.Windows.Forms`), `134–152 ms` WinRT types, `64–65 ms` `QueryInterface` (`hr=0`), and `137–154 ms` `CheckAvailabilityAsync()` (`DeviceNotPresent`). Using `Assembly::Load`, `foreach`, and `Thread::Sleep(25)` dropped it to `1,070 ms` (Node 24) and `1,078 ms` (Node 26) (run `51731416899`).
 - consequence: `tooling/agent-guard.ts` avoids `Add-Type` and `Microsoft.PowerShell.Utility` cmdlet auto-loading before the interactive prompt; `Add-Type -TypeDefinition` runs only once availability returns `'Available'` and mode is `'ask'`.
 - stale when: GitHub `windows-latest` runners load `Add-Type -AssemblyName` in under 1 s under parallel Vitest load.
+
+## Chromium can report network idle before a frame of the page reached by Back
+- date: 2026-12-29
+- evidence: at 311e1f4fd, the footer link from / to /docs in examples/next/scripts/browse.ts at 390 × 844 recorded no returning / frame in 3 of 5 local Chromium trials, also 3 of 5 at 6× CPU slowdown. All ten final positions matched. The Ubuntu failure in run 52485771887 lacked the observed position, so its cause remains uncertain.
+- redo: log backFrames from the forward and Back scenario on a production build. With the return URL and settled scroll checked before stopping the recorder, 15 of 15 local returns across all three links captured the starting path.
+- stale when: Chromium history traversal, Playwright load states or the example router changes.
+
+## The departure position can change between measuring the page bottom and tapping a link
+- date: 2026-12-29
+- evidence: in Windows job 162402755152 the home footer trace went from 7353 to 7227 before /docs and Back restored 7227. In local Chromium at 390 × 480 the next article link was above the viewport. The page moved from 3979 to 3514 before pointerdown and returned to 3514.
+- redo: compare forwardFrames with the captured pointerdown position in the short viewport of examples/next/scripts/browse.ts.
+- stale when: Playwright changes how tap brings a link into view or the example navigation layout changes.
