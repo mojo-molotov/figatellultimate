@@ -457,6 +457,32 @@ it('the gitflow skill shows the table the command reads', () => {
 });
 
 describe('SHA-pinned review records, broadened isLearned, later-debt cap, and --check mode', () => {
+  it.each(['changes-requested', 'fail', 'needs-fixes', 'clean', 'unexpected'])(
+    'rejects a zero-finding verdict of %s',
+    (verdict) => {
+      const { gh, writes } = github({
+        comments: [{ body: recordComment('1', OLDER, 3) }, { body: recordComment('2', HEAD, 0, verdict) }],
+      });
+
+      const problems = mergeTrain('7', SKILLS, gh).join('\n');
+
+      expect(problems).toContain('Pass 2');
+      expect(problems).toContain(verdict);
+      expect(writes).toEqual([]);
+    },
+  );
+
+  it.each(['needs-fixes', 'changes-requested', 'changes requested', 'fail', 'pass', 'unknown'])(
+    'checks %s on a pass with answered findings',
+    (verdict) => {
+      const { gh } = github({
+        comments: [{ body: recordComment('1', OLDER, 3, verdict) }, { body: recordComment('2', HEAD, 0) }],
+      });
+
+      expect(checkTrainReview('7', SKILLS, gh)).toHaveLength(verdict === 'unknown' ? 1 : 0);
+    },
+  );
+
   it('parses valid review-record/v1 blocks, ignores fenced examples, and refuses trains missing matching SHA-pinned PR comments', () => {
     const fencedExample = `\`\`\`yaml\n${recordComment('9', HEAD.slice(0, 12), 0)}\n\`\`\``;
     const parsed = reviewRecordsIn([recordComment('1', OLDER, 3), fencedExample, '<!-- review-record/v1\nbroken\n-->']);
