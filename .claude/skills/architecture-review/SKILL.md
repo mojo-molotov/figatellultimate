@@ -78,7 +78,21 @@ Read the commits by theme rather than one by one, then for each theme: what it d
 
 [REVIEW.md](../../../REVIEW.md) says what counts as important here, what a finding needs, what to look at twice and what to leave out.
 
-For a pull request or a branch whose structure changes, the `archify-pr` skill builds the diagrams from the merge base. Attaching them to a pull request publishes them: do it only when asked. It never grades a change ("safe", "low risk"), and neither does this review.
+### Optional train diagrams
+
+A diagram can explain a change across modules, a state transition or a public schema. Use the whole train diff. Leave the independent reviewer’s inputs unchanged.
+
+Only use an installed, previously reviewed `archify-pr` visible to the current tool. A tool that looks in `~/.agents/skills/` may miss a copy in `~/.claude/skills/`. If unavailable, say so and continue the text review. Never install it automatically.
+
+For a structural change, from a checkout of the exact train head with current remote refs, the read-only preflight is:
+
+```sh
+node <archify-pr-root>/bin/archify-pr.mjs pr preflight --repo-root <repo> --base origin/dev --json
+```
+
+Use the reviewed companion’s directory and the train worktree for the two paths. Check the returned head and merge base against the diff. Read `materiality` and `policy`. In `on-demand` mode, wait for an explicit request without offering. In `ask` mode, offer only when the filter recommends a diagram and it clarifies the change. A repository request for `proactive` resolves to `ask` because a repository cannot grant personal consent.
+
+Keep diagrams local in `.archify/`. Regardless of mode, publishing to GitHub requires the user’s explicit agreement. Explain the changed behavior and its evidence without a risk verdict.
 
 ## Challenging an audit
 

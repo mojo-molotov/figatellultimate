@@ -86,7 +86,7 @@ export function formatProjectLinkReportMarkdown(report: ProjectLinkReport): stri
   for (const finding of report.findings) {
     const current = finding.linkedRepositories.length > 0 ? finding.linkedRepositories.join(', ') : 'none';
 
-    lines.push(`- Project #${String(finding.number)} (${finding.title}) — linked: ${current}`);
+    lines.push(`- Project #${String(finding.number)} (${finding.title}), linked: ${current}`);
     lines.push(`  Repair: \`${finding.repairCommand}\``);
   }
 

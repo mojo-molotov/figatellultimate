@@ -57,6 +57,8 @@ The train that arrives second was tested on a `dev` that no longer exists. Bring
 
 ## The train's review
 
+The coordinator may use the [optional archify-pr preflight](../../architecture-review/SKILL.md#optional-train-diagrams) on the final train diff against `origin/dev` when module connections, asynchronous state transitions, schemas or public contracts change. Skip it for routine edits and when unavailable. Offer a diagram only if the materiality check and interaction mode allow it. Never assign a risk verdict or publish without explicit user agreement. This adds no check to individual passengers, CI or the independent review.
+
 The command reads this table under "## Review" in the train's description, a line per pass:
 
 ```md

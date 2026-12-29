@@ -78,8 +78,9 @@ describe('reviewing the current issue against a PR head', () => {
     });
 
     expect(complete.ok).toBe(true);
+    expect(complete.markdown).not.toContain('\u2014');
     expect(complete.markdown).toContain(review.head);
-    expect(complete.markdown).toContain('VoiceOver announced results on Safari');
+    expect(complete.markdown).toContain('**(human)**: VoiceOver announced results on Safari');
     expect(complete.markdown).not.toContain('Closes #');
   });
   it('keeps wrapped criteria and excludes examples in comments or code fences', () => {

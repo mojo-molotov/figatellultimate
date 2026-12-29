@@ -133,7 +133,7 @@ export function formatProjectAuditMarkdown(result: ProjectAuditResult): string {
     for (const finding of linkReport.findings) {
       const current = finding.linkedRepositories.length > 0 ? finding.linkedRepositories.join(', ') : 'none';
 
-      lines.push(`- Project #${String(finding.number)} (${finding.title}) — linked: ${current}`);
+      lines.push(`- Project #${String(finding.number)} (${finding.title}), linked: ${current}`);
       lines.push(`  Repair: \`${finding.repairCommand}\``);
     }
 
