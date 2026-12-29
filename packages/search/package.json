@@ -73,7 +73,7 @@
   "dependencies": {
     "@figatellultimate/core": "workspace:*",
     "cmdk": "^1.1.1",
-    "radix-ui": "^1.8.4",
+    "radix-ui": "^1.9.1",
     "throttleit": "3.0.0"
   },
   "figatellultimate": {
