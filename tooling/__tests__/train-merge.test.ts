@@ -406,6 +406,90 @@ describe('mergeTrain', () => {
 
     expect(followUps).toContain('pullrequestreview-1/3');
     expect(followUps).not.toContain('pullrequestreview-1/4');
+
+    const cases: readonly (readonly [string, string, number])[] = [
+      ['numbered list of three under To fix', '## To fix\n\n1. First\n2. Second\n3. Third', 3],
+      [
+        'numbered list interrupted by a paragraph and a code block',
+        [
+          '## To fix',
+          '',
+          '1. First',
+          '',
+          'Explanation between items.',
+          '',
+          '2. Second',
+          '',
+          '```ts',
+          'fix();',
+          '```',
+          '',
+          '3. Third',
+        ].join('\n'),
+        3,
+      ],
+      [
+        'two subheadings under To fix',
+        ['## To fix', '', '### First finding', '', '- Detail one', '', '### Second finding', '', 'More context.'].join(
+          '\n',
+        ),
+        2,
+      ],
+      ['Remaining findings: none.', 'Remaining findings: none.', 0],
+      ['Findings left: 0', 'Findings left: 0', 0],
+      ['To fix: nothing.', 'To fix: nothing.', 0],
+      ['To fix heading followed by None.', '## To fix\n\nNone.', 0],
+      ['To fix heading followed by Nothing.', '## To fix\n\nNothing.', 0],
+      ['To fix heading followed by 0', '## To fix\n\n0', 0],
+      ['single-newline empty follow-up', 'To fix:\nNone.', 0],
+      [
+        'prose finding followed by later None. paragraph is not cancelled',
+        '## To fix\n\nGuard empty frontmatter in load.ts.\n\nOther blockers:\n\nNone.',
+        1,
+      ],
+      [
+        'code-block finding followed by later None. paragraph is not cancelled',
+        '## To fix\n\n```ts\nfix();\n```\n\nNone.',
+        1,
+      ],
+      [
+        'single-newline prose finding followed by None. is not cancelled',
+        'To fix:\nGuard empty frontmatter.\n\nNone.',
+        1,
+      ],
+      [
+        'heading with inline colon text still counts following ordered list',
+        '## To fix: two items\n\n1. First\n2. Second',
+        2,
+      ],
+      [
+        'paragraph with inline colon text still counts immediate bullet list',
+        'Changes requested: please fix before merge\n\n- First\n- Second',
+        2,
+      ],
+      ['heading with inline colon text still counts subheadings', '## To fix: two items\n\n### First\n\n### Second', 2],
+      [
+        'inline paragraph finding does not swallow a later unrelated section list',
+        'To fix: handle escaped brackets.\n\n**Already verified:**\n- Clean\n- Tested locally',
+        1,
+      ],
+      [
+        'unrelated ordered list starting at 1. does not attach to a completed ordered list',
+        '## Two fixes left before the merge\n1. First\n2. Second\n\n**Already verified:**\n1. Clean\n2. Tested locally',
+        2,
+      ],
+      ['thematic break closes an open follow-up section', '## To fix\n\n1. First\n\n---\n\n2. Second', 1],
+    ];
+
+    for (const [label, commentBody, expectedCount] of cases) {
+      const actual = checkTrainReview(
+        '7',
+        SKILLS,
+        github({ reviews: [{ at: '2026-01-05T00:00:00Z', body: commentBody }] }).gh,
+      );
+
+      expect(actual, label).toHaveLength(expectedCount);
+    }
   });
 
   it('asks no review section of main, which brings commits already reviewed', () => {

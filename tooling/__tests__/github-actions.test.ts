@@ -281,6 +281,14 @@ describe('GitHub Actions', () => {
     expect(reviewWorkflow).toContain('github.event.pull_request.draft == false');
     expect(reviewWorkflow).toContain('node tooling/train-merge.ts --check "$PR_NUMBER"');
     expect(reviewWorkflow).toContain('ref: dev');
+    expect(reviewWorkflow).not.toMatch(/^\s*issue_comment:/m);
+    expect(reviewWorkflow).not.toMatch(/^\s*checks:\s*write/m);
+    expect(reviewWorkflow).toMatch(/creating, editing, or deleting a general PR comment/i);
+    expect(reviewWorkflow).toContain('node tooling/train-merge.ts <n>');
+
+    const trainGuide = readFileSync(join(ROOT, '.claude', 'skills', 'gitflow', 'references', 'train.md'), 'utf8');
+
+    expect(trainGuide).toMatch(/creating, editing, or deleting a general PR comment \(`issue_comment`\)/i);
     expect(Reflect.get(Object(devRuleset), 'enforcement')).toBe('active');
     expect(Reflect.get(Object(devRuleset), 'bypass_actors')).toEqual([]);
     expect(hasLinearHistory(devRuleset)).toBe(false);

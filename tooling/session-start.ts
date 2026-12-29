@@ -6,7 +6,8 @@
  *     git + gh + local guard/TODO metadata ──> collectSessionStart ──> formatSessionStart (~10 lines or --json)
  *
  * Key design decisions:
- *     - Never prints `TODO.md` contents (only its first-line timestamp when present), respecting the local-state rule.
+ *     - Never prints `TODO.md` task contents (reads only its first-line timestamp and periodic skill-review due dates
+ *       when present), respecting the local-state rule.
  *     - Read-only and bounded: caps displayed open PRs to 5 with an explicit overflow count so session startup stays
  *       compact.
  *     - Deterministic exit codes: `0` when collected cleanly on an attached branch with valid hooks; `1` when detached
@@ -27,6 +28,12 @@ import * as v from 'valibot';
 
 import { areHooksOurs } from './git-hooks.ts';
 
+/** A periodic skill review whose due date has been reached or passed. */
+export interface DueSkillReview {
+  readonly kind: 'weekly' | 'monthly';
+  readonly dueDate: string;
+}
+
 /** Ground-truth repository and GitHub state gathered at session start. */
 export interface SessionSnapshot {
   readonly branch: string;
@@ -37,6 +44,7 @@ export interface SessionSnapshot {
   readonly hooksOk: boolean;
   readonly afk: 'On' | 'Off';
   readonly todoUpdated: string | null;
+  readonly dueSkillReviews: readonly DueSkillReview[];
   readonly openPullRequests: readonly {
     readonly number: number;
     readonly head: string;
@@ -50,6 +58,7 @@ export interface SessionSnapshot {
 export interface SessionStartDeps {
   readonly cwd: string;
   readonly home: string;
+  readonly now?: () => Date;
   readonly run: (
     command: string,
     args: readonly string[],
@@ -68,6 +77,64 @@ const openPullsSchema = v.array(
   }),
 );
 
+const WEEKLY_DUE = /(?:Next weekly review of the skills|Next tech-watch)\s*:[^(\n.;]*?(\d{4}-\d{2}-\d{2})/i;
+const MONTHLY_DUE = /Next monthly(?: one| review(?: of the skills)?)?\s*:[^(\n.;]*?(\d{4}-\d{2}-\d{2})/i;
+const LEGACY_MONTHLY_LINE = /Monthly review of the skills\s*:([^\n.;]*)/i;
+const LEGACY_MONTHLY_NEXT = /\bnext\b[^(\n.;]*?(\d{4}-\d{2}-\d{2})/i;
+const CHANGELOG_DATE = /^###\s+(\d{4}-\d{2}-\d{2})\b/m;
+
+function parseMonthlyDue(todoText: string): string | undefined {
+  const direct = MONTHLY_DUE.exec(todoText)?.[1];
+
+  if (direct !== undefined) return direct;
+
+  const legacySegment = LEGACY_MONTHLY_LINE.exec(todoText)?.[1];
+
+  if (legacySegment === undefined) return undefined;
+
+  const beforeParen = legacySegment.split('(')[0] ?? '';
+  const explicitNext = LEGACY_MONTHLY_NEXT.exec(beforeParen)?.[1];
+
+  if (explicitNext !== undefined) return explicitNext;
+
+  return [...beforeParen.matchAll(/\d{4}-\d{2}-\d{2}/g)].at(-1)?.[0];
+}
+
+function addOneMonth(isoDate: string): string | undefined {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+
+  if (!match) return undefined;
+
+  const year = Number(match[1]);
+  const monthIndex = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const targetYear = monthIndex === 11 ? year + 1 : year;
+  const targetMonth = (monthIndex + 1) % 12;
+  const daysInTarget = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
+  const clampedDay = Math.min(day, daysInTarget);
+
+  return `${String(targetYear)}-${String(targetMonth + 1).padStart(2, '0')}-${String(clampedDay).padStart(2, '0')}`;
+}
+
+function collectDueSkillReviews(
+  todoText: string | null,
+  changelogText: string | null,
+  todayIso: string,
+): readonly DueSkillReview[] {
+  const due: DueSkillReview[] = [];
+  const weeklyDue = todoText === null ? undefined : WEEKLY_DUE.exec(todoText)?.[1];
+
+  if (weeklyDue !== undefined && todayIso >= weeklyDue) due.push({ kind: 'weekly', dueDate: weeklyDue });
+
+  const todoMonthly = todoText === null ? undefined : parseMonthlyDue(todoText);
+  const lastChangelog = changelogText === null ? undefined : CHANGELOG_DATE.exec(changelogText)?.[1];
+  const monthlyDue = todoMonthly ?? (lastChangelog === undefined ? undefined : addOneMonth(lastChangelog));
+
+  if (monthlyDue !== undefined && todayIso >= monthlyDue) due.push({ kind: 'monthly', dueDate: monthlyDue });
+
+  return due;
+}
+
 /**
  * Formats a `SessionSnapshot` into ~10 compact ground-truth lines.
  *
@@ -75,7 +142,7 @@ const openPullsSchema = v.array(
  * @returns Compact multi-line summary (no `TODO.md` task text).
  *
  * @example
- * formatSessionStart({ branch: 'dev', head: '1234567890ab', dirtyFiles: 0, devSync: '0/0', worktrees: 1, hooksOk: true, afk: 'Off', todoUpdated: null, openPullRequests: [], ghError: null });
+ * formatSessionStart({ branch: 'dev', head: '1234567890ab', dirtyFiles: 0, devSync: '0/0', worktrees: 1, hooksOk: true, afk: 'Off', todoUpdated: null, dueSkillReviews: [], openPullRequests: [], ghError: null });
  */
 export function formatSessionStart(snapshot: SessionSnapshot): string {
   const lines = [
@@ -84,6 +151,12 @@ export function formatSessionStart(snapshot: SessionSnapshot): string {
     `Worktrees: ${String(snapshot.worktrees)} | Hooks: ${snapshot.hooksOk ? 'ok' : 'DRIFT'} | AFK: ${snapshot.afk}`,
     `TODO.md: ${snapshot.todoUpdated ?? 'absent'}`,
   ];
+
+  if (snapshot.dueSkillReviews.length > 0) {
+    const summary = snapshot.dueSkillReviews.map(({ kind, dueDate }) => `${kind} (due ${dueDate})`).join(', ');
+
+    lines.push(`Skill reviews due: ${summary} (see skill-review)`);
+  }
 
   if (snapshot.ghError !== null) {
     lines.push(`Open PRs: unavailable (${snapshot.ghError})`);
@@ -165,14 +238,21 @@ export function collectSessionStart(deps: SessionStartDeps = defaultDeps): {
   const afk: SessionSnapshot['afk'] = deps.exists(join(deps.home, '.agent-guard', 'afk')) ? 'On' : 'Off';
 
   let todoUpdated: string | null = null;
+  let todoText: string | null = null;
   const todoPath = join(deps.cwd, 'TODO.md');
 
   if (deps.exists(todoPath)) {
-    const firstLine = deps.readText(todoPath).split(/\r?\n/)[0]?.trim() ?? '';
+    todoText = deps.readText(todoPath);
+    const firstLine = todoText.split(/\r?\n/)[0]?.trim() ?? '';
     const dateMatch = /\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}[^\s)]*)?/.exec(firstLine);
 
     todoUpdated = dateMatch?.[0] ?? 'present';
   }
+
+  const changelogPath = join(deps.cwd, '.claude', 'skills', 'skill-review', 'references', 'changelog.md');
+  const changelogText = deps.exists(changelogPath) ? deps.readText(changelogPath) : null;
+  const todayIso = (deps.now ?? (() => new Date()))().toISOString().slice(0, 10);
+  const dueSkillReviews = collectDueSkillReviews(todoText, changelogText, todayIso);
 
   let openPullRequests: SessionSnapshot['openPullRequests'] = [];
   let ghError: string | null = null;
@@ -214,6 +294,7 @@ export function collectSessionStart(deps: SessionStartDeps = defaultDeps): {
     hooksOk,
     afk,
     todoUpdated,
+    dueSkillReviews,
     openPullRequests,
     ghError,
   };

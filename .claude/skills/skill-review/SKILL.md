@@ -10,7 +10,7 @@ A skill costs its description at every session and its text each time it is read
 
 ## When
 
-- **Once a month, during a conversation.** Nothing starts it by itself, no cron nor scheduled agent: it is checked while the user is prompting. `TODO.md` holds a line, "Monthly review of the skills", with the date of each review and the next one's, a month later. `TODO.md` is local: without that line, the next one is a month after the first entry of [references/changelog.md](references/changelog.md). A review is due once that date has passed, or when neither gives one. The user can ask for one sooner.
+- **Once a month, during a conversation.** Nothing starts it by itself, no cron nor scheduled agent: `pnpm session:start` checks both due dates at session start and prints a reminder once either date is reached. `TODO.md` holds the weekly and monthly review dates (`Next weekly review of the skills:` / `Next tech-watch:` and `Next monthly review of the skills:` / `Next monthly one:`). `TODO.md` is local: without that line, the next monthly one is a month after the first entry of [references/changelog.md](references/changelog.md). A review is due once that date has passed, or when neither gives one. The user can ask for one sooner.
 - **With a Claude model only.** The review judges what Claude does without a rule, which another model cannot tell. Run by any other model, skip it: say so in a line, and leave both dates untouched, so that the review stays due.
 - **Once at a time.** The line of `TODO.md` gets its new dates when the review's pull request is merged, not before: before starting, look for a line of `TODO.md` or an open pull request that already holds a review, and resume that one. Note there that one has started.
 
@@ -100,7 +100,7 @@ Notes, a file, a text pasted in the conversation: the user often gives something
 
 ## External tech-watch (weekly radar)
 
-Replaces the older generic web search with a focused weekly (~15 min, Mondays) + monthly prune radar; next-run date lives in `TODO.md` alongside the monthly skill-review date (`Next tech-watch: Monday <YYYY-MM-DD>`).
+Replaces the older generic web search with a focused weekly (~15 min, Mondays) + monthly prune radar; next-run date lives in `TODO.md` alongside the monthly skill-review date (`Next weekly review of the skills:` or `Next tech-watch: Monday <YYYY-MM-DD>`, and `Next monthly review of the skills:` or `Next monthly one: <YYYY-MM-DD>`), and `pnpm session:start` reminds sessions once it is due.
 
 - **Sources (read-only, zero CI agents)**: (1) vendor docs/changelogs (Anthropic, OpenAI, Google, GitHub), (2) arXiv `cs.SE`/`cs.AI`/`cs.CL`, (3) selected public repos read via `gh api` or `pnpm scan:agents <owner>/<repo>` — **never** install or run external code before [agent-code-review](../agent-code-review/SKILL.md).
 - **Fixed 5-field output** (posted on the active workflow milestone issue): `Source`, `Claim`, `What it would change`, `How to measure`, `Compatibility / safety check`.

@@ -12,8 +12,16 @@ import { REQUIRED_CHECKS } from '../train.ts';
 
 const HEAD = 'b'.repeat(40);
 const OLDER = 'a'.repeat(40);
-const FIX = { sha: 'c'.repeat(40), subject: 'fix: what the review found' };
+const FIX = { sha: 'c'.repeat(40), subject: 'fix: what the review found', committedAt: '2026-01-06T00:00:00Z' };
 const SKILLS = ['test-integrity'];
+
+const recordComment = (
+  pass: string,
+  head: string,
+  findings: number,
+  verdict = findings === 0 ? 'pass' : 'needs-fixes',
+) =>
+  `<!-- review-record/v1\npass: ${pass}\nhead: ${head}\nreviewer: antigravity\nfindings: ${String(findings)}\nverdict: ${verdict}\n-->\nPass ${pass} review.`;
 
 const table = (...passes: readonly string[]): string =>
   ['## Review', '', `| ${COLUMNS.join(' | ')} |`, '| --- | --- | --- | --- | --- | --- |', ...passes].join('\n');
@@ -46,7 +54,13 @@ interface Situation {
   /** Commits `dev` does not hold. */
   readonly added?: readonly { readonly sha: string; readonly subject: string }[];
   /** A hotfix's commits since `OLDER`. */
-  readonly since?: readonly { readonly sha: string; readonly subject: string }[];
+  readonly since?: readonly { readonly sha: string; readonly subject: string; readonly committedAt?: string }[];
+  /** PR issue comments for hotfix review records and post-pass follow-ups. */
+  readonly comments?: readonly { readonly body: string; readonly at: string }[];
+  /** PR review bodies for hotfix review records and post-pass follow-ups. */
+  readonly reviews?: readonly { readonly body: string; readonly at: string }[];
+  /** Issue numbers that resolve as valid issues (not pull requests) when referenced by follow-up answers. */
+  readonly issues?: readonly string[];
   /** How a workflow stands on the head; green when it is not said. */
   readonly runs?: Readonly<
     Record<string, readonly (readonly [status: string, conclusion: string | null, id?: number])[]>
@@ -90,9 +104,15 @@ function github({
   annotations = {},
   files = [],
   since = [FIX],
+  comments,
+  reviews = [],
+  issues = [],
   trains = [],
 }: Situation = {}) {
   const writes: string[] = [];
+
+  const defaultComments =
+    comments ?? (head.startsWith('hotfix/') ? [{ body: recordComment('1', HEAD, 0), at: '2026-01-01T00:00:00Z' }] : []);
 
   return {
     writes,
@@ -101,6 +121,31 @@ function github({
       const call = args.join(' ');
 
       if (call.startsWith('pr checks')) return ok(REQUIRED_CHECKS.map((job) => ({ name: `${job}any)`, bucket })));
+
+      if (call.includes('/issues/7/comments'))
+        return {
+          status: 0,
+          stdout: defaultComments
+            .map((entry, index) => `${JSON.stringify({ ...entry, ref: `issuecomment-${String(index + 1)}` })}\n`)
+            .join(''),
+          stderr: '',
+        };
+
+      if (call.includes('/pulls/7/reviews'))
+        return {
+          status: 0,
+          stdout: reviews
+            .map((entry, index) => `${JSON.stringify({ ...entry, ref: `pullrequestreview-${String(index + 1)}` })}\n`)
+            .join(''),
+          stderr: '',
+        };
+
+      const [, issueNumber = ''] = /\/issues\/(\d+)$/.exec(call.split(' --jq')[0] ?? '') ?? [];
+
+      if (issueNumber !== '')
+        return issues.includes(issueNumber)
+          ? { status: 0, stdout: 'true\n', stderr: '' }
+          : { status: 1, stdout: '', stderr: 'not found' };
 
       // As GitHub does: every file page by page, a line each, `null` for a patch it does not show (a large one, a
       // binary file), and no more than 100 through `pr view`.
@@ -279,6 +324,7 @@ describe('mergeToMain', () => {
       {
         head: 'hotfix/blank-page',
         since: [MERGED_MAIN],
+        comments: [{ body: recordComment('1', OLDER, 0), at: '2026-01-01T00:00:00Z' }],
         body: table(READ.replace(HEAD, OLDER), `| proof | \`${HEAD}\` | 0 | \`git diff main\` | | |`),
       },
     ],
@@ -286,10 +332,26 @@ describe('mergeToMain', () => {
       'a hotfix whose last review names the commit that fixes it',
       {
         head: 'hotfix/blank-page',
+        comments: [
+          { body: recordComment('1', OLDER, 0), at: '2026-01-01T00:00:00Z' },
+          { body: recordComment('2', OLDER, 1), at: '2026-01-02T00:00:00Z' },
+        ],
         body: table(
           `| 1 | \`${OLDER}\` | 0 | | | |`,
           `| 2 | \`${OLDER}\` | 1 | a date | \`${FIX.sha.slice(0, 12)}\` | test-integrity |`,
         ),
+      },
+    ],
+    [
+      'a hotfix whose post-pass follow-up comment is answered by a later hotfix commit and an issue',
+      {
+        head: 'hotfix/blank-page',
+        comments: [
+          { body: recordComment('1', HEAD, 0), at: '2026-01-01T00:00:00Z' },
+          { body: '## To fix\n1. First\n2. Second', at: '2026-01-05T00:00:00Z' },
+        ],
+        issues: ['42'],
+        body: `${table(READ)}\n\n- issuecomment-2/1: ${FIX.sha.slice(0, 12)}\n- issuecomment-2/2: #42`,
       },
     ],
     [
@@ -316,7 +378,32 @@ describe('mergeToMain', () => {
 
   it.each<[string, Situation, string]>([
     ['a hotfix nobody read', { head: 'hotfix/blank-page', body: 'It is urgent.' }, '## Review'],
-    ['a hotfix read before its last commit', { head: 'hotfix/a', body: table(READ.replace(HEAD, OLDER)) }, FIX.subject],
+    [
+      'a hotfix whose review table has no matching review-record/v1 comment',
+      { head: 'hotfix/blank-page', body: table(READ), comments: [] },
+      'review-record/v1',
+    ],
+    [
+      'a hotfix with an unanswered follow-up comment after the last pass',
+      {
+        head: 'hotfix/blank-page',
+        body: table(READ),
+        comments: [
+          { body: recordComment('1', HEAD, 0), at: '2026-01-01T00:00:00Z' },
+          { body: 'To fix: guard empty frontmatter.', at: '2026-01-05T00:00:00Z' },
+        ],
+      },
+      'Unanswered #issuecomment-2',
+    ],
+    [
+      'a hotfix read before its last commit',
+      {
+        head: 'hotfix/a',
+        comments: [{ body: recordComment('1', OLDER, 0), at: '2026-01-01T00:00:00Z' }],
+        body: table(READ.replace(HEAD, OLDER)),
+      },
+      FIX.subject,
+    ],
     ['a batch with a commit of its own', { added: [FIX] }, FIX.subject],
     ['a batch whose tests nobody went through', { body: '## Tests reviewed\n\n## Not green' }, 'Tests reviewed'],
     ['a batch whose train kept a lesson', { trains: [['later: count']] }, 'Train #50 kept 1'],
@@ -339,6 +426,10 @@ describe('mergeToMain', () => {
       'a hotfix that keeps its lesson for later',
       {
         head: 'hotfix/a',
+        comments: [
+          { body: recordComment('1', OLDER, 1), at: '2026-01-01T00:00:00Z' },
+          { body: recordComment('2', HEAD, 0), at: '2026-01-02T00:00:00Z' },
+        ],
         body: table(`| 1 | \`${OLDER}\` | 1 | a date | \`${FIX.sha.slice(0, 12)}\` | later: dates |`, READ),
       },
       'names no skill',
