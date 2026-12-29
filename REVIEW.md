@@ -36,6 +36,8 @@ Independent reviews use either `/code-review` (Claude Code) or a tool-neutral fr
 - **Tier 1 (standard):** invoke a **different model/session** or a **read-only fresh-context subagent** receiving only `REVIEW.md`, `CLAUDE.md`, the diff (`git diff origin/dev...HEAD`), and recent `fix` log — never the author's rationale or conversation history.
 - **Tier 2 (fallback only):** if no isolated session or second model is available, disclose `same-session (degraded)` explicitly in the train's `## Review` section.
 
+The coordinator can explain structural changes separately with [optional train diagrams](.claude/skills/architecture-review/SKILL.md). Keep them outside the fresh-context review.
+
 ## Leave out
 
 - What CI fails on: formatting, lint, types, the boundaries between packages, an export that the package checks find missing.
