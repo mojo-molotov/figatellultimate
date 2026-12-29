@@ -2,7 +2,7 @@
 // A throwaway npm registry (Verdaccio) holding the packed tarballs, for a clean install the way users will get it:
 // inter-package dependencies resolve from the registry, everything else is proxied from npmjs.org.
 //
-//   node local-registry.mts <dir-with-.tgz> [--port 4873] [--verdaccio 7] [-- <command> [args...]]
+//   node local-registry.mts <dir-with-.tgz> [--scaffold] [--port 4873] [--verdaccio 7] [-- <command> [args...]]
 //
 // Starts Verdaccio with a temporary storage and config, creates a throwaway user and publishes every tarball found
 // in the directory (recursively). Then:
@@ -11,9 +11,9 @@
 //   - without: prints the registry URL and stays up until interrupted (Ctrl-C, SIGTERM).
 // Its temporary folder is removed on exit. Needs Node >= 24 (Verdaccio 7) and network access to npmjs.org.
 
-import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import console from 'node:console';
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import process from 'node:process';
@@ -32,7 +32,9 @@ const option = (name: string, fallback: string): string | undefined => {
 const packDir = args.find((arg, index) => !arg.startsWith('--') && !args[index - 1]?.startsWith('--'));
 
 if (packDir === undefined) {
-  console.error('Usage: node local-registry.mts <dir-with-.tgz> [--port 4873] [--verdaccio 7] [-- <command>]');
+  console.error(
+    'Usage: node local-registry.mts <dir-with-.tgz> [--scaffold] [--port 4873] [--verdaccio 7] [-- <command>]',
+  );
   process.exit(2);
 }
 
@@ -44,26 +46,31 @@ const tarballs = readdirSync(resolve(packDir), { recursive: true, encoding: 'utf
 const work = mkdtempSync(join(tmpdir(), 'local-registry-'));
 const config = join(work, 'config.yaml');
 
-// Every package is publishable by the throwaway user; anything not published here is proxied from npmjs.org.
-writeFileSync(
-  config,
-  [
-    `storage: ${JSON.stringify(join(work, 'storage'))}`,
-    'auth:',
-    '  htpasswd:',
-    `    file: ${JSON.stringify(join(work, 'htpasswd'))}`,
-    'uplinks:',
-    '  npmjs:',
-    '    url: https://registry.npmjs.org/',
-    'packages:',
-    "  '**':",
-    '    access: $all',
-    '    publish: $authenticated',
-    '    proxy: npmjs',
-    'log: { type: stdout, format: pretty, level: warn }',
-    '',
-  ].join('\n'),
-);
+// Scaffolding packs the entire workspace, including versions npm already serves. A release
+// plan can contain just one package and still needs its unchanged siblings from npm.
+if (args.includes('--scaffold')) {
+  copyFileSync(new URL('../../.github/verdaccio.yaml', import.meta.url), config);
+} else {
+  writeFileSync(
+    config,
+    [
+      `storage: ${JSON.stringify(join(work, 'storage'))}`,
+      'auth:',
+      '  htpasswd:',
+      `    file: ${JSON.stringify(join(work, 'htpasswd'))}`,
+      'uplinks:',
+      '  npmjs:',
+      '    url: https://registry.npmjs.org/',
+      'packages:',
+      "  '**':",
+      '    access: $all',
+      '    publish: $authenticated',
+      '    proxy: npmjs',
+      'log: { type: stdout, format: pretty, level: warn }',
+      '',
+    ].join('\n'),
+  );
+}
 
 const server = spawn(
   process.execPath,
@@ -129,13 +136,17 @@ try {
   const auth = `--//localhost:${String(port)}/:_authToken=${token}`;
 
   for (const tarball of tarballs) {
-    execFileSync(
+    const publish = spawnSync(
       process.execPath,
       [NPM_CLI, 'publish', tarball, '--registry', registry, auth, '--access', 'public', '--provenance=false'],
       {
         stdio: ['ignore', 'ignore', 'inherit'],
       },
     );
+
+    // An exec error includes the command line and the local registry token.
+    if (publish.status !== 0) throw new Error(`Could not publish ${basename(tarball)} to the temporary registry`);
+
     console.log(`published ${basename(tarball)}`);
   }
 

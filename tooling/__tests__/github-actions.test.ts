@@ -929,6 +929,42 @@ describe('GitHub Actions', () => {
     expect(downloads.filter(({ byPattern }) => !byPattern)).toEqual([]);
   });
 
+  it('builds the default site and checks example parity on each desktop platform', () => {
+    const workflow: unknown = parseYaml(read('.github/workflows/scaffold.yml'));
+    const step = v.object({ run: v.optional(v.string()), 'working-directory': v.optional(v.string()) });
+    const schema = v.object({ jobs: v.object({ parity: v.object({ steps: v.array(step) }) }) });
+    const { steps } = v.parse(schema, workflow).jobs.parity;
+    const [catalog, pack, create, build] = steps.slice(-4);
+
+    expect(workflow).toMatchObject({
+      jobs: {
+        parity: {
+          'runs-on': '${{ matrix.os }}',
+          strategy: { matrix: { os: ['ubuntu-latest', 'windows-latest', 'macos-latest'] } },
+        },
+      },
+    });
+    expect(catalog?.run).toContain('catalog.test.ts');
+    expect(pack?.run).toContain('pnpm pack');
+    expect(create?.run).toContain('node tooling/release/local-registry.mts');
+    expect(create?.run).toContain('--scaffold --verdaccio');
+    // A public version with the same number would block the local publish or mask a missing tarball.
+    const local = { access: '$all', publish: '$authenticated' };
+    const registry: unknown = parseYaml(read('.github/verdaccio.yaml'));
+
+    expect(read('tooling/release/local-registry.mts')).toContain('../../.github/verdaccio.yaml');
+    expect(registry).toMatchObject({
+      packages: { '@figatellultimate/*': local, 'create-figatellultimate': local, '**': { proxy: 'npmjs' } },
+    });
+    expect(registry).not.toHaveProperty(['packages', '@figatellultimate/*', 'proxy']);
+    expect(registry).not.toHaveProperty(['packages', 'create-figatellultimate', 'proxy']);
+    expect(create?.run).toContain('npm create figatellultimate@latest site -- --yes');
+    expect(build).toEqual({
+      'working-directory': '${{ runner.temp }}/site',
+      run: 'npm run build\nnpm run typecheck\n',
+    });
+  });
+
   it('publishes to npm by hand only, what was verified, the right to publish given to one job @allure.label.tag:security', async () => {
     const release = readFileSync(join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
     const [head = '', ...jobs] = release.split(/^(?= {2}\w+:\n {4}name: )/m);
