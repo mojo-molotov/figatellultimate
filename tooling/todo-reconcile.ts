@@ -228,7 +228,7 @@ export function formatTodoReconcile(report: TodoReconcileReport): string {
     lines.push(`  Merged local branches/worktrees (${String(report.mergedBranches.length)}):`);
 
     for (const branch of report.mergedBranches) {
-      lines.push(`    ${branch.name} — ${branch.why}`);
+      lines.push(`    ${branch.name}, ${branch.why}`);
     }
   }
 

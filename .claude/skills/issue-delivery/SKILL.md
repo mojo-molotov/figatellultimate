@@ -5,6 +5,8 @@ description: Use this skill whenever picking up an issue (`issue-readiness.ts`),
 
 # Issue delivery
 
+Do not use em dashes (U+2014) in user replies, GitHub comments, issues, PR descriptions, commit messages or written prose. Use commas, parentheses or separate sentences.
+
 Keep the issue open while any outcome lacks evidence. Use `Refs #NUMBER` in the PR and commit text while verification is pending, including checks that need a deployment. Check the PR's linked issues before authorizing a merge so GitHub cannot close an unfinished issue automatically.
 
 ## Pick up an issue

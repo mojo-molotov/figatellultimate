@@ -143,7 +143,7 @@ function check(tarball: string): Report {
     const files = new Set(list);
     const size = list.reduce((sum, file) => sum + statSync(join(root, file)).size, 0);
 
-    if (manifest.private === true) errors.push('"private": true — npm will refuse to publish it');
+    if (manifest.private === true) errors.push('"private": true. npm will refuse to publish it');
 
     for (const field of DEPENDENCY_FIELDS)
       for (const [name, range] of Object.entries(manifest[field] ?? {}))

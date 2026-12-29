@@ -10,10 +10,11 @@ Task procedures live in `.claude/skills/<name>/SKILL.md`; file-scoped rules live
 3. **Zero-execution repo & `/afk` guard**: never commit hooks, MCP servers, or agent settings (deny-only `.claude/settings.json` excepted); keep `pnpm scan:agents` clean. Never disable, weaken, or work around `/afk` (`tooling/agent-guard*`).
 4. **External scripts**: show a `READ IT FIRST` notice (`cat <file>` + offer to review together) before the user runs any downloaded or generated script (`short-commands` skill).
 5. **Supply chain**: no `pnpm.overrides` and no new `allowBuilds` entries in `pnpm-workspace.yaml` without review (`.claude/rules/dependencies.md`).
-6. **Anthropic guidance**: never apply Anthropic recommendations without asking — always propose them first with their exact source (`skill-review` skill).
+6. **Anthropic guidance**: never apply Anthropic recommendations without asking. Always propose them first with their exact source (`skill-review` skill).
 
 ## Language & interaction
 
+- Do not use em dashes (U+2014) in user replies, GitHub comments, issues, PR descriptions, commit messages or written prose. Use commas, parentheses or separate sentences.
 - **Always answer the user in English**, whatever language they write in.
 - **Write everything in the repo in English** (code, comments, commits, issues, PRs, PR comments), except French content/messages in `examples/next` and reader comments inside multilingual code snippets.
 - **American spelling** in identifiers and test titles; **typographic apostrophe `’`** and French no-break spaces in example content.
@@ -25,7 +26,7 @@ Task procedures live in `.claude/skills/<name>/SKILL.md`; file-scoped rules live
 - **Branching**: branch `feature/<name>` or `fix/<name>` from `dev`; merge trains via `tooling/train-merge.ts` and batches to `main` via `tooling/main-merge.ts` (`gitflow` skill).
 - **Ship**: **commit and push finished work without asking**, on its own branch, with a PR targeting `dev`.
 - **Mistakes & audits**: for any recurring fault found by a review or the user, fix every instance and prevent recurrence via a test, lint rule, or `.claude/rules/` entry first (add a skill rule only after 2 PRs or explicit instruction). Never embed issue/PR IDs in code, tests, changesets, or package metadata.
-- **Experiment notes**: when you observe a measurable workflow bottleneck (repeated conflict hotspot, queue/CI delay, false-red check, idle wait, or stuck runner), post a brief, self-contained comment on the matching open experiment issue — never cite local-only files (`TODO.md`, `.tmp/`, machine paths); format and guardrails in `.claude/skills/experiments/SKILL.md`.
+- **Experiment notes**: when you observe a measurable workflow bottleneck (repeated conflict hotspot, queue/CI delay, false-red check, idle wait, or stuck runner), post a brief, self-contained comment on the matching open experiment issue. Never cite local-only files (`TODO.md`, `.tmp/`, machine paths); format and guardrails in `.claude/skills/experiments/SKILL.md`.
 - **Local state**: if `TODO.md` (gitignored, shared with `/afk`) is active, update it as tasks move and before compaction; print it in the terminal **only when asked** (`session-handoff` skill).
 
 ## Essential commands & pointers
