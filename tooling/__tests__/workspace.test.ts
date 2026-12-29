@@ -263,6 +263,68 @@ function uncalledToolingModules(): string[] {
   return [...modules].filter((module) => !reached.has(module)).sort();
 }
 
+/**
+ * `tooling/` scripts run by a single skill and nothing else (no manifest, workflow, hook, rule, doc, or shared tooling
+ * import). Such scripts belong in `.claude/skills/<skill>/scripts/` rather than `tooling/`.
+ */
+function singleSkillToolingModules(): string[] {
+  const files = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  })
+    .split('\0')
+    .filter((path) => path !== '' && !path.endsWith('/') && existsSync(join(ROOT, path)));
+
+  const code = files.filter((path) => /\.(m?ts|tsx|[mc]?js)$/.test(path) && !path.endsWith('.d.ts'));
+  const modules = new Set(code.filter((path) => /^tooling\/.*\.m?ts$/.test(path) && !isTestCode(path)));
+
+  const ownerOf = (test: string): string | undefined =>
+    [...modules]
+      .filter(
+        (module) =>
+          posix.dirname(test) === `${posix.dirname(module)}/__tests__` &&
+          [`${stemOf(module)}.`, `${stemOf(module)}-`].some((prefix) => basename(test).startsWith(prefix)),
+      )
+      .sort((a, b) => stemOf(b).length - stemOf(a).length)[0];
+
+  const skillOf = (path: string): string | undefined => /^\.claude\/skills\/([^/]+)\//.exec(path)?.[1];
+  const skillsByModule = new Map<string, Set<string>>();
+  const shared = new Set<string>(CHECKED_BY_OWN_TEST);
+
+  for (const file of files) {
+    const skill = skillOf(file);
+    const isCode = code.includes(file);
+
+    for (const target of callsIn(file, isCode)) {
+      if (!modules.has(target)) continue;
+
+      if (skill === undefined) shared.add(target);
+      else {
+        const set = skillsByModule.get(target) ?? new Set<string>();
+
+        set.add(skill);
+        skillsByModule.set(target, set);
+      }
+    }
+
+    if (!isCode || (isTestCode(file) && ownerOf(file) !== undefined)) continue;
+
+    for (const target of importsOf(file, modules)) {
+      if (target === file) continue;
+
+      if (skill === undefined) shared.add(target);
+      else {
+        const set = skillsByModule.get(target) ?? new Set<string>();
+
+        set.add(skill);
+        skillsByModule.set(target, set);
+      }
+    }
+  }
+
+  return [...modules].filter((module) => !shared.has(module) && skillsByModule.get(module)?.size === 1).sort();
+}
+
 describe('workspace invariants', () => {
   it('runs every tooling module from somewhere other than its own tests', () => {
     const uncalled = uncalledToolingModules();
@@ -271,6 +333,14 @@ describe('workspace invariants', () => {
     expect(uncalled).not.toContain('tooling/gitflow.ts');
     expect(uncalled).not.toContain('tooling/console.setup.ts');
     expect(uncalled).toEqual([]);
+  });
+
+  it('keeps single-skill scripts inside their skill scripts/ folder rather than tooling/', () => {
+    const singleSkill = singleSkillToolingModules();
+
+    // Precondition: multi-consumer tooling scripts remain allowed in tooling/.
+    expect(singleSkill).not.toContain('tooling/gitflow.ts');
+    expect(singleSkill).toEqual([]);
   });
 
   it('keeps every test file in a sibling `__tests__` folder, and its temporary files out of the sources', () => {

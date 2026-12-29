@@ -8,7 +8,7 @@ import {
   type ArticleCalibration,
   type AvoidedTermFinding,
   type CalibrationValidation,
-} from '../article-calibration.ts';
+} from '../../.claude/skills/docs-writing/scripts/article-calibration.mts';
 
 describe('article-calibration', () => {
   it('validates a complete calibration and formats a Markdown brief', () => {

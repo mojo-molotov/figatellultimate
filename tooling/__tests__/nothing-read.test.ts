@@ -34,12 +34,19 @@ describe('a check that read nothing', () => {
     expect(stderr).toMatch(/nothing (?:to compare|was checked)|No Markdown file/);
   });
 
-  it.each(['1', '0', '-3', '2.5'])('similarity-check.ts explains a passage of %s words instead of crashing', (size) => {
-    const draft = ['--draft', join(folder, 'fr.ts'), '--source', join(folder, 'fr.ts')];
-    const { status, stderr } = run('similarity-check.ts', [...draft, `--shingle-size=${size}`]);
+  it.each(['1', '0', '-3', '2.5'])(
+    'similarity-check.mts explains a passage of %s words instead of crashing',
+    (size) => {
+      const draft = ['--draft', join(folder, 'fr.ts'), '--source', join(folder, 'fr.ts')];
 
-    expect([status, stderr]).toEqual([1, expect.stringMatching(/^--shingle-size is .*2 at least/)]);
-  });
+      const { status, stderr } = run('../.claude/skills/backlog-authoring/scripts/similarity-check.mts', [
+        ...draft,
+        `--shingle-size=${size}`,
+      ]);
+
+      expect([status, stderr]).toEqual([1, expect.stringMatching(/^--shingle-size is .*2 at least/)]);
+    },
+  );
 
   it('a second catalog is enough to compare', async () => {
     await files.create('en.json', '{"home":"Home"}');

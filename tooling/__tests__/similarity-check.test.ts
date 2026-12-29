@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { issueCandidates } from '../issue-overlap.ts';
+import { issueCandidates } from '../../.claude/skills/backlog-authoring/scripts/issue-overlap.mts';
 import {
   checkSourceOverlap,
   formatOverlapReport,
   type OverlapOptions,
   type OverlapReport,
-} from '../similarity-check.ts';
+} from '../../.claude/skills/backlog-authoring/scripts/similarity-check.mts';
 
 describe('similarity-check', () => {
   it('flags verbatim or overly similar multi-word passages', () => {

@@ -21,7 +21,7 @@ Write clear, English-only issues that both humans and agents can execute without
 
 ## References
 
-- **Overlap, waves & duplicate closures**: [references/consolidation.md](references/consolidation.md) (`tooling/issue-overlap.ts`).
+- **Overlap, waves & duplicate closures**: [references/consolidation.md](references/consolidation.md) (`scripts/issue-overlap.mts`).
 - **GitHub Projects & milestones**: [references/projects.md](references/projects.md) (`tooling/project-audit.ts`).
-- **Issue & PR templates**: [references/templates.md](references/templates.md) (`tooling/issue-template-review.ts`).
+- **Issue & PR templates**: [references/templates.md](references/templates.md) (`scripts/issue-template-review.mts`).
 - **Importing local TODOs**: [references/todo-import.md](references/todo-import.md) (`pnpm issues:bulk`).

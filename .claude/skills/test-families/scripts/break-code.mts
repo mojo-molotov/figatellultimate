@@ -252,7 +252,9 @@ async function main(): Promise<void> {
   const { project, again } = values;
 
   if (project === undefined || positionals.length === 0) {
-    process.stderr.write('Usage: node tooling/break-code.ts --project <package> [--again <list>] <file>...\n');
+    process.stderr.write(
+      'Usage: node .claude/skills/test-families/scripts/break-code.mts --project <package> [--again <list>] <file>...\n',
+    );
     process.exitCode = 1;
 
     return;
