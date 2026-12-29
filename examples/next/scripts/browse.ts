@@ -27,6 +27,7 @@ import { frames, settled, until } from './browse-waits.ts';
 
 declare global {
   interface Window {
+    __tapY?: number;
     __scrollFrames?: { path: string; y: number }[];
     __stopScrollFrames?: () => void;
   }
@@ -109,6 +110,23 @@ const stopScroll = (page: Page): Promise<{ path: string; y: number }[]> =>
 
     return window.__scrollFrames ?? [];
   });
+
+// A same-document Back can be network-idle before the first frame of the returning page.
+// Capture through layout changes so a correct final position cannot hide a transient flash.
+async function traceBack(page: Page, target: string) {
+  await recordScroll(page);
+  await page.goBack();
+  await page.waitForURL((address) => address.pathname === target, { waitUntil: 'networkidle' });
+  const restored = await settled(page, () => page.evaluate(() => Math.round(window.scrollY)));
+  const back = await stopScroll(page);
+
+  check(
+    back.some((frame) => frame.path === target),
+    `${target}: Back recorded no returning frame (${JSON.stringify(back)})`,
+  );
+
+  return { back, restored };
+}
 
 /** The site's former themes, each now a layout and a palette: what a visitor picks to see one again. */
 const LOOKS = {
@@ -224,12 +242,14 @@ scenario('Navigation', 'Pagination keeps the controls in place', async (_browser
 // The page is moved as Brave on iPhone does, which no browser here can show: its toolbar returns once the new page is
 // placed, and each step of it gives the page the scroll of the one left behind, then resizes the view.
 scenario('Navigation', 'Forward navigation and Back restore scroll', async (browser) => {
-  for (const [start, selector] of [
-    ['/blog/academy/typescript/first-lesson-on-strict-types', '[data-slot="pager-link"][data-direction="next"]'],
-    ['/', 'footer a[href="/docs"]'],
-    ['/', '[data-slot="call-to-action-button"] >> nth=-1'],
+  for (const [start, selector, height] of [
+    ['/blog/academy/typescript/first-lesson-on-strict-types', '[data-slot="pager-link"][data-direction="next"]', 844],
+    // The short viewport forces tap() to scroll the pager into view before dispatching pointerdown.
+    ['/blog/academy/typescript/first-lesson-on-strict-types', '[data-slot="pager-link"][data-direction="next"]', 480],
+    ['/', 'footer a[href="/docs"]', 844],
+    ['/', '[data-slot="call-to-action-button"] >> nth=-1', 844],
   ] as const) {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const page = await browser.newPage({ viewport: { width: 390, height }, isMobile: true, hasTouch: true });
 
     await page.addInitScript(() => {
       const push = window.history.pushState.bind(window.history);
@@ -255,10 +275,23 @@ scenario('Navigation', 'Forward navigation and Back restore scroll', async (brow
 
     await page.goto(`${base}${start}`, { waitUntil: 'networkidle' });
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    const before = await settled(page, () => page.evaluate(() => Math.round(window.scrollY)));
-
+    await settled(page, () => page.evaluate(() => Math.round(window.scrollY)));
+    // Back restores the place the reader tapped, which can differ from the initial bottom of the page.
+    await page.evaluate(() => {
+      window.addEventListener(
+        'pointerdown',
+        () => {
+          window.__tapY = Math.round(window.scrollY);
+        },
+        { capture: true, once: true },
+      );
+    });
     await recordScroll(page);
     await page.locator(selector).tap();
+    const before = await page.evaluate(() => window.__tapY);
+
+    if (before === undefined || before <= 0) throw new Error(`${start} → ${selector}: expected a tap below the top`);
+
     await page.waitForURL((address) => address.pathname !== start);
     await page.waitForLoadState('networkidle');
     const forwardFrames = await stopScroll(page);
@@ -272,18 +305,16 @@ scenario('Navigation', 'Forward navigation and Back restore scroll', async (brow
       `${start} → ${selector}: the old page flashed at the top before the destination`,
     );
 
-    await recordScroll(page);
-    await page.goBack();
-    await page.waitForLoadState('networkidle');
-    const backFrames = await stopScroll(page);
+    const { back: backFrames, restored } = await traceBack(page, start);
+    const trace = JSON.stringify({ forwardFrames, backFrames });
 
     check(
-      Math.abs((await page.evaluate(() => Math.round(window.scrollY))) - before) <= 2,
-      `${start} → ${selector}: Back did not restore the previous scroll (${String(before)})`,
+      Math.abs(restored - before) <= 2,
+      `${start} → ${selector}: Back expected ${String(before)}, landed at ${String(restored)} (${trace})`,
     );
     check(
       !backFrames.some((frame) => frame.path === start && frame.y === 0),
-      `${start} → ${selector}: Back flashed the previous page at the top before restoring ${String(before)}`,
+      `${start} → ${selector}: Back flashed the previous page at the top before restoring ${String(before)} (${trace})`,
     );
     await page.close();
   }
@@ -310,10 +341,7 @@ scenario('Navigation', 'Archive scroll during client navigation', async (_browse
     '/archive: the long list flashed at the top before its article',
   );
 
-  await recordScroll(page);
-  await page.goBack();
-  await page.waitForLoadState('networkidle');
-  const back = await stopScroll(page);
+  const { back } = await traceBack(page, '/archive');
 
   check(
     !back.some((frame) => frame.path === '/archive' && frame.y === 0),
@@ -355,11 +383,7 @@ scenario('Navigation', 'Repeated history traversal', async (_browser, open) => {
     const target = visited[step] ?? start;
     const expected = leftAt.get(target) ?? 0;
 
-    await recordScroll(page);
-    await page.goBack();
-    await page.waitForLoadState('networkidle');
-    const back = await stopScroll(page);
-    const restored = await page.evaluate(() => Math.round(window.scrollY));
+    const { back, restored } = await traceBack(page, target);
 
     check(
       !back.some((frame) => frame.path === target && frame.y === 0) && Math.abs(restored - expected) <= 2,

@@ -842,6 +842,19 @@ describe('the gitflow dashboard', () => {
     expect(page.querySelector('.flow-refused .flow-list')?.textContent).toBe(
       '#15feat(core): change 15closed 2026-01-15',
     );
+    const titles = page.querySelectorAll('.flow-list li > a:first-child + .flow-title');
+
+    expect(titles).toHaveLength(page.querySelectorAll('.flow-list li').length);
+    expect([...titles].map((title) => title.textContent)).toEqual(
+      expect.arrayContaining(['feat(core): change 15', 'Merged without a recorded review.']),
+    );
+    expect(page.querySelector('.flow-refused .flow-title + .muted')?.textContent).toBe('closed 2026-01-15');
+    const styles = page.querySelector('style')?.textContent;
+
+    expect(styles).toMatch(/\.flow-list\s*\{[^}]*grid-template-columns:max-content minmax\(0, ?1fr\)/);
+    expect(styles).toMatch(/\.flow-list li\s*\{[^}]*grid-template-columns:subgrid/);
+    expect(styles).toMatch(/\.flow-list \.muted\s*\{[^}]*grid-column:2/);
+    expect(styles).toMatch(/\.flow-list li\s*\{[^}]*overflow-wrap:anywhere/);
     expect(page.querySelector('.flow-node[aria-label^="#15,"]')).toBeNull();
     await window.happyDOM.close();
   });
