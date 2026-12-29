@@ -10,7 +10,7 @@ From the repository root, take a fresh snapshot in a private temporary directory
 review=$(mktemp -d)
 gh api --paginate 'repos/{owner}/{repo}/issues?state=all&per_page=100' \
   --jq '.[] | select(.pull_request == null) | {number,title,body,state,html_url,labels:[.labels[].name]}' > "$review/issues.jsonl"
-node tooling/issue-template-review.ts "$review/issues.jsonl" 692 > "$review/report.json"
+node .claude/skills/backlog-authoring/scripts/issue-template-review.mts "$review/issues.jsonl" 692 > "$review/report.json"
 ```
 
 Replace 692 with the issue number. For an unpublished draft, pass a JSON file path in its place. Use the same fields, with number 0, open state, an empty URL and an array of label names. Preserve the full Markdown body.

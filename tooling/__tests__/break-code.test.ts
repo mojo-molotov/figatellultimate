@@ -3,7 +3,12 @@ import { Script } from 'node:vm';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-import { breaksOf, testsReadTheBuild, unseenBreaks, type Break } from '../break-code.ts';
+import {
+  breaksOf,
+  testsReadTheBuild,
+  unseenBreaks,
+  type Break,
+} from '../../.claude/skills/test-families/scripts/break-code.mts';
 
 const SOURCE = `
 /** Says true && false. */

@@ -101,7 +101,7 @@ function main(): void {
 
   if (values.draft === undefined || values.source === undefined) {
     process.stderr.write(
-      'Usage: node tooling/similarity-check.ts --draft <file> --source <file> [--shingle-size 5] [--threshold 0.25]\n',
+      'Usage: node .claude/skills/backlog-authoring/scripts/similarity-check.mts --draft <file> --source <file> [--shingle-size 5] [--threshold 0.25]\n',
     );
     process.exitCode = 1;
 

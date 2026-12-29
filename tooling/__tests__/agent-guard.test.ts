@@ -723,6 +723,25 @@ describe('install', () => {
     expect(readFileSync(file, 'utf8')).toBe('{ // mine\n}');
   });
 
+  it('prints a framed READ IT FIRST notice on dry-run install without writing files', () => {
+    const home = temporary();
+
+    const output = execFileSync(
+      process.execPath,
+      [join(import.meta.dirname, '..', 'agent-guard-install.ts'), 'claude'],
+      {
+        env: { ...process.env, HOME: home, USERPROFILE: home },
+        encoding: 'utf8',
+      },
+    );
+
+    expect(output).toContain('┌─ \u2139\uFE0F  READ IT FIRST');
+    expect(output).toContain('cat tooling/agent-guard*.ts tooling/agent-guard-mod/*.ts');
+    expect(output).toContain('review it with you');
+    expect(output).toContain('Nothing was written.');
+    expect(existsSync(join(home, '.agent-guard'))).toBe(false);
+  });
+
   it('allows pnpm approve-builds while still blocking npm stage approve and reads Antigravity CommandLine payloads', () => {
     expect(answerTo('agy', JSON.stringify({ tool_input: { CommandLine: 'pnpm approve-builds' } }))).toBeUndefined();
     expect(answerTo('agy', JSON.stringify({ tool_input: { CommandLine: 'npm stage approve' } }))).toContain('deny');

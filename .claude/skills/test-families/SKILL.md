@@ -1,6 +1,6 @@
 ---
 name: test-families
-description: Use this skill whenever choosing a test layer, widening existing tests (`break-code.ts`), or writing regression tests.
+description: Use this skill whenever choosing a test layer, widening existing tests (`break-code.mts`), or writing regression tests.
 ---
 
 # Writing tests here
@@ -134,6 +134,6 @@ pnpm test:coverage                            # a report on the pure code, never
 
 `references/sources.md` lists what this draws on. Also see:
 
-- **Widening existing tests & mutation checks**: [references/upkeep.md](references/upkeep.md) (`tooling/break-code.ts`).
+- **Widening existing tests & mutation checks**: [references/upkeep.md](references/upkeep.md) (`scripts/break-code.mts`).
 - **Bug reproduction & regression proofs**: [references/regression.md](references/regression.md).
 - **Extended test-integrity cases**: [references/integrity-cases.md](references/integrity-cases.md) (core invariants auto-load from `.claude/rules/tests.md`).
