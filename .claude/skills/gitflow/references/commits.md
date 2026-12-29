@@ -35,7 +35,7 @@ The 100-character limit on body lines is the one most often broken: a paragraph 
 
 For feedback that shaped a change, put one trailer per line in the final paragraph of the commit. Use `Reviewed-by: @handle` for review, `Suggested-by: @handle` for an idea or `Reported-by: @handle` for a report. Reserve `Co-authored-by: Name <email>` for code contributions. Keep the trailers on the squashed commit.
 
-For a package change, also thank the contributor in the changeset body, for example `Thanks to @handle for the review.` Leave issue and pull request numbers out of the changeset.
+For a package change, also thank the contributor in a separate paragraph after a blank line in the changeset body, for example `Thanks to @handle for the review.` Leave issue and pull request numbers out of the changeset.
 
 ## Check before committing
 

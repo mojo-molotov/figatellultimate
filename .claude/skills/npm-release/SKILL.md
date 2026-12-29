@@ -27,7 +27,7 @@ In this repository, this path comes first, and the steps below say how to do eac
 
 Steps 3 and 6 are the user's to start, or to ask for by name. Asked only to "publish" or to "ship it", report where the repository stands on this path, what blocks the next step and who can do it, and propose the rehearsal.
 
-The announcement thanks external contributors once each from [credit trailers](../gitflow/references/commits.md#contributor-credit) since the previous package release tag, including changes outside packages. It omits bots and the repository owner. A package changelog uses its own changeset text, so include a plain thanks there without issue or pull request numbers.
+The announcement thanks external contributors once each from [credit trailers](../gitflow/references/commits.md#contributor-credit) since the previous package release tag, including changes outside packages. It omits bots and the repository owner. A package changelog uses its own changeset text, so put the thanks in a separate paragraph without issue or pull request numbers. Only the first paragraph of a change appears in the announcement.
 
 ## How to work
 
