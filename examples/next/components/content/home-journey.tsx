@@ -7,7 +7,7 @@ import { HomeAiReady } from './home-ai-ready';
 import { HomeCtaStage } from './home-cta-stage';
 import { HomeDialogue } from './home-dialogue';
 import { HomeFinale } from './home-finale';
-import { finaleYear } from './home-finale-state';
+import { resolveFinaleYear } from './home-finale-state';
 import { HomeIntercomFaq } from './home-intercom-faq';
 import { HomeLogo } from './home-logo';
 import { HomePlayground } from './home-playground';
@@ -34,7 +34,7 @@ export function HomeJourney({
   const docs = locale === 'en' ? '/en/docs' : '/docs';
   const blog = locale === 'en' ? '/en/blog' : '/blog';
   const href = docs + '/installation';
-  const year = finaleYear();
+  const year = resolveFinaleYear(process.env['NEXT_PUBLIC_BUILD_YEAR']);
 
   const { license } = copy;
 

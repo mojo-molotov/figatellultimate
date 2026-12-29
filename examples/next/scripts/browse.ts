@@ -255,7 +255,7 @@ scenario('Navigation', 'Forward navigation and Back restore scroll', async (brow
 
     await page.goto(`${base}${start}`, { waitUntil: 'networkidle' });
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    const before = await page.evaluate(() => Math.round(window.scrollY));
+    const before = await settled(page, () => page.evaluate(() => Math.round(window.scrollY)));
 
     await recordScroll(page);
     await page.locator(selector).tap();
