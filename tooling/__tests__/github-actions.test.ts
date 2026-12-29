@@ -730,6 +730,27 @@ describe('GitHub Actions', () => {
         return matchesGlob(path, glob) || matchesGlob(`${path}/file`, glob);
       });
 
+    const config = ts.readConfigFile(join(ROOT, 'tsconfig.check.json'), (path) => ts.sys.readFile(path));
+    const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, ROOT);
+    const program = ts.createProgram(parsed.fileNames, parsed.options);
+
+    const sources = program
+      .getSourceFiles()
+      .map((file) => relative(ROOT, file.fileName).replaceAll('\\', '/'))
+      .filter((path) => !path.startsWith('../') && !path.split('/').includes('node_modules'));
+
+    const inputsRoot = turbo.tasks['//#typecheck:root']?.inputs ?? [];
+
+    expect(sources).toContain('examples/next/scripts/browse-anchor.ts');
+    expect(
+      sources.filter(
+        (path) =>
+          !covers(inputsRoot, path) ||
+          inputsRoot.some((input) => input.startsWith('!') && matchesGlob(path, input.slice(1))),
+      ),
+    ).toEqual([]);
+    expect(covers(turbo.tasks['//#test:tooling:repo']?.inputs, '.changeset/sample.md')).toBe(true);
+
     // Complete, disjoint partition of all tooling tests across the 6 Turbo suites.
     const discovered = readdirSync(join(ROOT, 'tooling'), { recursive: true, encoding: 'utf8' })
       .map((path) => `tooling/${path.replaceAll('\\', '/')}`)
