@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Smoke test of packed packages from a clean consumer, the way a user meets them after `npm install`.
 //
-//   node smoke-consumer.mts <dir-with-.tgz> [--skip <regex>]... [--bins] [--skip-lib-check] [--typescript <range>]
+//   node smoke-consumer.mts <dir-with-.tgz> [--skip <regex>]... [--bins] [--build-site] [--skip-lib-check] [--typescript <range>]
 //                                           [--with <package>]... [--tarballs] [--keep]
 //
 // Reads each tarball's package.json (recursively found in the directory), then for each package, alone in a fresh
@@ -27,6 +27,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import process from 'node:process';
 
+import { buildCandidateSite } from './candidate-site.mts';
 import { NPM_CLI } from './npm-cli.mts';
 
 const args = process.argv.slice(2);
@@ -38,7 +39,7 @@ const packDir = args.find(
 
 if (packDir === undefined) {
   console.error(
-    'Usage: node smoke-consumer.mts <dir-with-.tgz> [--skip <pattern>]... [--bins] [--skip-lib-check] [--keep]',
+    'Usage: node smoke-consumer.mts <dir-with-.tgz> [--skip <pattern>]... [--bins] [--build-site] [--skip-lib-check] [--keep]',
   );
   process.exit(2);
 }
@@ -222,6 +223,8 @@ export type Modules = [${typed.map((_, index) => `typeof m${String(index)}`).joi
     else rmSync(consumer, { recursive: true, force: true });
   }
 }
+
+if (flag('build-site')) buildCandidateSite(tarballs, manifests);
 
 if (flag('tarballs')) tryPackages(manifests, tarballs);
 else for (const manifest of manifests) tryPackages([manifest], [`${manifest.name}@${manifest.version}`]);
