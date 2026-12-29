@@ -440,6 +440,13 @@ describe('workspace invariants', () => {
     const notes = ['The job has exceeded the maximum execution time of 1h0m0s', 'The operation was canceled.'];
 
     expect(jobOutcome({ ...job, steps }, notes)).toEqual({ infra: false, step: 'Exercise navigation in Chromium' });
+
+    const cleanup = [
+      { name: 'Build', conclusion: 'failure' },
+      { name: 'Upload logs', conclusion: 'cancelled' },
+    ];
+
+    expect(jobOutcome({ ...job, steps: cleanup }, notes)).toEqual({ infra: false, step: 'Upload logs' });
     expect(jobOutcome(job, ['The job was not acquired by Runner'])).toEqual({ infra: true });
     expect(jobOutcome({ ...job, conclusion: 'timed_out', steps }, [])).toEqual({
       infra: false,

@@ -198,9 +198,11 @@ const lastGreen = (workflow: string): string => {
 export function jobOutcome(job: Job, notes: readonly string[]): { infra: boolean; step?: string | undefined } {
   // GitHub also annotates timed-out jobs with the generic cancellation notice.
   if (job.conclusion === 'timed_out' || notes.some((note) => /exceeded the maximum execution time/i.test(note))) {
-    const interrupted = job.steps?.find((step) =>
-      ['cancelled', 'timed_out', 'failure'].includes(step.conclusion ?? ''),
-    );
+    // A cleanup step can run after a failure and exhaust the remaining time.
+    const interrupted =
+      job.steps?.find((step) => step.conclusion === 'timed_out') ??
+      job.steps?.find((step) => step.conclusion === 'cancelled') ??
+      job.steps?.find((step) => step.conclusion === 'failure');
 
     return { infra: false, step: interrupted?.name };
   }
