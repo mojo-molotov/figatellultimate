@@ -126,8 +126,6 @@ function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
 
   const shareCard = rt.el('section', 'card');
 
-  shareCard.id = 'benchmarks-time-by-tool';
-
   shareCard.append(
     rt.el('h2', undefined, 'Time by tool'),
     rt.el('p', 'card-note', 'Mean time of each tool, as a share of all the steps run one after the other.'),

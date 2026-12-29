@@ -267,10 +267,15 @@ function uncalledToolingModules(): string[] {
  * `tooling/` scripts run by a single skill and nothing else (no manifest, workflow, hook, rule, doc, or shared tooling
  * import). Such scripts belong in `.claude/skills/<skill>/scripts/` rather than `tooling/`.
  */
-function singleSkillToolingModules(): string[] {
+function singleSkillToolingModules(): {
+  readonly singleSkill: string[];
+  readonly shared: ReadonlySet<string>;
+  readonly skillsByModule: ReadonlyMap<string, ReadonlySet<string>>;
+} {
   const files = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
     cwd: ROOT,
     encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
   })
     .split('\0')
     .filter((path) => path !== '' && !path.endsWith('/') && existsSync(join(ROOT, path)));
@@ -307,10 +312,12 @@ function singleSkillToolingModules(): string[] {
       }
     }
 
-    if (!isCode || (isTestCode(file) && ownerOf(file) !== undefined)) continue;
+    if (!isCode) continue;
+
+    const owner = isTestCode(file) ? ownerOf(file) : undefined;
 
     for (const target of importsOf(file, modules)) {
-      if (target === file) continue;
+      if (target === file || target === owner) continue;
 
       if (skill === undefined) shared.add(target);
       else {
@@ -322,7 +329,11 @@ function singleSkillToolingModules(): string[] {
     }
   }
 
-  return [...modules].filter((module) => !shared.has(module) && skillsByModule.get(module)?.size === 1).sort();
+  const singleSkill = [...modules]
+    .filter((module) => !shared.has(module) && skillsByModule.get(module)?.size === 1)
+    .sort();
+
+  return { singleSkill, shared, skillsByModule };
 }
 
 describe('workspace invariants', () => {
@@ -336,10 +347,11 @@ describe('workspace invariants', () => {
   });
 
   it('keeps single-skill scripts inside their skill scripts/ folder rather than tooling/', () => {
-    const singleSkill = singleSkillToolingModules();
+    const { singleSkill, shared, skillsByModule } = singleSkillToolingModules();
 
-    // Precondition: multi-consumer tooling scripts remain allowed in tooling/.
-    expect(singleSkill).not.toContain('tooling/gitflow.ts');
+    // Precondition: the scan discovers both shared tooling modules and skill references.
+    expect(shared.has('tooling/gitflow.ts')).toBe(true);
+    expect(skillsByModule.size).toBeGreaterThan(0);
     expect(singleSkill).toEqual([]);
   });
 

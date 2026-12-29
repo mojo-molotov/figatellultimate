@@ -382,14 +382,13 @@ button,input,select{font-family:inherit}
 .hero h1{margin:0;font:600 clamp(24px,4vw,34px)/1.18 var(--sans);letter-spacing:-.022em;color:var(--fg)}
 .hero-date{margin:6px 0 0;color:var(--muted);font:500 13px/1.5 var(--mono)}
 .hero-sub{margin:8px 0 0;color:var(--fg-soft);font-size:15px;line-height:1.55;max-width:82ch;overflow-wrap:anywhere}
-.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .kpi{position:relative;text-align:left;border:0;color:inherit}
 a.kpi{cursor:pointer;text-decoration:none}
 a.kpi:hover,a.kpi:focus-visible{background:var(--surface-alt);outline-offset:-3px}
 a.kpi .kpi-label{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
 .kpi-arrow{font:500 16px/1 var(--sans);color:var(--muted)}
 a.kpi:hover .kpi-arrow,a.kpi:focus-visible .kpi-arrow{color:var(--accent)}
-.card[id],[data-kpi-target]{scroll-margin-top:68px}
+.card[id],.empty[id]{scroll-margin-top:68px}
 [tabindex='-1']:focus{outline:none}
 [tabindex='-1']:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .kpi-value,.kpi-sub{display:block;overflow-wrap:anywhere}
@@ -1237,9 +1236,12 @@ function initDashboardShell(mobile: MediaQueryList): void {
   const tabs = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
   const panels = [...document.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
 
+  let appliedHash = '';
+
   const setHash = (fragment: string, mode: 'none' | 'replace' | 'push'): void => {
     if (mode === 'none') return;
 
+    appliedHash = fragment;
     const next = `#${fragment}`;
 
     if (window.location.hash === next) return;
@@ -1312,6 +1314,16 @@ function initDashboardShell(mobile: MediaQueryList): void {
 
   for (const kpi of document.querySelectorAll<HTMLAnchorElement>('a.kpi[data-view][data-target]'))
     kpi.addEventListener('click', (event) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+
       const view = kpi.dataset['view'];
       const target = kpi.dataset['target'];
 
@@ -1345,7 +1357,7 @@ function initDashboardShell(mobile: MediaQueryList): void {
       event.preventDefault();
       const nextId = tabs[target]?.dataset['tab'];
 
-      if (nextId !== undefined) activate(nextId, true, 'up', 'push');
+      if (nextId !== undefined) activate(nextId, true, 'up', 'replace');
     });
   });
 
@@ -1354,6 +1366,7 @@ function initDashboardShell(mobile: MediaQueryList): void {
     const firstId = tabs[0]?.dataset['tab'];
 
     if (hash.length > 0 && tabs.some((tab) => tab.dataset['tab'] === hash)) {
+      appliedHash = hash;
       activate(hash, false, fromHistory ? 'up' : 'none', 'none');
 
       return;
@@ -1365,22 +1378,28 @@ function initDashboardShell(mobile: MediaQueryList): void {
       const tabId = panel?.id.startsWith('panel-') ? panel.id.slice(6) : undefined;
 
       if (tabId !== undefined && tabs.some((tab) => tab.dataset['tab'] === tabId)) {
+        appliedHash = hash;
         jumpToTarget(tabId, hash, 'none');
 
         return;
       }
     }
 
-    if (firstId !== undefined) activate(firstId, false, 'none', hash.length === 0 ? 'replace' : 'none');
+    if (firstId !== undefined) {
+      activate(firstId, false, 'none', hash.length === 0 ? 'replace' : 'none');
+      appliedHash = window.location.hash.slice(1);
+    }
+  };
+
+  const onHistoryNav = (): void => {
+    if (window.location.hash.slice(1) === appliedHash) return;
+
+    followHash(true);
   };
 
   followHash(false);
-  window.addEventListener('hashchange', () => {
-    followHash(true);
-  });
-  window.addEventListener('popstate', () => {
-    followHash(true);
-  });
+  window.addEventListener('hashchange', onHistoryNav);
+  window.addEventListener('popstate', onHistoryNav);
   window.addEventListener('dash:ready', () => {
     const hash = window.location.hash.slice(1);
 
@@ -1518,12 +1537,12 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
       const tone = escapeHtml(kpi.tone ?? 'neutral');
       const arrow = targetTab === undefined ? '' : '<span aria-hidden="true" class="kpi-arrow">↓</span>';
       const destination = targetTab === undefined ? '' : (kpi.targetLabel ?? targetTab.label);
-      const srDest = targetTab === undefined ? '' : `<span class="sr-only">, go to ${escapeHtml(destination)}</span>`;
+      const srDest = targetTab === undefined ? '' : `<span class="spoken">, go to ${escapeHtml(destination)}</span>`;
       const content = `<span class="kpi-label">${escapeHtml(kpi.label)}${arrow}</span><span class="kpi-value">${escapeHtml(kpi.value)}</span>${kpi.sub === undefined ? '' : `<span class="kpi-sub">${escapeHtml(kpi.sub)}</span>`}${srDest}`;
 
       return targetTab === undefined || kpi.target === undefined
         ? `<div class="kpi" data-tone="${tone}">${content}</div>`
-        : `<a class="kpi" href="#${escapeHtml(kpi.target)}" data-tone="${tone}" data-view="${escapeHtml(targetTab.id)}" data-target="${escapeHtml(kpi.target)}" title="Go to ${escapeHtml(destination)}">${content}</a>`;
+        : `<a class="kpi" href="#${escapeHtml(kpi.target)}" data-tone="${tone}" data-view="${escapeHtml(targetTab.id)}" data-target="${escapeHtml(kpi.target)}">${content}</a>`;
     })
     .join('');
 
