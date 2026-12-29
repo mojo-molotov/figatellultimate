@@ -22,6 +22,10 @@ Once the site exists, run its local CLI from the site root, for example `npm exe
 
 ## Article
 
+Use AskUserQuestion if available, or ask directly, to agree on the reader’s goal and the extent of the change. For a new article, propose an outline and its place in the collection. For a redesign, compare the current and proposed sections. For a reorganization, show the reading order before and after the move. For a small adjustment, name the passage to change and what should stay in place.
+
+Confirm the plan with the user before editing. Afterward, show the actual headings and the article’s position in the preview. For example, if the introduction moved ahead of setup, show the new order and test both section links. Ask whether the result matches the agreed plan and record any unresolved feedback.
+
 | Task | Inputs and action | Check |
 | --- | --- | --- |
 | Create | Confirm the audience, locale, slug and draft status. Use the collection's path pattern, frontmatter schema, allowed components and a neighboring article to write the MDX file. | Preview the intended URL and check the title, links, images and listing visibility. Check required translations. |
