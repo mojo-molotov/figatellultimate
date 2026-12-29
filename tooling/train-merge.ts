@@ -68,6 +68,7 @@ const SAFE_TEST_PATH = /^(?!\/)(?!.*\.\.)[a-zA-Z0-9._/-]+\.test\.(?:ts|tsx|mts)$
 
 /** Machine-readable metadata parsed from an immutable SHA-pinned `review-record/v1` PR comment or review. */
 interface ReviewRecord {
+  readonly ref?: string;
   readonly pass: string;
   readonly head: string;
   readonly reviewer: string;
@@ -337,6 +338,19 @@ export function reviewProblems(
 
   if (passes.every(isProof)) problems.push('Its review has no pass: a proof only stands for the one that confirms.');
 
+  const remaining = [...(options.records ?? [])];
+  const counts = new Map<string, number>();
+
+  for (const record of remaining) {
+    const key = record.pass.toLowerCase();
+    const previous = counts.get(key);
+
+    if (previous !== undefined && previous !== record.findings)
+      problems.push(`Pass ${record.pass} has conflicting finding counts in ${record.ref ?? 'review-record/v1'}.`);
+
+    counts.set(key, record.findings);
+  }
+
   let addsLaterDebt = false;
 
   for (const [index, cells] of passes.entries()) {
@@ -375,22 +389,26 @@ export function reviewProblems(
     if (!isProof(cells) && options.records !== undefined) {
       const read = headOf(cells);
 
-      const matched =
-        read !== undefined &&
-        findingsCount !== null &&
-        options.records.some(
-          (record) =>
-            record.pass.toLowerCase() === (pass || String(index + 1)).toLowerCase() &&
-            (record.head.startsWith(read) || read.startsWith(record.head)) &&
-            record.findings === findingsCount,
-        );
+      const matched = remaining.findIndex(
+        (record) =>
+          read !== undefined &&
+          record.pass.toLowerCase() === (pass || String(index + 1)).toLowerCase() &&
+          (record.head.startsWith(read) || read.startsWith(record.head)) &&
+          record.findings === findingsCount,
+      );
 
-      if (!matched)
+      if (matched >= 0) remaining.splice(matched, 1);
+      else
         problems.push(
           `${name} lacks a matching immutable SHA-pinned \`review-record/v1\` PR comment for head \`${read ?? 'unknown'}\` (${findingsCount === null ? '?' : String(findingsCount)} finding(s)).`,
         );
     }
   }
+
+  for (const record of remaining)
+    problems.push(
+      `Pass ${record.pass} in ${record.ref ?? 'review-record/v1'} has no matching row for ${record.head} (${String(record.findings)} findings).`,
+    );
 
   if (
     base === 'dev' &&
@@ -453,6 +471,9 @@ const ndjsonBody = v.object({
 });
 
 type Discussion = v.InferOutput<typeof ndjsonBody>;
+
+const discussionRecords = (discussion: readonly Discussion[]): readonly ReviewRecord[] =>
+  discussion.flatMap(({ body, ref }) => reviewRecordsIn([body]).map((record) => ({ ...record, ref })));
 
 /**
  * What GitHub says of a pull request to merge.
@@ -892,7 +913,7 @@ export function checkTrainReview(
   if (headRefName === 'main') return [];
 
   const discussion = discussionOf(gh, number);
-  const records = reviewRecordsIn(discussion.map((entry) => entry.body));
+  const records = discussionRecords(discussion);
   const laterDebtTrains = context.laterDebtTrains ?? (hasLaterLesson(body) ? unresolvedLaterDebtTrains(gh) : 0);
   const hasFile = context.hasFile ?? remoteHasFile(gh, headRefOid);
 
@@ -939,7 +960,7 @@ export function mergeTrain(
   const checks = checksOf(gh, number);
   const late = checkProblems(checks);
   const discussion = headRefName === 'main' ? [] : discussionOf(gh, number);
-  const records = reviewRecordsIn(discussion.map((entry) => entry.body));
+  const records = discussionRecords(discussion);
   const laterDebtTrains = context.laterDebtTrains ?? (hasLaterLesson(body) ? unresolvedLaterDebtTrains(gh) : 0);
   const hasFile = context.hasFile ?? remoteHasFile(gh, headRefOid);
 
