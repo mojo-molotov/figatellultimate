@@ -38,7 +38,7 @@ interface Job {
   readonly databaseId: number;
   readonly name: string;
   readonly conclusion?: string | null;
-  readonly steps?: readonly { readonly conclusion?: string | null }[];
+  readonly steps?: readonly { readonly name: string; readonly conclusion?: string | null }[];
 }
 
 interface ListedRun {
@@ -185,6 +185,35 @@ const lastGreen = (workflow: string): string => {
   return run ? `${run.headSha.slice(0, 7)} (${run.createdAt.slice(0, 10)}, run ${String(run.databaseId)})` : 'none';
 };
 
+/**
+ * Classifies an unsuccessful job, including the interrupted step when a time limit expired.
+ *
+ * @param job - Job and steps from GitHub Actions.
+ * @param notes - Check annotations for this job.
+ * @returns Whether to retry as infrastructure and the step interrupted by a timeout.
+ *
+ * @example
+ * jobOutcome({ databaseId: 1, name: 'CI', conclusion: 'cancelled' }, []); // { infra: true }
+ */
+export function jobOutcome(job: Job, notes: readonly string[]): { infra: boolean; step?: string | undefined } {
+  // GitHub also annotates timed-out jobs with the generic cancellation notice.
+  if (job.conclusion === 'timed_out' || notes.some((note) => /exceeded the maximum execution time/i.test(note))) {
+    // A cleanup step can run after a failure and exhaust the remaining time.
+    const interrupted =
+      job.steps?.find((step) => step.conclusion === 'timed_out') ??
+      job.steps?.find((step) => step.conclusion === 'cancelled') ??
+      job.steps?.find((step) => step.conclusion === 'failure');
+
+    return { infra: false, step: interrupted?.name };
+  }
+
+  const neverRan = job.conclusion === 'cancelled' && (job.steps ?? []).every((step) => step.conclusion !== 'success');
+  const ran = (job.steps ?? []).some((step) => step.conclusion === 'failure');
+  const infra = !ran && (neverRan || notes.some((note) => INFRA.test(note)));
+
+  return { infra };
+}
+
 async function main(): Promise<void> {
   const { values } = parseArgs({
     options: {
@@ -222,10 +251,7 @@ async function main(): Promise<void> {
 
     for (const job of bad) {
       const notes = annotations(job.databaseId);
-      const neverRan =
-        job.conclusion === 'cancelled' && (job.steps ?? []).every((step) => step.conclusion !== 'success');
-      const ran = (job.steps ?? []).some((step) => step.conclusion === 'failure');
-      const infra = neverRan || (!ran && notes.some((note) => INFRA.test(note)));
+      const { infra, step } = jobOutcome(job, notes);
 
       if (!infra) failed = true;
 
@@ -233,6 +259,7 @@ async function main(): Promise<void> {
         `  ✗ ${job.name}: ${String(job.conclusion)} [${infra ? 'infra' : 'failure'}] job ${String(job.databaseId)}`,
       );
 
+      if (step) console.log(`      Timed out in ${step}`);
       for (const note of notes) console.log(`      note: ${String(note.split('\n')[0])}`);
 
       if (!infra) for (const line of errorLines(job.databaseId, lineLimit)) console.log(`      ${line.slice(0, 220)}`);

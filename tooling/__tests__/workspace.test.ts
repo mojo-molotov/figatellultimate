@@ -24,7 +24,12 @@ import { format } from 'prettier';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-import { extractErrorLines, formatLogError, stripAnsi } from '../../.claude/skills/ci-triage/scripts/ci-report.mts';
+import {
+  extractErrorLines,
+  formatLogError,
+  jobOutcome,
+  stripAnsi,
+} from '../../.claude/skills/ci-triage/scripts/ci-report.mts';
 import { addTestTags, reportersFor } from '../allure.ts';
 import { discoverPackages } from '../boundaries/roles.ts';
 import { CHECK_WAVES, runCheckWaves } from '../check.ts';
@@ -421,6 +426,32 @@ describe('workspace invariants', () => {
 
     expect(passed.ok).toBe(true);
     expect(passed.outcomes).toHaveLength(2);
+  });
+
+  it('reports the step stopped by the job time limit even when GitHub also reports cancellation', () => {
+    const job = { databaseId: 1, name: 'Example app', conclusion: 'cancelled' };
+
+    const steps = [
+      { name: 'Set up job', conclusion: 'success' },
+      { name: 'Exercise navigation in Chromium', conclusion: 'cancelled' },
+      { name: 'Upload', conclusion: 'skipped' },
+    ];
+
+    const notes = ['The job has exceeded the maximum execution time of 1h0m0s', 'The operation was canceled.'];
+
+    expect(jobOutcome({ ...job, steps }, notes)).toEqual({ infra: false, step: 'Exercise navigation in Chromium' });
+
+    const cleanup = [
+      { name: 'Build', conclusion: 'failure' },
+      { name: 'Upload logs', conclusion: 'cancelled' },
+    ];
+
+    expect(jobOutcome({ ...job, steps: cleanup }, notes)).toEqual({ infra: false, step: 'Upload logs' });
+    expect(jobOutcome(job, ['The job was not acquired by Runner'])).toEqual({ infra: true });
+    expect(jobOutcome({ ...job, conclusion: 'timed_out', steps }, [])).toEqual({
+      infra: false,
+      step: 'Exercise navigation in Chromium',
+    });
   });
 
   it('strips CSI and OSC escape sequences and preserves stderr details in ci-report.mts', () => {

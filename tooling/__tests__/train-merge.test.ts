@@ -475,6 +475,27 @@ describe('SHA-pinned review records, broadened isLearned, later-debt cap, and --
     expect(mergeTrain('7', SKILLS, wrongSha.gh).join('\n')).toContain('Pass 1 lacks a matching immutable SHA-pinned');
     expect(wrongSha.writes).toEqual([]);
 
+    const comments = [{ body: recordComment('1', OLDER, 3) }, { body: recordComment('2', HEAD, 0) }];
+
+    for (const extra of [recordComment('3', HEAD, 1), recordComment('1', OLDER, 2)]) {
+      const unlisted = github({ comments: [...comments, { body: extra, ref: 'issuecomment-42' }] });
+
+      expect(checkTrainReview('7', SKILLS, unlisted.gh).join('\n')).toContain('issuecomment-42');
+      expect(mergeTrain('7', SKILLS, unlisted.gh).join('\n')).toContain('issuecomment-42');
+      expect(unlisted.writes).toEqual([]);
+    }
+
+    const contradictory = github({
+      body: body(found, nothing, clean),
+      comments: [...comments, { body: recordComment('1', OLDER, 0) }],
+    });
+
+    expect(checkTrainReview('7', SKILLS, contradictory.gh).join('\n')).toContain('conflicting finding counts');
+
+    const repeated = github({ body: body(found, clean, clean), comments });
+
+    expect(checkTrainReview('7', SKILLS, repeated.gh).join('\n')).toContain('Pass 2 lacks a matching');
+
     const viaReviewBody = github({
       comments: [{ body: recordComment('1', OLDER, 3) }],
       reviews: [{ body: recordComment('2', HEAD.slice(0, 12), 0) }],
