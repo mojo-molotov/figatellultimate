@@ -8,7 +8,6 @@ import { HomeCtaStage } from './home-cta-stage';
 import { HomeDialogue } from './home-dialogue';
 import { HomeFinale } from './home-finale';
 import { resolveFinaleYear } from './home-finale-state';
-import { HomeIntercomFaq } from './home-intercom-faq';
 import { HomeLogo } from './home-logo';
 import { HomePlayground } from './home-playground';
 import { HomeShowcase } from './home-showcase';
@@ -122,7 +121,6 @@ export function HomeJourney({
               <HomeLogo />
               <h1 data-slot="mdx-h1">{copy.intro.title}</h1>
               <h2 data-slot="mdx-h2">{copy.intro.promise}</h2>
-              <p data-slot="mdx-p">{copy.intro.pain}</p>
               <p data-slot="mdx-p">
                 <strong>{copy.intro.solution}</strong>
               </p>
@@ -135,12 +133,7 @@ export function HomeJourney({
         {
           id: 'faq',
           ...copy.faq,
-          body: (
-            <>
-              <HomeIntercomFaq copy={copy.intercomFaq} />
-              {children}
-            </>
-          ),
+          body: children,
         },
         {
           id: 'launch',

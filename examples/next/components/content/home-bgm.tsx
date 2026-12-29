@@ -8,45 +8,32 @@
  * - Lazily creates the `AudioContext` and fetches audio only after explicit user interaction (default muted, persisted
  *   in `localStorage` with quiet fallback).
  * - Applies a scroll-reactive low-pass blur + 3-stage LFO allpass phaser that clears near CTA sections and deepens
- *   away from them, plus a pronounced vinyl-brake slowdown, equal-power A/B crossfade and spin-up with an
- *   unconditional phaser sweep at every loop boundary.
+ *   away from them.
+ * - Loops as a turntable does: the pass brakes to a standstill, then the next one spins up from the track's start. Both
+ *   are set on the audio clock; the timer only prepares the next pass early enough.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 
 import {
-  combinedPhaserWet,
+  BRAKE_SEC,
   ctaProximity,
   ctaWetForProximity,
   cutoffForProximity,
-  equalPowerCrossfade,
   HOME_BGM_TRACKS,
-  loopTimingForDuration,
+  loopTimeline,
   pickInitialTrack,
   readSoundPreference,
   safeSoundStorage,
+  SPIN_UP_SEC,
   writeSoundPreference,
+  type HomeBgmTrack,
 } from './home-bgm-state';
 import { useHomeSound } from './home-sound-context';
 
 const TARGET_GAIN = 0.42;
-const CROSSFADE_SAMPLES = 32;
+const FIRST_FADE_IN_SEC = 2.2;
+const PREPARE_AHEAD_SEC = 1;
 const PHASER_FREQUENCIES = [620, 1280, 2400] as const;
-
-function buildCrossfadeCurves(samples: number): { readonly outCurve: Float32Array; readonly inCurve: Float32Array } {
-  const outCurve = new Float32Array(samples);
-  const inCurve = new Float32Array(samples);
-
-  for (let index = 0; index < samples; index += 1) {
-    const { outgoing, incoming } = equalPowerCrossfade(index / (samples - 1));
-
-    outCurve[index] = outgoing;
-    inCurve[index] = incoming;
-  }
-
-  return { outCurve, inCurve };
-}
-
-const CROSSFADE_CURVES = buildCrossfadeCurves(CROSSFADE_SAMPLES);
 
 /** Localized toggle labels for `<HomeBgmToggle>`. */
 export interface HomeBgmCopy {
@@ -142,7 +129,7 @@ export function HomeBgmToggle({
 }): ReactNode {
   const { enabled } = useHomeSound();
   const [selectedTrack, setSelectedTrack] = useState<string | null>(null);
-  const selectedTrackRef = useRef<string | null>(null);
+  const selectedTrackRef = useRef<HomeBgmTrack | null>(null);
   const [loaded, setLoaded] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const desktopRef = useRef(desktop);
@@ -152,10 +139,8 @@ export function HomeBgmToggle({
   const activeSourcesRef = useRef<Set<AudioBufferSourceNode>>(new Set());
   const fadingSourcesRef = useRef<Set<AudioBufferSourceNode>>(new Set());
   const handoffTimerRef = useRef<number | null>(null);
-  const loopWetTimerRef = useRef<number | null>(null);
   const stopTimerRef = useRef<number | null>(null);
   const playbackGenRef = useRef(0);
-  const loopWetRef = useRef(0);
   const ctaWetRef = useRef(0);
   const playingRef = useRef(false);
   const hasPlayedOnceRef = useRef(false);
@@ -170,7 +155,7 @@ export function HomeBgmToggle({
 
     if (graph === null || graph.ctx.state === 'closed') return;
 
-    const wet = combinedPhaserWet(ctaWetRef.current, loopWetRef.current);
+    const wet = ctaWetRef.current;
     const now = graph.ctx.currentTime;
 
     graph.wetGain.gain.setTargetAtTime(wet, now, 0.12);
@@ -194,11 +179,6 @@ export function HomeBgmToggle({
       handoffTimerRef.current = null;
     }
 
-    if (loopWetTimerRef.current !== null) {
-      window.clearTimeout(loopWetTimerRef.current);
-      loopWetTimerRef.current = null;
-    }
-
     if (stopTimerRef.current !== null) {
       window.clearTimeout(stopTimerRef.current);
       stopTimerRef.current = null;
@@ -213,8 +193,6 @@ export function HomeBgmToggle({
       stopSourcesImmediately(fadingSourcesRef.current);
       fadingSourcesRef.current.clear();
 
-      loopWetRef.current = 0;
-
       const graph = graphRef.current;
 
       if (graph === null || graph.ctx.state === 'closed') {
@@ -223,8 +201,6 @@ export function HomeBgmToggle({
 
         return;
       }
-
-      applyMix();
 
       const now = graph.ctx.currentTime;
 
@@ -250,86 +226,57 @@ export function HomeBgmToggle({
         Math.round(fadeSec * 1000),
       );
     },
-    [applyMix, clearPendingTimers, stopSourcesImmediately],
+    [clearPendingTimers, stopSourcesImmediately],
   );
 
-  const scheduleDeck = useCallback(
-    function launchDeck(graph: AudioGraph, buffer: AudioBuffer, isSpinUp: boolean, gen: number): void {
-      if (!playingRef.current || playbackGenRef.current !== gen || graphRef.current !== graph) return;
+  const scheduleDeck = useCallback(function launchDeck(
+    graph: AudioGraph,
+    buffer: AudioBuffer,
+    track: HomeBgmTrack,
+    startsAt: number,
+    spinsUp: boolean,
+    gen: number,
+  ): void {
+    if (!playingRef.current || playbackGenRef.current !== gen || graphRef.current !== graph) return;
 
-      const timing = loopTimingForDuration(buffer.duration);
-      const source = graph.ctx.createBufferSource();
-      const deckGain = graph.ctx.createGain();
-      const now = graph.ctx.currentTime;
+    const { brakesAt, stopsAt, nextStartsAt } = loopTimeline(startsAt, track.brakeAtSec, spinsUp);
+    const source = graph.ctx.createBufferSource();
+    const deckGain = graph.ctx.createGain();
+    const speed = source.playbackRate;
 
-      source.buffer = buffer;
-      source.connect(deckGain);
-      deckGain.connect(graph.bus);
-      activeSourcesRef.current.add(source);
+    source.buffer = buffer;
+    source.connect(deckGain);
+    deckGain.connect(graph.bus);
+    activeSourcesRef.current.add(source);
 
-      source.onended = () => {
-        activeSourcesRef.current.delete(source);
+    source.onended = () => {
+      activeSourcesRef.current.delete(source);
+      deckGain.disconnect();
+    };
 
-        try {
-          deckGain.disconnect();
-        } catch {
-          // Already disconnected.
-        }
-      };
+    if (spinsUp) {
+      speed.setValueAtTime(0, startsAt);
+      speed.linearRampToValueAtTime(1, startsAt + SPIN_UP_SEC);
+      deckGain.gain.setValueAtTime(0, startsAt);
+      deckGain.gain.linearRampToValueAtTime(1, startsAt + SPIN_UP_SEC / 4);
+    }
 
-      const { outCurve, inCurve } = CROSSFADE_CURVES;
+    speed.setValueAtTime(1, brakesAt);
+    speed.linearRampToValueAtTime(0, stopsAt);
+    // A record nearly still only rumbles: its last quarter turn fades out, which also leaves no click.
+    deckGain.gain.setValueAtTime(1, stopsAt - BRAKE_SEC / 4);
+    deckGain.gain.linearRampToValueAtTime(0, stopsAt);
+    source.start(startsAt);
+    source.stop(stopsAt);
 
-      if (isSpinUp) {
-        deckGain.gain.setValueCurveAtTime(inCurve, now, timing.crossfadeSec);
-        source.playbackRate.setValueAtTime(0.45, now);
-        source.playbackRate.exponentialRampToValueAtTime(1, now + timing.spinUpSec);
-      } else {
-        deckGain.gain.setValueAtTime(1, now);
-      }
-
-      source.start(now);
-
-      handoffTimerRef.current = window.setTimeout(
-        () => {
-          handoffTimerRef.current = null;
-
-          if (!playingRef.current || playbackGenRef.current !== gen || graphRef.current !== graph) return;
-
-          const handoffNow = graph.ctx.currentTime;
-
-          // Pronounced vinyl-brake slowdown + unconditional loop-seam phaser sweep + equal-power A/B crossfade.
-          try {
-            deckGain.gain.cancelScheduledValues(handoffNow);
-            deckGain.gain.setValueCurveAtTime(outCurve, handoffNow, timing.crossfadeSec);
-            source.playbackRate.cancelScheduledValues(handoffNow);
-            source.playbackRate.setValueAtTime(1, handoffNow);
-            source.playbackRate.exponentialRampToValueAtTime(0.28, handoffNow + timing.brakeSec);
-            source.stop(handoffNow + timing.crossfadeSec + 0.08);
-          } catch {
-            // Timer drift past track end: continue cleanly into the next deck.
-          }
-
-          loopWetRef.current = 0.92;
-          applyMix();
-          loopWetTimerRef.current = window.setTimeout(
-            () => {
-              loopWetTimerRef.current = null;
-
-              if (playbackGenRef.current !== gen) return;
-
-              loopWetRef.current = 0;
-              applyMix();
-            },
-            Math.round(timing.crossfadeSec * 1000),
-          );
-
-          launchDeck(graph, buffer, true, gen);
-        },
-        Math.round(timing.handoffAtSec * 1000),
-      );
-    },
-    [applyMix],
-  );
+    handoffTimerRef.current = window.setTimeout(
+      () => {
+        handoffTimerRef.current = null;
+        launchDeck(graph, buffer, track, Math.max(nextStartsAt, graph.ctx.currentTime), true, gen);
+      },
+      Math.max(0, nextStartsAt - PREPARE_AHEAD_SEC - graph.ctx.currentTime) * 1000,
+    );
+  }, []);
 
   const startPlayback = useCallback(async (): Promise<void> => {
     if (!desktopRef.current || document.hidden) return;
@@ -356,13 +303,12 @@ export function HomeBgmToggle({
       if (playbackGenRef.current !== gen || !desktopRef.current || document.hidden || graphRef.current !== graph)
         return;
 
+      const track = (selectedTrackRef.current ??= pickInitialTrack(HOME_BGM_TRACKS, Math.random));
       let buffer = bufferRef.current;
 
       if (buffer === null) {
-        const track = (selectedTrackRef.current ??= pickInitialTrack(HOME_BGM_TRACKS, Math.random));
-
-        setSelectedTrack(track);
-        loadingRef.current ??= fetch(track)
+        setSelectedTrack(track.src);
+        loadingRef.current ??= fetch(track.src)
           .then((response) => (response.ok ? response.arrayBuffer() : null))
           .then((data) => (data === null ? null : graph.ctx.decodeAudioData(data)))
           .catch(() => null);
@@ -386,7 +332,6 @@ export function HomeBgmToggle({
 
       playingRef.current = true;
 
-      const timing = loopTimingForDuration(buffer.duration);
       const now = graph.ctx.currentTime;
 
       graph.masterGain.gain.cancelScheduledValues(now);
@@ -394,12 +339,12 @@ export function HomeBgmToggle({
       if (!hasPlayedOnceRef.current) {
         hasPlayedOnceRef.current = true;
         graph.masterGain.gain.setValueAtTime(0.0001, now);
-        graph.masterGain.gain.exponentialRampToValueAtTime(TARGET_GAIN, now + timing.fadeInSec);
+        graph.masterGain.gain.exponentialRampToValueAtTime(TARGET_GAIN, now + FIRST_FADE_IN_SEC);
       } else {
         graph.masterGain.gain.setTargetAtTime(TARGET_GAIN, now, 0.18);
       }
 
-      scheduleDeck(graph, buffer, false, gen);
+      scheduleDeck(graph, buffer, track, now, false, gen);
     } catch {
       // Quiet fallback when Web Audio or codec playback is blocked or unsupported.
     }
@@ -557,6 +502,7 @@ export function HomeBgmToggle({
       data-slot="home-bgm-toggle"
       data-track={selectedTrack ?? undefined}
       data-audio-loaded={loaded ? 'true' : 'false'}
+      aria-label={copy.label}
       aria-pressed={enabled}
       title={actionTitle}
       onClick={handleToggle}
@@ -564,8 +510,8 @@ export function HomeBgmToggle({
       <svg
         aria-hidden="true"
         viewBox="0 0 24 24"
-        width="16"
-        height="16"
+        width="18"
+        height="18"
         fill="none"
         stroke="currentColor"
         strokeWidth="2"
@@ -580,7 +526,6 @@ export function HomeBgmToggle({
           <path d="m22 9-6 6m0-6 6 6" />
         )}
       </svg>
-      <span>{copy.label}</span>
     </button>
   );
 }

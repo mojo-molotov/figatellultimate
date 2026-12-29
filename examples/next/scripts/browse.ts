@@ -1982,13 +1982,16 @@ scenario('Effects', 'Lazy confetti and dark-mode sunburst', async (_browser, ope
   const fading = await opacity();
 
   await button.hover();
-  await home.waitForFunction((before) => {
-    const opacity = Number.parseFloat(
-      document.querySelector<HTMLElement>('[data-slot="sunburst"]')?.style.opacity ?? '0',
-    );
+  await home.waitForFunction(
+    ([before, most]) => {
+      const opacity = Number.parseFloat(
+        document.querySelector<HTMLElement>('[data-slot="sunburst"]')?.style.opacity ?? '0',
+      );
 
-    return opacity > before && opacity < 0.04;
-  }, fading);
+      return opacity > before && opacity < most;
+    },
+    [fading, full] as const,
+  );
   await home.mouse.move(0, 0);
 
   for (let index = 0; index < 3; index += 1) {
@@ -2170,11 +2173,66 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
     const trigger = bar.locator('summary');
 
     await home.setViewportSize({ width: 1024, height: 768 });
+
+    // One bar at a time: the navbar leaves with the page, attached, then the step bar takes its place, over all else.
+    const bars = () =>
+      home.evaluate(() => {
+        const navbar = document.querySelector('header > [data-slot="navbar"]');
+        const step = document.querySelector('[data-slot="journey-bar"]');
+
+        return {
+          navbar: (navbar?.getBoundingClientRect().bottom ?? 0) > 0,
+          detached: navbar?.hasAttribute('data-scrolled'),
+          step: step !== null && getComputedStyle(step).visibility === 'visible',
+          onTop: step?.contains(document.elementFromPoint(window.innerWidth / 2, 10)),
+        };
+      });
+
+    const top = await bars();
+
+    await home.evaluate(() => window.scrollTo(0, 400));
+    await trigger.waitFor();
+    await settled(home, () => bar.boundingBox());
+    const scrolled = await bars();
+
+    check(
+      top.navbar &&
+        !top.step &&
+        !scrolled.navbar &&
+        scrolled.detached === false &&
+        scrolled.step &&
+        scrolled.onTop === true,
+      `${layout}: the step bar does not replace the navbar (${JSON.stringify({ top, scrolled })})`,
+    );
+    await home.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await home.waitForSelector('[href="#launch"][aria-current="step"]', { state: 'attached' });
+    await home.evaluate(() => window.scrollTo(0, 0));
+    await trigger.waitFor({ state: 'hidden' });
+    await home.evaluate(() => window.scrollTo(0, 400));
+    await trigger.waitFor();
+    await trigger.press('ArrowDown');
+    await home.keyboard.press('End');
+    const reached = await home.evaluate(() => document.activeElement?.getAttribute('href'));
+
+    await home.keyboard.press('Escape');
+    check(
+      reached === '#launch' &&
+        !(await bar.locator('ol').isVisible()) &&
+        (await trigger.evaluate((element) => element === document.activeElement)),
+      `${layout}: the step menu ignores the arrow keys, End or Escape (${String(reached)})`,
+    );
+    await trigger.click();
+    await home.mouse.click(5, 600);
+    check(!(await bar.locator('ol').isVisible()), layout + ': a click outside leaves the step menu open');
     await trigger.press('Enter');
     const jump = bar.locator('a[href="#write"]');
 
     await jump.press('Enter');
     await home.waitForSelector('[href="#write"][aria-current="step"]', { state: 'attached' });
+    check(
+      (await settled(home, () => bar.boundingBox()))?.y === 0,
+      layout + ': the step bar leaves a gap above it once the navbar has scrolled away',
+    );
     check(
       home.url().endsWith('#write') &&
         (await home.evaluate(() => document.activeElement?.id === 'write')) &&
@@ -2188,13 +2246,17 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
 
     const bgmToggle = bar.locator('[data-slot="home-bgm-toggle"]');
 
+    await home.evaluate(() => window.scrollTo(0, 400));
+    await bgmToggle.waitFor();
+
     if (layout === 'maquis') {
       check(
         (await bgmToggle.getAttribute('aria-pressed')) === 'false' &&
           (await bgmToggle.getAttribute('data-audio-loaded')) === 'false' &&
-          (await bgmToggle.textContent()) === 'Musique' &&
+          (await bgmToggle.getAttribute('aria-label')) === 'Musique' &&
+          (await bgmToggle.textContent()) === '' &&
           desktopAudioRequests.length === 0,
-        layout + ': home music toggle should default muted, unloaded and with constant label',
+        layout + ': home music toggle should default muted, unloaded, named and without a visible label',
       );
       await bgmToggle.click();
       await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="true"][data-audio-loaded="true"]');
@@ -2207,6 +2269,7 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
           (await home.locator('[data-slot="home-bgm-toggle"]').getAttribute('data-audio-loaded')) === 'false',
         layout + ': persisted music preference auto-fetched audio before user gesture',
       );
+      await home.evaluate(() => window.scrollTo(0, 400));
       await home.locator('[data-slot="home-bgm-toggle"]').click();
       await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="false"]');
       check(desktopAudioRequests.length === 0, layout + ': clicking Mute on persisted state still fetched audio');
@@ -2222,6 +2285,7 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
     ] as const) {
       await home.setViewportSize({ width, height });
 
+      await home.evaluate(() => window.scrollTo(0, 0));
       const bottom = await settled(home, () => home.locator('[data-slot="call-to-action"]').first().boundingBox());
 
       const license = home.locator('#deploy > [data-slot="home-license"]');
@@ -2258,28 +2322,29 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       const dialogue = home.locator('#customize > [data-slot="home-dialogue"]');
 
       check(
-        (await dialogue.locator('[data-slot="dialogue-panel"]').count()) === (width >= 1024 ? 6 : 0) &&
-          (await dialogue.locator('[data-slot="dialogue-chip"]').count()) === (width >= 1024 ? 0 : 6),
+        (await dialogue.locator('[data-slot="dialogue-panel"]').count()) === (width >= 1024 ? 5 : 0) &&
+          (await dialogue.locator('[data-slot="dialogue-chip"]').count()) === (width >= 1024 ? 0 : 5),
         layout + ': Corsicamon dialogue mode at ' + String(width),
       );
 
       const playground = home.locator('#customize > [data-slot="home-playground"]');
 
+      const [choices, preview] = await Promise.all([
+        playground.locator('[data-slot="playground-controls"]').boundingBox(),
+        playground.locator('[data-slot="playground-preview"]').boundingBox(),
+      ]);
+
       check(
-        (await playground.locator('[data-slot="playground-stage"]').count()) === (width >= 1024 ? 1 : 0) &&
-          (await playground.locator('[data-slot="playground-mobile"]').count()) === (width >= 1024 ? 0 : 1),
-        layout + ': live playground desktop/mobile mode at ' + String(width),
+        choices !== null &&
+          preview !== null &&
+          preview.y >= choices.y + choices.height &&
+          preview.width >= Math.min(900, width - 40),
+        layout + ': the configurator’s preview is misplaced or small at ' + String(width),
       );
 
-      const showcase = home.locator('#explore > [data-slot="home-showcase"]');
-      const intercom = home.locator('#faq [data-slot="home-intercom"]');
-
       check(
-        (await showcase.locator('[data-slot="showcase-tile"]').count()) === (width >= 1024 ? 9 : 0) &&
-          (await showcase.locator('[data-slot="showcase-static"]').count()) === (width >= 1024 ? 1 : 0) &&
-          (await intercom.locator('[data-slot="intercom-row"]').count()) === (width >= 1024 ? 6 : 0) &&
-          (await intercom.locator('[data-slot="intercom-detail"]').first().isVisible()) === width < 1024,
-        layout + ': showcase switcher or intercom FAQ mode at ' + String(width),
+        (await home.locator('#explore > [data-slot="home-showcase"] li').count()) === 9,
+        layout + ': a feature card is missing at ' + String(width),
       );
 
       const finale = home.locator('#launch [data-slot="home-finale"]');
@@ -2298,8 +2363,7 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       );
 
       check(
-        (await bar.isVisible()) === width >= 1024 &&
-          (await bar.locator('[data-slot="home-bgm-toggle"]').count()) === (width >= 1024 ? 1 : 0) &&
+        (await bar.locator('[data-slot="home-bgm-toggle"]').count()) === (width >= 1024 ? 1 : 0) &&
           (await home.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)),
         layout + ': unexpected tracker, sound toggle or overflow at ' + String(width),
       );
@@ -2311,9 +2375,8 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
 
       check(
         (await home.locator('[data-slot="home-cta-mascot"] img').count()) === 1 &&
-          (await home.locator('[data-slot="home-cta-highlights"] li').count()) === 4 &&
-          (await home.locator('[data-slot="home-cta-sunburst"]').count()) === (width >= 1024 ? 1 : 0),
-        layout + ': hero CTA mascot, highlights or sunburst presence at ' + String(width),
+          (await home.locator('[data-slot="home-cta-highlights"] li').count()) === 4,
+        layout + ': hero CTA mascot or highlights at ' + String(width),
       );
     }
 
@@ -2427,105 +2490,184 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   );
   const cta = moving.locator('#intro [data-slot="call-to-action-button"]').first();
 
+  await moving.emulateMedia({ colorScheme: 'dark' });
   await cta.hover();
-  await moving.waitForSelector('[data-slot="home-cta-sunburst"][data-active="true"]', { state: 'attached' });
-  await moving.waitForSelector('[data-slot="home-cta-bubble"][data-phase="visible"]', { state: 'attached' });
-  await moving.waitForSelector('[data-slot="home-cta-bubble"][data-phase="absorbed"]', { state: 'attached' });
+  await moving.waitForSelector('[data-slot="sunburst"][data-active]', { state: 'attached' });
+  await moving.locator('[data-slot="home-cta-bubble"]').first().waitFor();
 
-  const sunburstLayer = await moving.evaluate(() => {
-    const burst = document.querySelector('[data-slot="home-cta-sunburst"]');
-    const rays = document.querySelector('[data-slot="home-cta-sunburst-rays"]');
+  // The first bubble's way, over a little more than one pass: round the button, into it, then out again.
+  const spiral = await moving.evaluate(() => {
+    const bubble = document.querySelector('[data-slot="home-cta-bubble"]');
+    const button = document.querySelector('#intro [data-slot="call-to-action-button"]');
+    const [animation] = bubble?.getAnimations() ?? [];
+
+    if (bubble === null || button === null || animation === undefined) return undefined;
+
+    const period = Number(animation.effect?.getComputedTiming().duration);
+    const reach: number[] = [];
+    let turned = 0;
+    let last: number | undefined;
+
+    animation.pause();
+
+    for (let step = 1; step <= 110; step += 1) {
+      animation.currentTime = (period * step) / 100;
+
+      const [from, to] = [button.getBoundingClientRect(), bubble.getBoundingClientRect()];
+      const x = to.x + to.width / 2 - from.x - from.width / 2;
+      const y = to.y + to.height / 2 - from.y - from.height / 2;
+      const angle = Math.atan2(y, x);
+
+      reach.push(Math.hypot(x, y));
+
+      // The last steps are too near the center for an angle to mean anything.
+      if (step > 97) continue;
+
+      if (last !== undefined) turned += Math.atan2(Math.sin(angle - last), Math.cos(angle - last));
+
+      last = angle;
+    }
+
+    animation.play();
 
     return {
-      zIndex: burst === null ? '' : getComputedStyle(burst).zIndex,
-      pointerEvents: burst === null ? '' : getComputedStyle(burst).pointerEvents,
-      mask: rays === null ? '' : getComputedStyle(rays).maskImage,
+      turns: turned / (2 * Math.PI),
+      start: reach[0] ?? 0,
+      end: Math.min(...reach.slice(95, 100)),
+      again: reach.at(-1) ?? 0,
     };
   });
 
   check(
-    sunburstLayer.zIndex === '-1' &&
-      sunburstLayer.pointerEvents === 'none' &&
-      sunburstLayer.mask.includes('napoleon-silhouette.webp'),
-    `/: hero sunburst layering or Napoleon mask wrong (${JSON.stringify(sunburstLayer)})`,
+    spiral !== undefined && spiral.turns > 1.25 && spiral.start > 200 && spiral.end < 25 && spiral.again > 200,
+    `/: a bubble does not spiral into the hero button and start again (${JSON.stringify(spiral)})`,
+  );
+
+  // One sunburst, the button's own: a second one behind the page crossed its rays.
+  const bursts = await moving.evaluate(() =>
+    [...document.querySelectorAll('*')]
+      .filter((element) => getComputedStyle(element).backgroundImage.includes('conic-gradient'))
+      .map((element) => ({
+        slot: element.getAttribute('data-slot'),
+        mask: getComputedStyle(element.parentElement ?? element).maskImage,
+      })),
+  );
+
+  check(
+    bursts.length === 1 && bursts[0]?.slot === 'sunburst' && bursts[0].mask.includes('napoleon-silhouette.webp'),
+    `/: more than one sunburst, or none cut by Napoleon’s silhouette (${JSON.stringify(bursts)})`,
   );
 
   await moving.mouse.move(10, 10);
-  await moving.waitForSelector('[data-slot="home-cta-sunburst"][data-active="false"]', { state: 'attached' });
+  await moving.waitForSelector('[data-slot="home-cta-stage"][data-active="false"]', { state: 'attached' });
   const dialogueSection = moving.locator('#customize > [data-slot="home-dialogue"]');
 
   await dialogueSection.scrollIntoViewIfNeeded();
   const firstPanel = dialogueSection.locator('[data-slot="dialogue-panel"]').first();
   const secondPanel = dialogueSection.locator('[data-slot="dialogue-panel"]').nth(1);
-  const firstCounterBefore = await dialogueSection.locator('[data-slot="dialogue-counters"]').textContent();
+  const line = dialogueSection.locator('[data-slot="dialogue-bubble"] p');
+  const firstLine = await line.textContent();
 
   await firstPanel.click();
-  const firstCounterAfter = await dialogueSection.locator('[data-slot="dialogue-counters"]').textContent();
+  const nextLine = await line.textContent();
 
   await secondPanel.click();
   await moving.waitForSelector('[data-slot="dialogue-panel"][data-active="true"]:nth-child(2)');
-  await dialogueSection.locator('#dialogue-visitor-input').fill('Igor');
-  await dialogueSection.locator('[data-slot="dialogue-prompt"] button[type="submit"]').click();
-  const visitorBubble = await dialogueSection.locator('[data-slot="dialogue-bubble"]').textContent();
+
+  // Its lines go round: after the last comes the first.
+  const count = secondPanel.locator('[data-slot="dialogue-count"]');
+  const counts = [await count.textContent()];
+
+  for (let press = 0; press < 4; press += 1) {
+    await secondPanel.click();
+    counts.push(await count.textContent());
+  }
 
   check(
-    firstCounterBefore?.includes('1/4') === true &&
-      firstCounterAfter?.includes('2/4') === true &&
-      visitorBubble?.includes('Igor') === true,
-    `/: dialogue strip cycling or visitor reply failed (${String(firstCounterBefore)} → ${String(firstCounterAfter)}, ${String(visitorBubble)})`,
+    counts.join(' ') === '1/4 2/4 3/4 4/4 1/4',
+    `/: a character’s lines do not go back to the first after the last (${counts.join(' ')})`,
+  );
+
+  // A character fills its panel, open or not: a short one used to leave the lower half empty.
+  const filled = await dialogueSection.locator('[data-slot="dialogue-frame"]').evaluateAll((frames) =>
+    frames.every((frame) => {
+      const sprite = frame.querySelector('img');
+
+      return (
+        sprite !== null &&
+        sprite.offsetHeight >= frame.clientHeight &&
+        sprite.offsetWidth >= frame.clientWidth &&
+        getComputedStyle(sprite).objectFit === 'cover'
+      );
+    }),
+  );
+
+  check(
+    firstLine !== nextLine && filled,
+    `/: the dialogue strip does not move to its next line, or a panel is not filled (${String(firstLine)} → ${String(nextLine)}, ${String(filled)})`,
   );
 
   const playgroundSection = moving.locator('#customize > [data-slot="home-playground"]');
 
   await playgroundSection.scrollIntoViewIfNeeded();
   await playgroundSection.locator('#playground-site-name').fill('Ajaccio Docs');
-  const updatedSnippet = await playgroundSection.locator('[data-slot="playground-code"]').textContent();
+  const prompt = playgroundSection.locator('[data-slot="playground-code"]');
+  const preview = playgroundSection.locator('[data-slot="playground-preview"]');
 
-  await playgroundSection.locator('[data-slot="playground-randomize"]').click();
-  const afterRandomStatus = await playgroundSection.locator('[data-slot="playground-status"]').textContent();
+  await playgroundSection.getByRole('button', { name: 'Anglais', exact: true }).click();
+  await preview.getByRole('button', { name: 'Blog', exact: true }).click();
+  await preview.getByRole('button', { name: 'Une nuit dans un igloo' }).click();
+  await preview.getByRole('button', { name: 'Changer la langue de l’aperçu' }).click();
+  const translated = await preview.locator('[data-slot="preview-page"] strong').textContent();
 
+  await preview.getByRole('searchbox').fill('weather');
+  await preview.getByRole('button', { name: 'Reading the weather' }).click();
+  const found = await preview.locator('[data-slot="preview-page"] strong').textContent();
+
+  await preview.getByRole('button', { name: 'Blog', exact: true }).click();
+
+  // The section goes, and the page of it that was open with it.
+  await playgroundSection
+    .locator('[data-slot="playground-controls"]')
+    .getByRole('button', { name: 'Blog', exact: true })
+    .click();
+  const afterRemoval = await preview.locator('[data-slot="preview-page"]').getAttribute('data-page');
+  const updatedPrompt = await prompt.textContent();
+
+  await playgroundSection.getByRole('button', { name: 'Surprends-moi' }).click();
+  const spinning = await playgroundSection.locator('[data-slot="playground-stage"]').getAttribute('data-spin');
+
+  await playgroundSection.locator('[data-slot="playground-stage"][data-spin="landed"]').waitFor();
+  const drawn = await playgroundSection.locator('#playground-site-name').inputValue();
+
+  check(
+    spinning === 'spinning' && drawn !== 'Ajaccio Docs',
+    `/: “Surprends-moi” does not spin, then stop on another site (${String(spinning)}, ${drawn})`,
+  );
+  await playgroundSection.getByRole('button', { name: 'Sans assistant, juste la commande' }).click();
   await moving.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
   await playgroundSection.locator('[data-slot="playground-copy"]').click();
   await moving.waitForFunction(
-    (previous) => {
-      const text = document.querySelector('#customize [data-slot="playground-status"]')?.textContent?.trim() ?? '';
-
-      return text.length > 0 && text !== previous;
-    },
-    (afterRandomStatus ?? '').trim(),
+    () => document.querySelector('[data-slot="playground-status"]')?.textContent === 'Texte copié.',
   );
-  const afterCopyStatus = await playgroundSection.locator('[data-slot="playground-status"]').textContent();
+  const copied = await moving.evaluate(async () => navigator.clipboard.readText());
+
+  const command =
+    'npm create -y figatellultimate@latest ajaccio-docs -- --sections= --locales fr,en --theme centered --palette maquis --yes';
 
   check(
-    updatedSnippet?.includes('pnpm create figatellultimate ajaccio-docs') === true &&
-      updatedSnippet?.includes('defineConfig({') === true &&
-      (afterRandomStatus?.trim().length ?? 0) > 0 &&
-      afterCopyStatus?.trim() === 'Configuration copiée dans le presse-papiers.',
-    `/: playground snippet, randomize or copy status failed (${String(updatedSnippet)}, ${String(afterRandomStatus)}, ${String(afterCopyStatus)})`,
+    translated === 'A night in an igloo' && found === 'Reading the weather' && afterRemoval === 'home',
+    `/: the configurator’s preview does not follow its menu, language or sections (${String(translated)}, ${String(found)}, ${String(afterRemoval)})`,
   );
-
-  const showcaseSection = moving.locator('#explore > [data-slot="home-showcase"]');
-
-  await showcaseSection.scrollIntoViewIfNeeded();
-  await showcaseSection.locator('[data-slot="showcase-tile"]').first().focus();
-  await moving.keyboard.press('4');
-  await moving.waitForSelector('[data-slot="showcase-tile"][aria-pressed="true"]:nth-child(4)');
-  await moving.keyboard.press('Control+2');
-  await dialogueSection.locator('#dialogue-visitor-input').focus();
-  await moving.keyboard.press('7');
   check(
-    (await showcaseSection.locator('[data-slot="showcase-tile"]').nth(3).getAttribute('aria-pressed')) === 'true',
-    '/: Ctrl+digit or editable input hijacked showcase channel selection',
+    updatedPrompt?.includes(command) === true &&
+      updatedPrompt.includes('«\u00a0Ajaccio Docs\u00a0»') &&
+      copied.startsWith('npm create -y figatellultimate@latest ') &&
+      copied.endsWith(' --yes') &&
+      !copied.includes('\n'),
+    `/: the configurator’s prompt or copied command is wrong (${String(updatedPrompt)}, ${copied})`,
   );
-  const intercomSection = moving.locator('#faq [data-slot="home-intercom"]');
 
-  await intercomSection.scrollIntoViewIfNeeded();
-  await intercomSection.locator('[data-slot="intercom-row"]').nth(2).click();
-  check(
-    (await intercomSection.locator('[data-slot="intercom-row"]').nth(2).getAttribute('aria-pressed')) === 'true' &&
-      (await intercomSection.locator('[data-slot="intercom-led"]').nth(2).getAttribute('data-lit')) === 'true',
-    '/: intercom FAQ row did not activate or light indicator',
-  );
   await moving.locator('#explore > [data-slot="home-ai-ready"]').scrollIntoViewIfNeeded();
 
   const initialVerb = await moving.locator('[data-slot="ai-ready-verb"][data-state="active"]').textContent();
@@ -2567,7 +2709,7 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
       (await still.locator('[data-slot="ai-ready-slot"]').count()) === 0 &&
       (await still.locator('#ai-ready-title').textContent()) === 'Swarm-moi ça comme xQc' &&
       (await still.locator('#launch [data-slot="home-finale"]').getAttribute('data-confetti-fired')) === 'false' &&
-      (await still.locator('[data-slot="home-cta-sunburst"]').count()) === 0 &&
+      (await still.locator('[data-slot="sunburst"]').count()) === 0 &&
       (await still.locator('[data-slot="home-cta-highlights"] li').count()) === 4,
     '/: a Corsicamon walks, AI-ready verbs rotate, closing confetti fired or hero sunburst renders for a reader who asks for less motion',
   );

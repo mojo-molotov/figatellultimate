@@ -51,6 +51,7 @@ import {
   type BaseMdxComponents,
   type CalloutLabelKey,
   type MdxHeadingLevel,
+  type NavbarPosition,
 } from '@figatellultimate/ui';
 import type { SiteAppearance } from '@figatellultimate/ui/scripts';
 import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
@@ -169,6 +170,12 @@ export interface CreateNextSiteOptions<L extends string, T> {
   readonly header?: {
     /** Trailing element inside the navbar menu (e.g. a GitHub link). */
     readonly end?: ReactNode;
+    /**
+     * Where the navbar stays: `'page'` scrolls away with the page, `'sticky'` stays at the top, never detached. A
+     * function decides page by page, e.g. `({ url }) => (url === '/' ? 'page' : undefined)`. Default: the theme's own.
+     */
+    readonly navbar?:
+      NavbarPosition | ((page: { readonly locale: L; readonly url: string }) => NavbarPosition | undefined) | undefined;
   };
   readonly footer?: {
     /** Trailing element inside the site footer. */
@@ -452,6 +459,7 @@ export function createNextSite<
         crumbs={crumbs}
         listing={listing}
         breadcrumb={breadcrumb}
+        navbarPosition={typeof header?.navbar === 'function' ? header.navbar({ locale, url }) : header?.navbar}
         menuEnd={header?.end}
       />
     );

@@ -403,7 +403,7 @@ export default en;
 export const journey = {
   menu: 'Jump to a step',
   action: 'Create my first site',
-  hint: 'One command. Runs locally in minutes.',
+  hint: 'One command.\nRuns locally in minutes.',
   music: {
     label: 'Music',
     enable: 'Enable music',
@@ -413,7 +413,6 @@ export const journey = {
     label: 'A site you enjoy building',
     title: 'Get your weekends back.',
     promise: 'From idea to your own live site',
-    pain: 'You spend Saturday setting up plugins. By Sunday your translations are out of sync and one update takes your site offline.',
     solution:
       'With figatellultimate, you write your blog or docs in simple files, preview every change and catch mistakes before you publish.',
     bubbles: ['Write in plain files', 'Every link checked', 'Translate at your pace', 'Keep your weekends'],
@@ -434,22 +433,12 @@ export const journey = {
   customize: {
     label: 'A look that feels like you',
     title: 'Make your site unmistakably yours.',
-    text: 'Start with your logo and colours. Try the layout switcher at the top of this page to see how the same words feel in a different setting.',
+    text: 'Start with your logo and colors. Try the layout switcher at the top of this page to see how the same words feel in a different setting.',
     link: 'Choose your look',
   },
   dialogue: {
-    title: 'The village crew has plenty to say.',
+    title: 'The maquis crew has plenty to say.',
     lead: 'Click any Corsicamon to open their frame, then click again to cycle through their lines.',
-    discoveredLabel: 'Lines discovered',
-    promptLabel: 'Who are you?',
-    promptPlaceholder: 'Your first name…',
-    promptSubmit: 'Ring the village bell',
-    promptEmpty: 'Enter a first name to get your maquis welcome.',
-    visitorReplies: [
-      'Welcome to the village, {name}! Drop your MDX files here and keep your Sunday.',
-      'Hey {name}! Igor already checked your links, so you can ship without sweating.',
-      'Look who just walked into the maquis, {name}! One command and your site is up.',
-    ],
     cast: {
       figatellu: {
         name: 'Figatellu',
@@ -501,179 +490,153 @@ export const journey = {
           { mood: 'winking', text: 'Bring your own CSS, plug in your components, and make it unmistakably yours.' },
         ],
       },
-      visitor: {
-        name: 'You?',
-        role: 'New neighbour',
-        lines: [
-          { mood: 'surprised', text: 'Type your first name below to join the village banter.' },
-          { mood: 'winking', text: 'The maquis always welcomes a fast, tidy new site.' },
-          { mood: 'grinning', text: 'Ready to retire your old CMS to a museum?' },
-        ],
-      },
     },
   },
   playground: {
-    title: 'Build your starter live.',
-    lead: 'Pick a name, palette, languages and optional companion. Your preview card and starter config update right away.',
-    tabsLabel: 'Site options',
-    tabs: {
-      identity: 'Identity',
-      style: 'Style',
-      content: 'Content',
-      personality: 'Companion',
-    },
-    siteNameLabel: 'Site name',
-    siteNamePlaceholder: 'My Maquis Site',
-    paletteLabel: 'Colour palette',
-    palettes: {
-      maquis: 'Maquis',
-      calanque: 'Calanque',
-      scandola: 'Scandola',
-    },
-    shapeLabel: 'Site shape',
-    shapes: {
-      docs: 'Docs',
+    title: 'Set up your future site live.',
+    lead: 'Make your choices, walk around the preview, then copy the text that creates this site.',
+    siteNameLabel: 'Your site’s name',
+    siteNamePlaceholder: 'My site',
+    partsLabel: 'Combine whatever you like',
+    partsHint: 'Pages and a guide always come with it.',
+    parts: {
       blog: 'Blog',
-      both: 'Docs + Blog',
+      landing: 'Campaign pages',
+      search: 'Search',
+      tailwind: 'Tailwind CSS',
+      llms: 'Version for AI',
     },
-    localesLabel: 'Enabled languages',
-    locales: {
-      fr: 'French',
-      en: 'English',
-      both: 'French & English',
-    },
-    mascotLabel: 'Corsicamon companion',
-    mascots: {
-      none: 'None',
-      castagna: 'Castagna',
-      figatellu: 'Figatellu',
-      pietra: 'Pietra',
-      coppa: 'Coppa',
-    },
+    localesLabel: 'Languages',
+    locales: { fr: 'French', en: 'English' },
+    layoutLabel: 'Layout',
+    layouts: { centered: 'Centered', full: 'Full width' },
+    paletteLabel: 'Colors',
+    palettes: { maquis: 'Maquis', calanque: 'Calanque', scandola: 'Scandola' },
     randomize: 'Surprise me',
-    randomizedStatus: 'Fresh setup generated for {name}.',
-    previewHeading: 'Your content, ready to ship.',
-    previewTagline: 'Prerendered pages checked before every release.',
-    meters: {
-      speed: 'Speed',
-      personality: 'Personality',
-      peace: 'Weekend peace of mind',
+    randomizedStatus: 'New combination ready for {name}.',
+    preview: {
+      label: 'Preview of your site',
+      language: 'Change the preview’s language',
+      dark: 'Preview in dark mode',
     },
-    outputTitle: 'Ready-to-copy starter',
+    meters: ['Speed', 'Personality', 'Quiet Sundays'],
+    promptsTitle: 'Hand the rest to your AI assistant.',
+    promptsLead: 'Pick your situation. The text follows your choices and needs no answer from the keyboard.',
+    prompts: [
+      {
+        label: 'Create the site',
+        hint: 'Paste it into Claude Code, Codex or any assistant that runs commands.',
+        text: `Create my site with figatellultimate. Run this command as it is, it asks no question:
+
+{command}
+
+Then, in the {folder} folder:
+1. Set "{name}" as the site’s name in site.ts.
+2. Start the site with npm run dev and check that the home page opens.
+3. Give me the address to open and the file to edit to change that page.`,
+      },
+      {
+        label: 'Create the site and write its first page',
+        hint: 'Paste it into your assistant. It asks you before it writes.',
+        text: `Create my site with figatellultimate, then write its home page with me. First run this command as it is, it asks no question:
+
+{command}
+
+Then, in the {folder} folder:
+1. Set "{name}" as the site’s name in site.ts.
+2. Ask me, in three questions at most, what the site is about and who it is for.
+3. Write the home page from my answers, without making anything up.
+4. Run npm run build, fix what it reports and show me the page.`,
+      },
+      {
+        label: 'Bring my existing posts',
+        hint: 'Paste it into your assistant, opened in your current site’s folder.',
+        text: `Move my current site to figatellultimate, without touching the original files.
+1. Read https://figatellultimate.vercel.app/en/docs/migration.md and follow its steps.
+2. Show me your plan and wait for my approval.
+3. Create the new site with this command as it is, it asks no question:
+
+{command}
+
+4. Set "{name}" as the site’s name in {folder}/site.ts.
+5. Copy my text and pictures without rewriting my sentences.
+6. Run npm run build, fix what it reports and list the addresses that changed.`,
+      },
+      {
+        label: 'Get ready to go live',
+        hint: 'Paste it into your assistant once the site exists.',
+        text: `Get my figatellultimate site ready to go live, in the {folder} folder.
+1. Read https://figatellultimate.vercel.app/en/docs/deployment.md.
+2. Ask me for the site’s address and the host I want, then set the address in site-origin.ts.
+3. Run npm run build and fix what it reports.
+4. Explain each step that is left. Publish nothing without my approval.`,
+      },
+      {
+        label: 'No assistant, just the command',
+        hint: 'Paste it into your terminal. You need Node.js 24 or later.',
+        text: '{command}',
+      },
+    ],
     copy: 'Copy',
-    copiedStatus: 'Starter config copied to clipboard.',
-    copyFailedStatus: 'Copy is unavailable in this browser.',
-    launchAction: 'Launch my site',
-    presetsLabel: 'Curated presets',
-    presets: {
-      blog: 'Personal blog',
-      docs: 'Bilingual docs',
-      full: 'Full site',
-    },
-    sampleNames: ['Maquis Notes', 'Calanque Docs', 'Scandola Studio', 'Corte Chronicles'],
+    copiedStatus: 'Text copied.',
+    copyFailedStatus: 'The browser refused to copy. The text is selected, copy it from the keyboard.',
+    guide: 'Read the installation guide',
+    sampleNames: ['Corte Notebook', 'Calanque Workshop', 'Trail Guide', 'Scandola Studio'],
   },
   explore: {
-    label: 'Your readers find their way',
-    title: 'Give every page a way in.',
+    label: 'A site where nothing gets lost',
+    title: 'Your readers find the right page.',
     text: 'Add a page to your guide and it joins the menu. Try searching for “installation” above. Your readers get that same search built in.',
     link: 'Explore the guide',
   },
   showcase: {
-    title: 'Flip through nine core capabilities.',
-    lead: 'Click any tile or press keys 1 to 9 on your keyboard to switch channels.',
-    shortcutHint: 'Press 1–9',
-    gridLabel: 'Capability selector',
+    title: 'It all comes with your site.',
+    lead: 'Nothing more to install, nothing to wire up yourself.',
     items: [
       {
         title: 'Typed MDX content',
         badge: 'Zero drift',
         summary: 'Every post is checked before build: dates, authors, summaries and declared tags.',
-        detail: 'A typo in any field stops the release and points straight to the file to fix.',
       },
       {
         title: 'Translate at your pace',
         badge: 'EN · FR & more',
         summary: 'Keep each language in its own folder and publish pages as soon as they are ready.',
-        detail: 'Alternates, canonical URLs and localized feeds stay aligned automatically.',
       },
       {
         title: 'Browser-side search',
         badge: 'No search bill',
         summary: 'Visitors search your whole docs or blog live without a paid search backend.',
-        detail: 'The index builds right beside your pages and ships as plain static assets.',
       },
       {
         title: 'Checked links & images',
         badge: 'Before deploy',
         summary: 'Missing images and broken internal links fail locally before readers ever see them.',
-        detail: 'No more frantic Friday-night link hunting after shipping an update.',
       },
       {
         title: 'Layouts & palettes',
         badge: 'Light · Dark',
-        summary: 'Switch layouts or colour palettes without rewriting a single content file.',
-        detail: 'Contrast, print output and keyboard navigation hold steady across every theme.',
+        summary: 'Switch layouts or color palettes without rewriting a single content file.',
       },
       {
         title: 'Guided series',
         badge: 'Ordered parts',
         summary: 'Chain multi-part tutorials together with automatic previous and next links.',
-        detail: 'Readers always see where they are and what comes next in the sequence.',
       },
       {
         title: 'Feeds & sitemaps',
         badge: 'SEO ready',
         summary: 'Sitemaps, RSS feeds, JSON feeds and social previews update from your folders.',
-        detail: 'Publish a new file once and every discovery endpoint updates in step.',
       },
       {
         title: 'Fast prerendered pages',
         badge: 'Next.js static',
         summary: 'Each listing page ships only its own slice of cards, even with a thousand posts.',
-        detail: 'Browsers get ready-made HTML on the very first paint.',
       },
       {
         title: 'Files stay yours',
         badge: 'MIT License',
         summary: 'Your words live in plain Git files with no database lock-in and no hosted CMS.',
-        detail: 'Host wherever you like today and move whenever you choose tomorrow.',
-      },
-    ],
-  },
-  intercomFaq: {
-    title: 'Buzz the village intercom.',
-    panelLabel: 'Intercom questions',
-    entries: [
-      {
-        question: 'How fast can I see my first site?',
-        speaker: 'Pietra',
-        answer:
-          'A few minutes. One command scaffolds the folder, starts the local preview and opens your starter page.',
-      },
-      {
-        question: 'Can I keep my own design and components?',
-        speaker: 'Castagna',
-        answer: 'Yes. Bring your React components and CSS without fighting a rigid theme wrapper.',
-      },
-      {
-        question: 'What if I only write in one language at first?',
-        speaker: 'Coppa',
-        answer: 'Start in one language today and drop in a second folder whenever your translations are ready.',
-      },
-      {
-        question: 'Do my visitors get search without an external service?',
-        speaker: 'Figatellu',
-        answer: 'Yes. Search runs straight in their browser with zero API keys and zero monthly surprise.',
-      },
-      {
-        question: 'Who catches broken links before I publish?',
-        speaker: 'Casu Martzu',
-        answer: 'The build itself. Any missing image or dead link names the exact file before your site goes live.',
-      },
-      {
-        question: 'Will it stay nimble with a thousand posts?',
-        speaker: 'Fiadone',
-        answer: 'Yes. Every page loads only its own slice, so post one thousand stays just as crisp as post one.',
       },
     ],
   },
@@ -713,6 +676,5 @@ export const journey = {
     blogLink: 'Blog',
     sourceLink: 'GitHub',
     copyright: '© {year} figatellultimate · MIT License',
-    disclaimer: 'No radioactive CMS was harmed in the making of this page.',
   },
 } as const;

@@ -12,7 +12,7 @@ import {
   type NavigationNode,
 } from '@figatellultimate/site';
 import type { SitePalette, SiteTheme } from '@figatellultimate/themes';
-import { Breadcrumb } from '@figatellultimate/ui';
+import { Breadcrumb, type NavbarPosition } from '@figatellultimate/ui';
 import { navbarScript, type SiteAppearance } from '@figatellultimate/ui/scripts';
 import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
 import type { ReactNode } from 'react';
@@ -58,6 +58,8 @@ export interface NextSiteHeaderProps<
   readonly breadcrumb?: boolean | undefined;
   /** Maximum depth rendered in navbar dropdown menus (defaults to `1`). */
   readonly menuDepth?: number | undefined;
+  /** Where the navbar stays on this page; left out, the theme decides. */
+  readonly navbarPosition?: NavbarPosition | undefined;
   /** Optional trailing content inside the navbar menu. */
   readonly menuEnd?: ReactNode;
   /** Number of search results loaded per batch (defaults to `6`). */
@@ -114,6 +116,7 @@ export function NextSiteHeader<
   listing,
   breadcrumb = true,
   menuDepth,
+  navbarPosition,
   menuEnd,
   searchBatch,
   scandolaSearchCovers,
@@ -134,6 +137,7 @@ export function NextSiteHeader<
         searchable={searchable}
         segment={segment}
         menuDepth={menuDepth}
+        navbarPosition={navbarPosition}
         menuEnd={menuEnd}
         searchBatch={searchBatch}
         scandolaSearchCovers={scandolaSearchCovers}

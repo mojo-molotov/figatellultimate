@@ -395,7 +395,7 @@ export default fr;
 export const journey = {
   menu: 'Aller à une étape',
   action: 'Créer mon premier site',
-  hint: 'Une commande. Ton site tourne chez toi en quelques minutes.',
+  hint: 'Une commande.\nTon site tourne chez toi en quelques minutes.',
   music: {
     label: 'Musique',
     enable: 'Activer la musique',
@@ -405,7 +405,6 @@ export const journey = {
     label: 'Un site que tu aimes créer',
     title: 'Retrouve tes dimanches.',
     promise: 'De l’idée à ton propre site en ligne',
-    pain: 'Tu passes ton samedi à installer des extensions. Le dimanche, tes traductions ont déjà pris du retard et une mise à jour met ton site en panne.',
     solution:
       'Avec figatellultimate, tu écris ton blog ou ta documentation dans de simples fichiers. Tu vois le résultat et tu repères les erreurs avant de publier.',
     bubbles: [
@@ -437,16 +436,6 @@ export const journey = {
   dialogue: {
     title: 'La bande du maquis a son mot à dire.',
     lead: 'Clique sur un Corsicamon pour l’écouter, puis clique encore pour faire défiler ses répliques.',
-    discoveredLabel: 'Répliques découvertes',
-    promptLabel: 'Et toi, comment tu t’appelles\u00a0?',
-    promptPlaceholder: 'Ton prénom…',
-    promptSubmit: 'Sonner au village',
-    promptEmpty: 'Entre un prénom pour recevoir ton accueil du maquis.',
-    visitorReplies: [
-      'Bienvenue au village, {name}\u00a0! Pose tes fichiers MDX ici et garde ton dimanche.',
-      'Salut {name}\u00a0! Igor a déjà vérifié tes liens, tu peux publier tranquille.',
-      'Tiens, {name} débarque dans le maquis\u00a0! Un café, une commande et ton site tourne.',
-    ],
     cast: {
       figatellu: {
         name: 'Figatellu',
@@ -498,181 +487,153 @@ export const journey = {
           { mood: 'winking', text: 'Garde ton propre CSS, ajoute tes composants et fais-en ton site.' },
         ],
       },
-      visitor: {
-        name: 'Toi\u00a0?',
-        role: 'Nouveau voisin',
-        lines: [
-          { mood: 'surprised', text: 'Tape ton prénom juste dessous pour entrer dans la conversation.' },
-          { mood: 'winking', text: 'Le maquis adore les nouveaux sites rapides et bien rangés.' },
-          { mood: 'grinning', text: 'Prêt à laisser ton ancien CMS au musée\u00a0?' },
-        ],
-      },
     },
   },
   playground: {
     title: 'Configure ton futur site en direct.',
-    lead: 'Choisis un nom, une palette, tes langues et ton compagnon. L’aperçu et le fichier de départ se mettent à jour aussitôt.',
-    tabsLabel: 'Options du site',
-    tabs: {
-      identity: 'Identité',
-      style: 'Style',
-      content: 'Contenu',
-      personality: 'Compagnon',
-    },
+    lead: 'Fais tes choix, promène-toi dans l’aperçu, puis copie le texte qui crée ce site.',
     siteNameLabel: 'Nom de ton site',
-    siteNamePlaceholder: 'Mon site du maquis',
-    paletteLabel: 'Palette de couleurs',
-    palettes: {
-      maquis: 'Maquis',
-      calanque: 'Calanque',
-      scandola: 'Scandola',
-    },
-    shapeLabel: 'Type de site',
-    shapes: {
-      docs: 'Documentation',
+    siteNamePlaceholder: 'Mon site',
+    partsLabel: 'Combine ce que tu veux',
+    partsHint: 'Les pages et le guide sont toujours compris.',
+    parts: {
       blog: 'Blog',
-      both: 'Docs et blog',
+      landing: 'Pages de campagne',
+      search: 'Recherche',
+      tailwind: 'Tailwind CSS',
+      llms: 'Version pour les IA',
     },
-    localesLabel: 'Langues publiées',
-    locales: {
-      fr: 'Français',
-      en: 'Anglais',
-      both: 'Français et anglais',
-    },
-    mascotLabel: 'Corsicamon compagnon',
-    mascots: {
-      none: 'Aucun',
-      castagna: 'Castagna',
-      figatellu: 'Figatellu',
-      pietra: 'Pietra',
-      coppa: 'Coppa',
-    },
+    localesLabel: 'Langues',
+    locales: { fr: 'Français', en: 'Anglais' },
+    layoutLabel: 'Mise en page',
+    layouts: { centered: 'Centrée', full: 'Pleine largeur' },
+    paletteLabel: 'Couleurs',
+    palettes: { maquis: 'Maquis', calanque: 'Calanque', scandola: 'Scandola' },
     randomize: 'Surprends-moi',
     randomizedStatus: 'Nouvelle combinaison prête pour {name}.',
-    previewHeading: 'Ton contenu, prêt à publier.',
-    previewTagline: 'Des pages prérendues, vérifiées avant chaque mise en ligne.',
-    meters: {
-      speed: 'Vitesse',
-      personality: 'Personnalité',
-      peace: 'Dimanches tranquilles',
+    preview: {
+      label: 'Aperçu de ton site',
+      language: 'Changer la langue de l’aperçu',
+      dark: 'Aperçu en mode sombre',
     },
-    outputTitle: 'Démarrage prêt à copier',
+    meters: ['Vitesse', 'Personnalité', 'Dimanches tranquilles'],
+    promptsTitle: 'Confie la suite à ton assistant IA.',
+    promptsLead: 'Choisis ta situation. Le texte suit tes choix et ne demande aucune réponse au clavier.',
+    prompts: [
+      {
+        label: 'Créer le site',
+        hint: 'À coller dans Claude Code, Codex ou un autre assistant qui lance des commandes.',
+        text: `Crée mon site avec figatellultimate. Lance cette commande telle quelle, elle ne pose aucune question\u00a0:
+
+{command}
+
+Ensuite, dans le dossier {folder}\u00a0:
+1. Mets «\u00a0{name}\u00a0» comme nom du site dans site.ts.
+2. Lance le site avec npm run dev et vérifie que la page d’accueil s’ouvre.
+3. Donne-moi l’adresse à ouvrir et le fichier à modifier pour changer cette page.`,
+      },
+      {
+        label: 'Créer le site et écrire la première page',
+        hint: 'À coller dans ton assistant. Il t’interroge avant d’écrire.',
+        text: `Crée mon site avec figatellultimate, puis écris sa page d’accueil avec moi. Lance d’abord cette commande telle quelle, elle ne pose aucune question\u00a0:
+
+{command}
+
+Ensuite, dans le dossier {folder}\u00a0:
+1. Mets «\u00a0{name}\u00a0» comme nom du site dans site.ts.
+2. Demande-moi en trois questions au plus de quoi parle le site et à qui il s’adresse.
+3. Écris la page d’accueil avec mes réponses, sans rien inventer.
+4. Lance npm run build, corrige ce qu’il signale et montre-moi la page.`,
+      },
+      {
+        label: 'Reprendre mes articles existants',
+        hint: 'À coller dans ton assistant, ouvert dans le dossier de ton site actuel.',
+        text: `Déplace mon site actuel vers figatellultimate, sans toucher aux fichiers d’origine.
+1. Lis https://figatellultimate.vercel.app/docs/migration.md et suis ses étapes.
+2. Montre-moi ton plan et attends mon accord.
+3. Crée le nouveau site avec cette commande telle quelle, elle ne pose aucune question\u00a0:
+
+{command}
+
+4. Mets «\u00a0{name}\u00a0» comme nom du site dans {folder}/site.ts.
+5. Copie mes textes et mes images sans réécrire mes phrases.
+6. Lance npm run build, corrige ce qu’il signale et liste les adresses qui ont changé.`,
+      },
+      {
+        label: 'Préparer la mise en ligne',
+        hint: 'À coller dans ton assistant une fois le site créé.',
+        text: `Prépare la mise en ligne de mon site figatellultimate, dans le dossier {folder}.
+1. Lis https://figatellultimate.vercel.app/docs/deployment.md.
+2. Demande-moi l’adresse du site et l’hébergeur que je veux, puis mets l’adresse dans site-origin.ts.
+3. Lance npm run build et corrige ce qu’il signale.
+4. Explique-moi chaque étape qui reste. Ne publie rien sans mon accord.`,
+      },
+      {
+        label: 'Sans assistant, juste la commande',
+        hint: 'À coller dans ton terminal. Il te faut Node.js 24 ou plus récent.',
+        text: '{command}',
+      },
+    ],
     copy: 'Copier',
-    copiedStatus: 'Configuration copiée dans le presse-papiers.',
-    copyFailedStatus: 'Copie indisponible dans ce navigateur.',
-    launchAction: 'Lancer mon site',
-    presetsLabel: 'Configurations prêtes',
-    presets: {
-      blog: 'Blog personnel',
-      docs: 'Docs bilingues',
-      full: 'Site complet',
-    },
-    sampleNames: ['Carnets du Maquis', 'Guide Calanque', 'Atelier Scandola', 'Chroniques de Corte'],
+    copiedStatus: 'Texte copié.',
+    copyFailedStatus: 'Copie refusée par le navigateur. Le texte est sélectionné, copie-le au clavier.',
+    guide: 'Lis le guide d’installation',
+    sampleNames: ['Carnets de Corte', 'Atelier Calanque', 'Guide du sentier', 'Studio Scandola'],
   },
   explore: {
-    label: 'Tes lecteurs trouvent leur chemin',
-    title: 'Donne une porte d’entrée à chaque page.',
+    label: 'Un site où tout se retrouve',
+    title: 'Tes lecteurs trouvent la bonne page.',
     text: 'Ajoute une page à ton guide et elle rejoint le menu. Cherche «\u00a0installation\u00a0» en haut de cette page. Tes lecteurs auront la même recherche sur ton site.',
     link: 'Explore le guide',
   },
   showcase: {
-    title: 'Zappe entre neuf capacités clés.',
-    lead: 'Clique sur une chaîne ou tape un chiffre de 1 à 9 sur ton clavier pour changer d’aperçu.',
-    shortcutHint: 'Touches 1 à 9',
-    gridLabel: 'Sélecteur de capacités',
+    title: 'Tout est déjà dans ton site.',
+    lead: 'Rien à installer en plus, rien à relier toi-même.',
     items: [
       {
         title: 'Contenu MDX typé',
         badge: 'Zéro champ fantôme',
         summary: 'Chaque article est vérifié avant le build\u00a0: date, auteur, résumé et étiquettes.',
-        detail: 'Une faute de frappe dans un champ bloque la mise en ligne avec le fichier exact à ouvrir.',
       },
       {
         title: 'Traductions à ton rythme',
         badge: 'FR · EN et plus',
         summary: 'Range chaque langue dans son dossier et publie sans attendre que tout soit traduit.',
-        detail: 'Les liens d’alternance et les adresses canoniques se mettent en place automatiquement.',
       },
       {
         title: 'Recherche dans le navigateur',
         badge: 'Sans abonnement',
         summary: 'Tes lecteurs filtrent toute ta documentation en temps réel sans serveur externe.',
-        detail: 'L’index est construit avec ton site et servi comme de simples fichiers statiques.',
       },
       {
         title: 'Liens et images vérifiés',
         badge: 'Avant publication',
         summary: 'Une image absente ou un lien mort est signalé avant qu’un visiteur tombe dessus.',
-        detail: 'Plus besoin de cliquer partout après un déploiement du vendredi soir.',
       },
       {
         title: 'Thèmes et palettes',
         badge: 'Clair · Sombre',
         summary: 'Change de mise en page ou de couleurs sans réécrire un seul de tes articles.',
-        detail: 'Le contraste et la lecture au clavier restent propres dans chaque thème.',
       },
       {
         title: 'Séries et chapitres',
         badge: 'Navigation guidée',
         summary: 'Relie plusieurs articles dans un ordre précis avec liens précédent et suivant.',
-        detail: 'Tes lecteurs suivent un parcours complet sans jamais se demander quoi lire après.',
       },
       {
         title: 'Flux RSS et plan du site',
         badge: 'SEO prêt',
         summary: 'Sitemap, flux RSS, flux JSON et cartes de partage suivent tes pages automatiquement.',
-        detail: 'Chaque nouvel article publié apparaît partout sans configuration répétitive.',
       },
       {
         title: 'Pages légères au chargement',
         badge: 'Prérendu Next.js',
         summary: 'Chaque liste ne charge que sa tranche de cartes, même avec mille articles.',
-        detail: 'Le navigateur reçoit du HTML prêt à lire dès le premier affichage.',
       },
       {
         title: 'Fichiers 100\u00a0% à toi',
         badge: 'Licence MIT',
         summary: 'Tes textes vivent dans ton dépôt Git, sans base de données ni abonnement bloquant.',
-        detail: 'Tu choisis ton hébergeur aujourd’hui et tu peux en changer demain.',
-      },
-    ],
-  },
-  intercomFaq: {
-    title: 'Parle à l’interphone du maquis.',
-    panelLabel: 'Questions à l’interphone',
-    entries: [
-      {
-        question: 'Combien de temps pour voir mon premier site\u00a0?',
-        speaker: 'Pietra',
-        answer:
-          'Quelques minutes. Une commande crée le dossier, lance l’aperçu local et affiche déjà ta première page.',
-      },
-      {
-        question: 'Je peux garder mon design existant\u00a0?',
-        speaker: 'Castagna',
-        answer: 'Oui. Tu réutilises tes composants React et ton CSS sans te battre avec un thème verrouillé.',
-      },
-      {
-        question: 'Et si je publie seulement en français au début\u00a0?',
-        speaker: 'Coppa',
-        answer: 'Aucun souci. Commence dans une langue, puis ajoute la seconde quand tes textes sont prêts.',
-      },
-      {
-        question: 'Mes visiteurs peuvent chercher sans compte externe\u00a0?',
-        speaker: 'Figatellu',
-        answer: 'Oui. L’index de recherche tourne directement dans leur navigateur, sans clé API ni facture surprise.',
-      },
-      {
-        question: 'Qui repère les liens cassés avant la mise en ligne\u00a0?',
-        speaker: 'Casu Martzu',
-        answer:
-          'Le build lui-même. Si une image ou un lien manque, il t’indique le fichier exact avant le déploiement.',
-      },
-      {
-        question: 'Mon site tiendra la route avec mille articles\u00a0?',
-        speaker: 'Fiadone',
-        answer:
-          'Oui. Chaque page ne charge que son propre contenu, donc le millième article reste aussi vif que le premier.',
       },
     ],
   },
@@ -712,6 +673,5 @@ export const journey = {
     blogLink: 'Blog',
     sourceLink: 'GitHub',
     copyright: '© {year} figatellultimate · Licence MIT',
-    disclaimer: 'Aucun CMS radioactif n’a été blessé pendant la création de cette page.',
   },
 } as const;

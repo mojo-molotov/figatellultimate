@@ -1,8 +1,13 @@
 'use client';
 
-/** Native fragment links work before hydration and without an observer. */
+/**
+ * The home page's sections and the bar that names the one being read. It takes the site navbar's place at the top of
+ * the screen once the navbar has scrolled away with the page: the two never show together.
+ *
+ * Native fragment links work before hydration and without an observer.
+ */
 import { useMedia } from '@figatellultimate/facets/react';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 import { HomeBgmToggle, type HomeBgmCopy } from './home-bgm';
 import { HomeSoundContext } from './home-sound-context';
@@ -43,11 +48,38 @@ export function JourneyTracker({
   const bar = useRef<HTMLElement>(null);
   const disclosure = useRef<HTMLDetailsElement>(null);
   const summary = useRef<HTMLElement>(null);
+  const links = useRef<(HTMLAnchorElement | null)[]>([]);
   const desktop = useMedia(DESKTOP_WIDTH_MEDIA, false);
   const [active, setActive] = useState<number | null>(null);
+  const [docked, setDocked] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
 
   const soundValue = useMemo(() => ({ enabled: desktop && soundEnabled }), [desktop, soundEnabled]);
+
+  // The first section reaching the top of the screen: the navbar above it is gone.
+  useEffect(() => {
+    const first = sections.current.get(steps[0]?.id ?? '');
+
+    if (first === undefined || !window.IntersectionObserver) return;
+
+    const observer = new IntersectionObserver(
+      () => {
+        const gone = first.getBoundingClientRect().top < 1;
+
+        setDocked(gone);
+
+        if (!gone && disclosure.current) disclosure.current.open = false;
+      },
+      // All that is above the screen counts, however far: a jump back from the last section must be noticed too.
+      { rootMargin: '100000px 0px -100% 0px' },
+    );
+
+    observer.observe(first);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [steps]);
 
   useEffect(() => {
     if (!window.IntersectionObserver) return;
@@ -60,7 +92,7 @@ export function JourneyTracker({
 
       if (!desktop.matches || !bar.current) return;
 
-      const line = Math.min(window.innerHeight - 1, Math.ceil(bar.current.getBoundingClientRect().bottom) + 32);
+      const line = Math.min(window.innerHeight - 1, bar.current.offsetHeight + 32);
       const elements = steps.map(({ id }) => sections.current.get(id));
 
       observer = new IntersectionObserver(
@@ -86,20 +118,58 @@ export function JourneyTracker({
     };
   }, [steps]);
 
+  // A press outside closes the menu. Watching the focus alone closed it too early: Safari gives none to a clicked link.
+  useEffect(() => {
+    const close = (event: PointerEvent): void => {
+      const menu = disclosure.current;
+
+      if (menu?.open === true && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+    };
+
+    document.addEventListener('pointerdown', close);
+
+    return () => {
+      document.removeEventListener('pointerdown', close);
+    };
+  }, []);
+
+  const handleMenuKeys = (event: KeyboardEvent<HTMLDetailsElement>): void => {
+    const details = event.currentTarget;
+
+    if (event.key === 'Escape' && details.open) {
+      details.open = false;
+      summary.current?.focus({ preventScroll: true });
+
+      return;
+    }
+
+    const current = links.current.findIndex((link) => link === event.target);
+
+    const next = {
+      ArrowDown: current === -1 ? (active ?? 0) : (current + 1) % steps.length,
+      ArrowUp: current === -1 ? (active ?? 0) : (current - 1 + steps.length) % steps.length,
+      Home: 0,
+      End: steps.length - 1,
+    }[event.key];
+
+    if (next === undefined || (current === -1 && !event.key.startsWith('Arrow'))) return;
+
+    event.preventDefault();
+    details.open = true;
+    links.current[next]?.focus();
+  };
+
   return (
     <HomeSoundContext value={soundValue}>
-      <nav ref={bar} data-slot="journey-bar" aria-label={menu}>
+      <nav ref={bar} data-slot="journey-bar" data-docked={docked} aria-label={menu}>
         <a href="#intro" aria-label="figatellultimate" />
         <details
           ref={disclosure}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape' && event.currentTarget.open) {
-              event.currentTarget.open = false;
-              summary.current?.focus({ preventScroll: true });
-            }
-          }}
+          onKeyDown={handleMenuKeys}
           onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+            const { currentTarget, relatedTarget } = event;
+
+            if (relatedTarget !== null && !currentTarget.contains(relatedTarget)) currentTarget.open = false;
           }}
         >
           <summary ref={summary}>
@@ -107,29 +177,34 @@ export function JourneyTracker({
               menu
             ) : (
               <>
-                <b>{numberOf(active)}</b> {steps[active]?.label}
+                <span className="sr-only">{menu}, </span>
+                <b>{numberOf(active)}</b> <span>{steps[active]?.label}</span>
               </>
             )}
           </summary>
-          <div>
+          <ol data-slot="journey-steps">
             {steps.map(({ id, label }, index) => (
-              <a
-                key={id}
-                href={'#' + id}
-                aria-current={active === index ? 'step' : undefined}
-                onClick={() => {
-                  if (disclosure.current) disclosure.current.open = false;
-                }}
-              >
-                <b>{numberOf(index)}</b> {label}
-              </a>
+              <li key={id} data-slot="journey-steps-item">
+                <a
+                  ref={(link) => {
+                    links.current[index] = link;
+                  }}
+                  href={'#' + id}
+                  aria-current={active === index ? 'step' : undefined}
+                  onClick={() => {
+                    if (disclosure.current) disclosure.current.open = false;
+                  }}
+                >
+                  <b>{numberOf(index)}</b> <span>{label}</span>
+                </a>
+              </li>
             ))}
-          </div>
+          </ol>
         </details>
-        <HomeBgmToggle desktop={desktop} copy={music} ctaTargetsRef={sections} onEnabledChange={setSoundEnabled} />
         <a href={href} data-hidden={active === null || active === 0}>
           {action}
         </a>
+        <HomeBgmToggle desktop={desktop} copy={music} ctaTargetsRef={sections} onEnabledChange={setSoundEnabled} />
       </nav>
       {steps.map(({ id, label, title, body }, index) => (
         <section

@@ -2,9 +2,9 @@
 
 /**
  * Example-only interactive Corsicamon dialogue strip on the home page:
- * - Desktop (`>= 1024px`): expanding flex accordion strip of 5 Corsicamons + 1 mystery visitor slot framed large so
- *   only their upper body / bust shows, with emotion sprite swaps, spring speech bubble, word-by-word reveal, lazy
- *   bubble-open SFX gated by the shared home sound toggle, collectible counters and a "Who are you?" prompt.
+ * - Desktop (`>= 1024px`): expanding flex accordion strip of 5 Corsicamons, each filling its panel. A comic's speech
+ *   bubble hangs under the open panel, its tail in the picture, and follows whoever is clicked. Emotion sprite swaps,
+ *   word-by-word reveal, and a lazy bubble-open SFX gated by the shared home sound toggle.
  * - Mobile (`< 1024px`): lightweight mini-avatar chip selector and single bust-cropped card with immediate full text.
  * - Without JS / in print: static readable roster with one sample line per character.
  */
@@ -17,7 +17,6 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type FormEvent,
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
@@ -26,8 +25,6 @@ import {
   BUBBLE_SFX_SRC,
   DIALOGUE_IDS,
   DIALOGUE_PANELS,
-  dialogueProgress,
-  formatVisitorGreeting,
   initialDialogueState,
   selectOrAdvanceDialogue,
   splitDialogueWords,
@@ -41,18 +38,14 @@ const WORD_REVEAL_MS = 48;
 
 interface PanelAccentStyle extends CSSProperties {
   readonly '--character-accent': string;
+  readonly '--speaker'?: number;
+  readonly '--face'?: string;
 }
 
 /** Localized cast and UI copy rendered by `<HomeDialogue>`. */
 export interface HomeDialogueCopy {
   readonly title: string;
   readonly lead: string;
-  readonly discoveredLabel: string;
-  readonly promptLabel: string;
-  readonly promptPlaceholder: string;
-  readonly promptSubmit: string;
-  readonly promptEmpty: string;
-  readonly visitorReplies: readonly [string, ...string[]];
   readonly cast: Readonly<
     Record<
       DialogueId,
@@ -76,8 +69,6 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
   const reducedMotion = useMedia(REDUCED_MOTION_MEDIA, true);
   const { enabled: soundEnabled } = useHomeSound();
   const [state, setState] = useState(initialDialogueState);
-  const [visitorInput, setVisitorInput] = useState('');
-  const [visitorReply, setVisitorReply] = useState<string | null>(null);
   const [bubbleTick, setBubbleTick] = useState(0);
   const [revealedCount, setRevealedCount] = useState(Number.POSITIVE_INFINITY);
   const triggerRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -91,7 +82,6 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
       'casu-martzu': copy.cast['casu-martzu'].lines.length,
       pietra: copy.cast.pietra.lines.length,
       coppa: copy.cast.coppa.lines.length,
-      visitor: copy.cast.visitor.lines.length,
     }),
     [copy.cast],
   );
@@ -101,9 +91,15 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
   const activeLineIndex = state.lineIndex[state.activeId];
   const activeBeat = activeCast.lines[activeLineIndex] ?? activeCast.lines[0];
 
-  const activeText = visitorReply ?? activeBeat.text;
+  const activeText = activeBeat.text;
   const words = useMemo(() => splitDialogueWords(activeText), [activeText]);
-  const progress = dialogueProgress(state, lineCounts);
+
+  const count = (
+    <span data-slot="dialogue-count">
+      {activeLineIndex + 1}/{activeCast.lines.length}
+    </span>
+  );
+
   const progressiveWords = desktop && !reducedMotion;
 
   const playBubbleSfx = useCallback((): void => {
@@ -162,7 +158,6 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
   }, [bubbleTick, progressiveWords, words.length]);
 
   const handleSelect = (id: DialogueId): void => {
-    setVisitorReply(null);
     setState((current) => selectOrAdvanceDialogue(current, id, lineCounts));
     setBubbleTick((tick) => tick + 1);
     setRevealedCount(progressiveWords ? 1 : Number.POSITIVE_INFINITY);
@@ -179,25 +174,12 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
     triggerRefs.current[next]?.focus({ preventScroll: true });
   };
 
-  const handleVisitorSubmit = (event: FormEvent<HTMLFormElement>): void => {
-    event.preventDefault();
-    const cleaned = visitorInput.trim();
-    const reply = formatVisitorGreeting(visitorInput, copy.visitorReplies, copy.promptEmpty);
-
-    setVisitorReply(reply);
-
-    if (cleaned !== '') {
-      setState((current) => ({ ...current, activeId: 'visitor' }));
-    }
-
-    setBubbleTick((tick) => tick + 1);
-    setRevealedCount(progressiveWords ? 1 : Number.POSITIVE_INFINITY);
-    playBubbleSfx();
-  };
-
   const [activeWidth, activeHeight] = activeSpec.frame;
 
-  const activeAccentStyle: PanelAccentStyle = { '--character-accent': activeSpec.accent };
+  const activeAccentStyle: PanelAccentStyle = {
+    '--character-accent': activeSpec.accent,
+    '--speaker': DIALOGUE_PANELS.indexOf(activeSpec),
+  };
 
   return (
     <section data-slot="home-dialogue" aria-labelledby="home-dialogue-title">
@@ -210,14 +192,6 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
             {copy.lead}
           </p>
         </div>
-        <div data-slot="dialogue-counters">
-          <span>
-            {activeCast.name} · {String(progress.charSeen)}/{String(progress.charTotal)}
-          </span>
-          <span>
-            {copy.discoveredLabel} {String(progress.totalSeen)}/{String(progress.totalLines)}
-          </span>
-        </div>
       </div>
 
       <div data-slot="dialogue-interactive">
@@ -228,7 +202,11 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
               const isActive = panel.id === state.activeId;
               const line = info.lines[state.lineIndex[panel.id]] ?? info.lines[0];
               const [width, height] = panel.frame;
-              const style: PanelAccentStyle = { '--character-accent': panel.accent };
+
+              const style: PanelAccentStyle = {
+                '--character-accent': panel.accent,
+                '--face': `${String(panel.face)}%`,
+              };
 
               return (
                 <button
@@ -245,6 +223,10 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
                   onClick={() => handleSelect(panel.id)}
                   onKeyDown={(event) => handleArrowKeys(event, index)}
                 >
+                  <span data-slot="dialogue-name">
+                    {info.name}
+                    <span data-slot="dialogue-role">{info.role}</span>
+                  </span>
                   <span data-slot="dialogue-frame" aria-hidden="true">
                     <Image
                       data-slot="dialogue-sprite"
@@ -254,8 +236,8 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
                       height={height}
                       sizes="(min-width: 1024px) 22rem, 12rem"
                     />
+                    {isActive ? count : null}
                   </span>
-                  <span data-slot="dialogue-name">{info.name}</span>
                 </button>
               );
             })}
@@ -305,6 +287,7 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
                   height={activeHeight}
                   sizes="12rem"
                 />
+                {count}
               </div>
               <div data-slot="dialogue-card-meta">
                 <strong>{activeCast.name}</strong>
@@ -320,10 +303,7 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
             data-slot="dialogue-bubble-inner"
             data-animated={progressiveWords && bubbleTick > 0 ? 'true' : 'false'}
           >
-            <strong>{activeCast.name}</strong>{' '}
-            <span data-slot="dialogue-role" aria-hidden="true">
-              · {activeCast.role}
-            </span>
+            <span className="sr-only">{activeCast.name}, </span>
             <p data-slot="mdx-p">
               {progressiveWords
                 ? words.map((word, index) => (
@@ -340,21 +320,6 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
             </p>
           </div>
         </div>
-
-        <form data-slot="dialogue-prompt" onSubmit={handleVisitorSubmit}>
-          <label htmlFor="dialogue-visitor-input">{copy.promptLabel}</label>
-          <div>
-            <input
-              id="dialogue-visitor-input"
-              type="text"
-              value={visitorInput}
-              maxLength={32}
-              placeholder={copy.promptPlaceholder}
-              onChange={(event) => setVisitorInput(event.target.value)}
-            />
-            <button type="submit">{copy.promptSubmit}</button>
-          </div>
-        </form>
       </div>
 
       <ul data-slot="dialogue-static-roster">

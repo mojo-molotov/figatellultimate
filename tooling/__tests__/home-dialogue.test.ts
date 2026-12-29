@@ -12,8 +12,6 @@ import {
   BUBBLE_SFX_SRC,
   DIALOGUE_IDS,
   DIALOGUE_PANELS,
-  dialogueProgress,
-  formatVisitorGreeting,
   initialDialogueState,
   selectOrAdvanceDialogue,
   splitDialogueWords,
@@ -86,55 +84,25 @@ describe('home Corsicamon dialogue strip helpers', () => {
     'casu-martzu': 4,
     pietra: 4,
     coppa: 4,
-    visitor: 3,
   };
 
-  it('cycles lines on repeated clicks and tracks per-character and total discovered lines', () => {
-    let state = initialDialogueState();
+  it('moves a character to its next line at each press, and finds it again where it was left', () => {
+    let state = selectOrAdvanceDialogue(initialDialogueState(), 'figatellu', counts);
 
-    expect(dialogueProgress(state, counts)).toEqual({
-      charSeen: 1,
-      charTotal: 4,
-      totalSeen: 1,
-      totalLines: 23,
-    });
-
-    state = selectOrAdvanceDialogue(state, 'figatellu', counts);
     expect(state.lineIndex.figatellu).toBe(1);
-    expect(dialogueProgress(state, counts).charSeen).toBe(2);
 
     state = selectOrAdvanceDialogue(state, 'castagna', counts);
     expect(state.activeId).toBe('castagna');
-    expect(state.lineIndex.castagna).toBe(0);
-    expect(dialogueProgress(state, counts)).toEqual({
-      charSeen: 1,
-      charTotal: 4,
-      totalSeen: 3,
-      totalLines: 23,
-    });
+    expect(state.lineIndex).toMatchObject({ castagna: 0, figatellu: 1 });
 
-    // Wrapping back to line 0 does not double-count discovered lines.
-    state = selectOrAdvanceDialogue(state, 'figatellu', counts);
-    state = selectOrAdvanceDialogue(state, 'figatellu', counts);
-    state = selectOrAdvanceDialogue(state, 'figatellu', counts);
-    state = selectOrAdvanceDialogue(state, 'figatellu', counts);
-    expect(state.lineIndex.figatellu).toBe(0);
-    expect(dialogueProgress(state, counts).charSeen).toBe(4);
+    for (const line of [1, 2, 3, 0]) {
+      state = selectOrAdvanceDialogue(state, 'figatellu', counts);
+      expect(state.lineIndex.figatellu).toBe(line);
+    }
   });
 
-  it('splits words cleanly and formats deterministic visitor greetings without interpreting $ replacement tokens', () => {
+  it('splits a line into its words', () => {
     expect(splitDialogueWords('  Salut   le maquis  ')).toEqual(['Salut', 'le', 'maquis']);
-
-    const templates = ['Bienvenue {name} !', 'Salut {name} !'] as const;
-
-    expect(formatVisitorGreeting('   ', templates, 'Dis ton prénom.')).toBe('Dis ton prénom.');
-    const first = formatVisitorGreeting('Igor', templates, 'Dis ton prénom.');
-
-    expect(first).toContain('Igor');
-    expect(formatVisitorGreeting('  Igor  ', templates, 'Dis ton prénom.')).toBe(first);
-    expect(formatVisitorGreeting('$&', ['Salut {name} !'], 'Vide')).toBe('Salut $& !');
-    expect(formatVisitorGreeting('$$', ['Salut {name} !'], 'Vide')).toBe('Salut $$ !');
-    expect(formatVisitorGreeting('A'.repeat(40), ['Salut {name} !'], 'Vide')).toBe(`Salut ${'A'.repeat(32)} !`);
   });
 
   it('verifies bubble.ogg magic bytes and every referenced Corsicamon big/mini sprite PNG in FR and EN', () => {

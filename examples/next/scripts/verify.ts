@@ -1091,8 +1091,8 @@ const found = async (locale: string, term: string, collections?: readonly ('page
 };
 
 const expectations: readonly [string, string, readonly string[], (readonly ('pages' | 'blog')[])?][] = [
-  ['fr', 'panne traductions', ['/']],
-  ['en', 'panne traductions', []],
+  ['fr', 'doutes bancaire', ['/']],
+  ['en', 'doutes bancaire', []],
   // Two words keep each query unique even with Pagefind’s shorter prefix fallback.
   ['en', 'doubts weekends', ['/en']],
   ['fr', 'doubts weekends', []],

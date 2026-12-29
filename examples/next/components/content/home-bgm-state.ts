@@ -3,19 +3,38 @@
  * (`home-bgm.tsx`).
  *
  *     viewport + CTA centers ──> ctaProximity ──> cutoffForProximity & ctaWetForProximity
- *     track duration         ──> loopTimingForDuration ──> safe fade-in, brake, spin-up & A/B overlap windows
- *     crossfade progress     ──> equalPowerCrossfade ──> cos / sin deck gains (constant power)
+ *     deck start + brake point ──> loopTimeline ──> brake, standstill and next start, on the audio clock
  *
- * Key design decision: all DSP curves, proximity math, loop timing clamps and storage fallbacks live here as pure
- * functions so unit tests verify every boundary without a Web Audio context or browser timers.
+ * Key design decisions:
+ *     - All DSP curves, proximity math, loop times and storage fallbacks live here as pure functions so unit tests
+ *       verify every boundary without a Web Audio context or browser timers.
+ *     - The loop is one turntable: a pass stops before the next one starts. Two passes bent in speed at once are out of
+ *       tune with each other, whatever their crossfade.
+ *     - Each track brakes on its last beat at full level (`brakeAtSec`, measured), not near the end of its file: a
+ *       track that dies away for eight seconds would brake in silence.
  */
+
+/** A bundled track, and the second of its last beat at full level, where the turntable brakes. */
+export interface HomeBgmTrack {
+  readonly src: string;
+  readonly brakeAtSec: number;
+}
 
 /** Available background music tracks bundled in `examples/next/public/audio/bgm/`. */
 export const HOME_BGM_TRACKS = [
-  '/audio/bgm/homepage-background-music-1.ogg',
-  '/audio/bgm/homepage-background-music-2.ogg',
-  '/audio/bgm/homepage-background-music-3.ogg',
-] as const;
+  { src: '/audio/bgm/homepage-background-music-1.ogg', brakeAtSec: 65.64 },
+  { src: '/audio/bgm/homepage-background-music-2.ogg', brakeAtSec: 43.04 },
+  { src: '/audio/bgm/homepage-background-music-3.ogg', brakeAtSec: 41.99 },
+] as const satisfies readonly HomeBgmTrack[];
+
+/** How long the turntable takes to stop, in seconds. */
+export const BRAKE_SEC = 1.2;
+
+/** How long it stands still before the next pass, in seconds. */
+export const STANDSTILL_SEC = 0.3;
+
+/** How long it takes to reach full speed: it then has played 0.35 s, just before the first beat of each track. */
+export const SPIN_UP_SEC = 0.7;
 
 /** Storage key persisting the visitor's sound preference across reloads. */
 export const HOME_SOUND_STORAGE_KEY = 'figatellultimate-home-sound';
@@ -35,13 +54,11 @@ export interface SoundStorage {
   setItem(key: string, value: string): void;
 }
 
-/** Clamped loop and transition timings adapted to any decoded track duration. */
-export interface LoopTiming {
-  readonly fadeInSec: number;
-  readonly crossfadeSec: number;
-  readonly brakeSec: number;
-  readonly spinUpSec: number;
-  readonly handoffAtSec: number;
+/** When a pass brakes, stands still and gives way to the next one, in seconds of the audio clock. */
+export interface LoopTimeline {
+  readonly brakesAt: number;
+  readonly stopsAt: number;
+  readonly nextStartsAt: number;
 }
 
 /**
@@ -63,12 +80,15 @@ export function clamp(value: number, min: number, max: number): number {
  *
  * @param tracks - Non-empty track list.
  * @param random - Random generator returning a number in `[0, 1)`.
- * @returns The selected track URL.
+ * @returns The selected track.
  *
  * @example
- * pickInitialTrack(HOME_BGM_TRACKS, () => 0.5); // '/audio/bgm/homepage-background-music-2.ogg'
+ * pickInitialTrack(HOME_BGM_TRACKS, () => 0.5).src; // '/audio/bgm/homepage-background-music-2.ogg'
  */
-export function pickInitialTrack(tracks: readonly [string, ...string[]], random: () => number): string {
+export function pickInitialTrack(
+  tracks: readonly [HomeBgmTrack, ...HomeBgmTrack[]],
+  random: () => number,
+): HomeBgmTrack {
   const index = clamp(Math.floor(random() * tracks.length), 0, tracks.length - 1);
 
   return tracks[index] ?? tracks[0];
@@ -121,53 +141,24 @@ export function ctaWetForProximity(proximity: number): number {
 }
 
 /**
- * Combines scroll-reactive CTA phaser wet mix with the unconditional loop-boundary phaser sweep without clipping.
+ * Computes when a pass brakes and when the next one starts.
  *
- * @param ctaWet - Scroll-reactive wet amount in `[0, 1]`.
- * @param loopWet - Loop-transition sweep wet amount in `[0, 1]`.
- * @returns Bounded combined wet mix in `[0, 1]`.
+ * A turntable that gains speed evenly plays half of what it would at full speed, so a pass that spins up reaches its
+ * brake point later than one that starts at full speed.
  *
- * @example
- * combinedPhaserWet(0.2, 0.9); // 0.9
- */
-export function combinedPhaserWet(ctaWet: number, loopWet: number): number {
-  return clamp(Math.max(clamp(ctaWet, 0, 1), clamp(loopWet, 0, 1)), 0, 1);
-}
-
-/**
- * Computes equal-power crossfade gains (`cos` / `sin`) so perceived loudness stays flat across an A/B deck overlap.
- *
- * @param progress - Crossfade progress in `[0, 1]` (`0` = full outgoing, `1` = full incoming).
- * @returns Outgoing and incoming linear gain multipliers.
+ * @param startsAt - Audio clock time at which the pass starts.
+ * @param brakeAtSec - Position in the track where the turntable brakes.
+ * @param spinsUp - Whether the pass starts from a standstill, as every pass but the first does.
+ * @returns The times of the audio clock at which the pass brakes and stops, and the next one starts.
  *
  * @example
- * equalPowerCrossfade(0.5); // { outgoing: ~0.7071, incoming: ~0.7071 }
+ * loopTimeline(10, 40, false); // { brakesAt: 50, stopsAt: 51.2, nextStartsAt: 51.5 }
  */
-export function equalPowerCrossfade(progress: number): { readonly outgoing: number; readonly incoming: number } {
-  const t = clamp(progress, 0, 1);
-  const angle = (t * Math.PI) / 2;
+export function loopTimeline(startsAt: number, brakeAtSec: number, spinsUp: boolean): LoopTimeline {
+  const brakesAt = startsAt + brakeAtSec + (spinsUp ? SPIN_UP_SEC / 2 : 0);
+  const stopsAt = brakesAt + BRAKE_SEC;
 
-  return {
-    outgoing: Math.cos(angle),
-    incoming: Math.sin(angle),
-  };
-}
-
-/**
- * Computes safe fade-in, pronounced vinyl-brake/spin-up and A/B crossfade timings adapted to any track duration.
- *
- * @param durationSeconds - Decoded `AudioBuffer.duration` in seconds.
- * @returns Clamped timings guaranteeing `handoffAtSec > 0` and `crossfadeSec < durationSeconds`.
- */
-export function loopTimingForDuration(durationSeconds: number): LoopTiming {
-  const safeDuration = Math.max(0.5, Number.isFinite(durationSeconds) ? durationSeconds : 0.5);
-  const crossfadeSec = clamp(Math.min(3.6, safeDuration * 0.25), 0.15, safeDuration * 0.4);
-  const fadeInSec = clamp(Math.min(2.2, safeDuration * 0.2), 0.1, safeDuration * 0.35);
-  const brakeSec = clamp(crossfadeSec * 0.65, 0.1, crossfadeSec);
-  const spinUpSec = clamp(crossfadeSec * 0.55, 0.1, crossfadeSec);
-  const handoffAtSec = Math.max(0.1, safeDuration - crossfadeSec);
-
-  return { fadeInSec, crossfadeSec, brakeSec, spinUpSec, handoffAtSec };
+  return { brakesAt, stopsAt, nextStartsAt: stopsAt + STANDSTILL_SEC };
 }
 
 /**
