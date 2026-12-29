@@ -12,7 +12,7 @@ import { urlOf } from '#figatellultimate/urls';
 
 import { CallToAction } from '../components/content/call-to-action';
 import { Corsicamon } from '../components/content/corsicamon';
-import { HomeJourney } from '../components/content/home-journey';
+import { HomeLogo } from '../components/content/home-logo';
 import { StylingReference } from '../components/content/styling-reference';
 import { TailwindDemo } from '../components/content/tailwind-demo';
 import { GitHubIcon } from '../components/layout/github-icon';
@@ -29,7 +29,7 @@ export const siteKit = createNextSite(siteCore, {
   },
   mdx: {
     render: (code, components) => <MDXContent code={code} components={components} />,
-    components: { CallToAction, Corsicamon, HomeJourney, StylingReference, TailwindDemo },
+    components: { CallToAction, Corsicamon, HomeLogo, StylingReference, TailwindDemo },
     lazyComponents: lazyMdxComponents,
   },
   search: {

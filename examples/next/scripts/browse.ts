@@ -15,7 +15,6 @@ import { chromium, type Page } from 'playwright';
 import { blogIndex, findBlogFolderByUrl } from '#figatellultimate/blog';
 
 import { AUTHOR_PER_PAGE } from '../demo-data.ts';
-import { REPOSITORY_URL } from '../site.ts';
 import { createAcceptanceSuite } from './acceptance.ts';
 import { checkAnchorPosition } from './browse-anchor.ts';
 import { contrastsOf } from './browse-contrast.ts';
@@ -2093,11 +2092,7 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       const mainBox = main?.getBoundingClientRect();
 
       return {
-        first:
-          body !== null &&
-          body.querySelector(
-            ':scope > [data-slot="journey-bar"]:first-child + #intro > [data-slot="home-logo"]:first-child',
-          ) !== null,
+        first: body?.firstElementChild?.getAttribute('data-slot') === 'home-logo',
         alt: logo?.getAttribute('alt'),
         loaded: logo instanceof HTMLImageElement && logo.complete && logo.naturalWidth > 0,
         centered:
@@ -2115,7 +2110,7 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
         branding.alt === 'figatellultimate' &&
         branding.loaded &&
         branding.centered &&
-        branding.title === 'Retrouve tes dimanches.' &&
+        branding.title === 'Comme un générateur de sites statiques, mais avec Next.js' &&
         branding.titleCentered &&
         branding.subtitleCentered,
       `/: ${layout}: the home logo, title or subtitle is misplaced (${JSON.stringify(branding)})`,
@@ -2153,167 +2148,23 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       `/: ${layout}: the desktop home logo is wrong, or too heavy (${JSON.stringify(navbar)}, ${String(logoBytes)} bytes)`,
     );
 
-    const desktopAudioRequests: string[] = [];
-
-    home.on('request', (request) => {
-      if (request.url().includes('/audio/')) desktopAudioRequests.push(request.url());
-    });
     await home.goto(`${base}/docs/installation`, { waitUntil: 'networkidle' });
-    check(
-      (await home.locator('[data-slot="home-bgm-toggle"]').count()) === 0,
-      layout + ': home music toggle appeared on a subpage',
-    );
     await home.locator('[data-slot="navbar-link"][data-home]').click();
     await home.waitForURL((url) => url.pathname === '/');
 
-    const bar = home.locator('[data-slot="journey-bar"]');
-    const trigger = bar.locator('summary');
-
-    await home.setViewportSize({ width: 1024, height: 768 });
-    await trigger.press('Enter');
-    const jump = bar.locator('a[href="#write"]');
-
-    await jump.press('Enter');
-    await home.waitForSelector('[href="#write"][aria-current="step"]', { state: 'attached' });
-    check(
-      home.url().endsWith('#write') &&
-        (await home.evaluate(() => document.activeElement?.id === 'write')) &&
-        (await bar.locator('a[href="/docs/installation"]').isVisible()) &&
-        !(await jump.isVisible()),
-      layout + ': keyboard jump lost focus, tracker or action',
-    );
-    await home.evaluate(() => window.scrollTo(0, 0));
-    await home.waitForSelector('[href="#intro"][aria-current="step"]', { state: 'attached' });
-    check(!(await bar.locator('a[href="/docs/installation"]').isVisible()), layout + ': action visible over intro');
-
-    const bgmToggle = bar.locator('[data-slot="home-bgm-toggle"]');
-
-    if (layout === 'maquis') {
-      check(
-        (await bgmToggle.getAttribute('aria-pressed')) === 'false' &&
-          (await bgmToggle.getAttribute('data-audio-loaded')) === 'false' &&
-          (await bgmToggle.textContent()) === 'Musique' &&
-          desktopAudioRequests.length === 0,
-        layout + ': home music toggle should default muted, unloaded and with constant label',
-      );
-      await bgmToggle.click();
-      await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="true"][data-audio-loaded="true"]');
-      check(desktopAudioRequests.length >= 1, layout + ': enabling music did not fetch a track');
-      desktopAudioRequests.length = 0;
-      await home.reload({ waitUntil: 'networkidle' });
-      await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="true"]');
-      check(
-        desktopAudioRequests.length === 0 &&
-          (await home.locator('[data-slot="home-bgm-toggle"]').getAttribute('data-audio-loaded')) === 'false',
-        layout + ': persisted music preference auto-fetched audio before user gesture',
-      );
-      await home.locator('[data-slot="home-bgm-toggle"]').click();
-      await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="false"]');
-      check(desktopAudioRequests.length === 0, layout + ': clicking Mute on persisted state still fetched audio');
-    }
-
-    // The button in the first screen, at the tracker breakpoint and on laptops and phones.
+    // The button in the first screen, on two laptops and a phone. Last: the navbar turns compact on the phone.
     for (const [width, height] of [
       [1440, 900],
       [1280, 720],
-      [1024, 768],
       [390, 844],
-      [320, 844],
     ] as const) {
       await home.setViewportSize({ width, height });
 
       const bottom = await settled(home, () => home.locator('[data-slot="call-to-action"]').first().boundingBox());
 
-      const license = home.locator('#deploy > [data-slot="home-license"]');
-      const card = license.locator('[data-slot="license-card"]');
-
-      const columns = await license.evaluate(
-        (element) => getComputedStyle(element).gridTemplateColumns.split(' ').length,
-      );
-
-      check(
-        columns === (width >= 1024 ? 2 : 1) &&
-          (await license.locator('h3').textContent()) === 'Gratuit et open source.' &&
-          (await card.locator('strong').textContent()) === 'Gratuit · Licence MIT' &&
-          (await license.locator('ul').count()) === 2 &&
-          (await license.locator('ul').first().locator('li').count()) === 3 &&
-          (await card.locator('li').count()) === 4 &&
-          (await card.locator('a').first().getAttribute('href')) === '/docs/installation' &&
-          (await card.locator('a').last().getAttribute('href')) === REPOSITORY_URL,
-        layout + ': license layout, lists or destinations at ' + String(width),
-      );
-
-      const aiReady = home.locator('#explore > [data-slot="home-ai-ready"]');
-
-      check(
-        (await aiReady.locator('[data-slot="ai-ready-eyebrow"]').textContent()) === 'Prêt pour l’IA' &&
-          (await aiReady.locator('li').count()) === 3 &&
-          (await aiReady.locator('[data-slot="ai-ready-slot"]').count()) === (width >= 1024 ? 1 : 0) &&
-          (width >= 1024
-            ? (await aiReady.locator('#ai-ready-title > .sr-only').textContent()) === 'Swarm-moi ça comme xQc'
-            : (await aiReady.locator('#ai-ready-title').textContent()) === 'Swarm-moi ça comme xQc'),
-        layout + ': AI-ready headline mode or points at ' + String(width),
-      );
-
-      const dialogue = home.locator('#customize > [data-slot="home-dialogue"]');
-
-      check(
-        (await dialogue.locator('[data-slot="dialogue-panel"]').count()) === (width >= 1024 ? 6 : 0) &&
-          (await dialogue.locator('[data-slot="dialogue-chip"]').count()) === (width >= 1024 ? 0 : 6),
-        layout + ': Corsicamon dialogue mode at ' + String(width),
-      );
-
-      const playground = home.locator('#customize > [data-slot="home-playground"]');
-
-      check(
-        (await playground.locator('[data-slot="playground-stage"]').count()) === (width >= 1024 ? 1 : 0) &&
-          (await playground.locator('[data-slot="playground-mobile"]').count()) === (width >= 1024 ? 0 : 1),
-        layout + ': live playground desktop/mobile mode at ' + String(width),
-      );
-
-      const showcase = home.locator('#explore > [data-slot="home-showcase"]');
-      const intercom = home.locator('#faq [data-slot="home-intercom"]');
-
-      check(
-        (await showcase.locator('[data-slot="showcase-tile"]').count()) === (width >= 1024 ? 9 : 0) &&
-          (await showcase.locator('[data-slot="showcase-static"]').count()) === (width >= 1024 ? 1 : 0) &&
-          (await intercom.locator('[data-slot="intercom-row"]').count()) === (width >= 1024 ? 6 : 0) &&
-          (await intercom.locator('[data-slot="intercom-detail"]').first().isVisible()) === width < 1024,
-        layout + ': showcase switcher or intercom FAQ mode at ' + String(width),
-      );
-
-      const finale = home.locator('#launch [data-slot="home-finale"]');
-
-      const finaleColumns = await finale.evaluate(
-        (element) => getComputedStyle(element).gridTemplateColumns.split(' ').length,
-      );
-
-      check(
-        finaleColumns === (width >= 1024 ? 2 : 1) &&
-          (await finale.locator('[data-slot="home-finale-slogan"]').textContent()) === 'Approuvé par Napoléon.' &&
-          (await finale.locator('[data-slot="home-finale-portrait"] img').getAttribute('src'))?.includes(
-            'napoleon-portrait.webp',
-          ) === true,
-        layout + ': closing finale split, slogan or portrait at ' + String(width),
-      );
-
-      check(
-        (await bar.isVisible()) === width >= 1024 &&
-          (await bar.locator('[data-slot="home-bgm-toggle"]').count()) === (width >= 1024 ? 1 : 0) &&
-          (await home.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)),
-        layout + ': unexpected tracker, sound toggle or overflow at ' + String(width),
-      );
-
       check(
         bottom !== null && bottom.y + bottom.height <= height,
         `/: ${layout}: the button ends at ${String(Math.round((bottom?.y ?? 0) + (bottom?.height ?? 0)))} on a ${String(width)}×${String(height)} screen`,
-      );
-
-      check(
-        (await home.locator('[data-slot="home-cta-mascot"] img').count()) === 1 &&
-          (await home.locator('[data-slot="home-cta-highlights"] li').count()) === 4 &&
-          (await home.locator('[data-slot="home-cta-sunburst"]').count()) === (width >= 1024 ? 1 : 0),
-        layout + ': hero CTA mascot, highlights or sunburst presence at ' + String(width),
       );
     }
 
@@ -2322,16 +2173,7 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
 
   const compact = await browser.newPage({ viewport: { width: 390, height: 844 } });
 
-  const audioRequests: string[] = [];
-
-  compact.on('request', (request) => {
-    if (request.url().includes('/audio/')) audioRequests.push(request.url());
-  });
   await compact.goto(`${base}/`, { waitUntil: 'networkidle' });
-  check(
-    audioRequests.length === 0 && (await compact.locator('[data-slot="home-bgm-toggle"]').count()) === 0,
-    `/: mobile downloaded audio or rendered music toggle (${JSON.stringify(audioRequests)})`,
-  );
   await compact.locator('[data-slot="navbar-toggle"]').click();
 
   const mobile = await compact.evaluate(() => {
@@ -2425,134 +2267,6 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
     (start.right <= 0 && end.left >= screen) || (start.left >= screen && end.right <= 0),
     `/: after a zoom out, a walker crosses from ${JSON.stringify(start)} to ${JSON.stringify(end)} on a ${String(screen)}px screen`,
   );
-  const cta = moving.locator('#intro [data-slot="call-to-action-button"]').first();
-
-  await cta.hover();
-  await moving.waitForSelector('[data-slot="home-cta-sunburst"][data-active="true"]', { state: 'attached' });
-  await moving.waitForSelector('[data-slot="home-cta-bubble"][data-phase="visible"]', { state: 'attached' });
-  await moving.waitForSelector('[data-slot="home-cta-bubble"][data-phase="absorbed"]', { state: 'attached' });
-
-  const sunburstLayer = await moving.evaluate(() => {
-    const burst = document.querySelector('[data-slot="home-cta-sunburst"]');
-    const rays = document.querySelector('[data-slot="home-cta-sunburst-rays"]');
-
-    return {
-      zIndex: burst === null ? '' : getComputedStyle(burst).zIndex,
-      pointerEvents: burst === null ? '' : getComputedStyle(burst).pointerEvents,
-      mask: rays === null ? '' : getComputedStyle(rays).maskImage,
-    };
-  });
-
-  check(
-    sunburstLayer.zIndex === '-1' &&
-      sunburstLayer.pointerEvents === 'none' &&
-      sunburstLayer.mask.includes('napoleon-silhouette.webp'),
-    `/: hero sunburst layering or Napoleon mask wrong (${JSON.stringify(sunburstLayer)})`,
-  );
-
-  await moving.mouse.move(10, 10);
-  await moving.waitForSelector('[data-slot="home-cta-sunburst"][data-active="false"]', { state: 'attached' });
-  const dialogueSection = moving.locator('#customize > [data-slot="home-dialogue"]');
-
-  await dialogueSection.scrollIntoViewIfNeeded();
-  const firstPanel = dialogueSection.locator('[data-slot="dialogue-panel"]').first();
-  const secondPanel = dialogueSection.locator('[data-slot="dialogue-panel"]').nth(1);
-  const firstCounterBefore = await dialogueSection.locator('[data-slot="dialogue-counters"]').textContent();
-
-  await firstPanel.click();
-  const firstCounterAfter = await dialogueSection.locator('[data-slot="dialogue-counters"]').textContent();
-
-  await secondPanel.click();
-  await moving.waitForSelector('[data-slot="dialogue-panel"][data-active="true"]:nth-child(2)');
-  await dialogueSection.locator('#dialogue-visitor-input').fill('Igor');
-  await dialogueSection.locator('[data-slot="dialogue-prompt"] button[type="submit"]').click();
-  const visitorBubble = await dialogueSection.locator('[data-slot="dialogue-bubble"]').textContent();
-
-  check(
-    firstCounterBefore?.includes('1/4') === true &&
-      firstCounterAfter?.includes('2/4') === true &&
-      visitorBubble?.includes('Igor') === true,
-    `/: dialogue strip cycling or visitor reply failed (${String(firstCounterBefore)} → ${String(firstCounterAfter)}, ${String(visitorBubble)})`,
-  );
-
-  const playgroundSection = moving.locator('#customize > [data-slot="home-playground"]');
-
-  await playgroundSection.scrollIntoViewIfNeeded();
-  await playgroundSection.locator('#playground-site-name').fill('Ajaccio Docs');
-  const updatedSnippet = await playgroundSection.locator('[data-slot="playground-code"]').textContent();
-
-  await playgroundSection.locator('[data-slot="playground-randomize"]').click();
-  const afterRandomStatus = await playgroundSection.locator('[data-slot="playground-status"]').textContent();
-
-  await moving.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
-  await playgroundSection.locator('[data-slot="playground-copy"]').click();
-  await moving.waitForFunction(
-    (previous) => {
-      const text = document.querySelector('#customize [data-slot="playground-status"]')?.textContent?.trim() ?? '';
-
-      return text.length > 0 && text !== previous;
-    },
-    (afterRandomStatus ?? '').trim(),
-  );
-  const afterCopyStatus = await playgroundSection.locator('[data-slot="playground-status"]').textContent();
-
-  check(
-    updatedSnippet?.includes('pnpm create figatellultimate ajaccio-docs') === true &&
-      updatedSnippet?.includes('defineConfig({') === true &&
-      (afterRandomStatus?.trim().length ?? 0) > 0 &&
-      afterCopyStatus?.trim() === 'Configuration copiée dans le presse-papiers.',
-    `/: playground snippet, randomize or copy status failed (${String(updatedSnippet)}, ${String(afterRandomStatus)}, ${String(afterCopyStatus)})`,
-  );
-
-  const showcaseSection = moving.locator('#explore > [data-slot="home-showcase"]');
-
-  await showcaseSection.scrollIntoViewIfNeeded();
-  await showcaseSection.locator('[data-slot="showcase-tile"]').first().focus();
-  await moving.keyboard.press('4');
-  await moving.waitForSelector('[data-slot="showcase-tile"][aria-pressed="true"]:nth-child(4)');
-  await moving.keyboard.press('Control+2');
-  await dialogueSection.locator('#dialogue-visitor-input').focus();
-  await moving.keyboard.press('7');
-  check(
-    (await showcaseSection.locator('[data-slot="showcase-tile"]').nth(3).getAttribute('aria-pressed')) === 'true',
-    '/: Ctrl+digit or editable input hijacked showcase channel selection',
-  );
-  const intercomSection = moving.locator('#faq [data-slot="home-intercom"]');
-
-  await intercomSection.scrollIntoViewIfNeeded();
-  await intercomSection.locator('[data-slot="intercom-row"]').nth(2).click();
-  check(
-    (await intercomSection.locator('[data-slot="intercom-row"]').nth(2).getAttribute('aria-pressed')) === 'true' &&
-      (await intercomSection.locator('[data-slot="intercom-led"]').nth(2).getAttribute('data-lit')) === 'true',
-    '/: intercom FAQ row did not activate or light indicator',
-  );
-  await moving.locator('#explore > [data-slot="home-ai-ready"]').scrollIntoViewIfNeeded();
-
-  const initialVerb = await moving.locator('[data-slot="ai-ready-verb"][data-state="active"]').textContent();
-
-  check(initialVerb === 'Swarm-moi', `/: AI-ready initial active verb was ${String(initialVerb)}, not Swarm-moi`);
-  const slotBefore = await moving.locator('[data-slot="ai-ready-slot"]').boundingBox();
-
-  await moving.waitForFunction(
-    () => document.querySelector('[data-slot="ai-ready-verb"][data-state="active"]')?.textContent === 'Megacook-moi',
-  );
-  const slotAfter = await moving.locator('[data-slot="ai-ready-slot"]').boundingBox();
-
-  check(
-    slotBefore !== null &&
-      slotAfter !== null &&
-      Math.abs(slotBefore.width - slotAfter.width) <= 0.5 &&
-      Math.abs(slotBefore.height - slotAfter.height) <= 0.5,
-    `/: AI-ready verb slot shifted size during rotation (${JSON.stringify(slotBefore)} → ${JSON.stringify(slotAfter)})`,
-  );
-  await moving.locator('#launch [data-slot="home-finale"]').scrollIntoViewIfNeeded();
-  await moving.waitForSelector('#launch [data-slot="home-finale"][data-confetti-fired="true"]');
-  await moving.waitForSelector('[data-slot="confetti"]', { state: 'attached' });
-  await moving.waitForFunction(() => {
-    const img = document.querySelector('#launch [data-slot="home-finale-portrait"] img');
-
-    return img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0;
-  });
   await moving.close();
 
   const still = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
@@ -2561,15 +2275,9 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   await still.waitForFunction(
     () => document.querySelector('[data-slot="corsicamon-parade"]')?.getAttribute('data-motion') === 'reduce',
   );
-  await still.locator('#launch [data-slot="home-finale"]').scrollIntoViewIfNeeded();
   check(
-    (await still.locator('[data-slot="corsicamon-walk"]').count()) === 0 &&
-      (await still.locator('[data-slot="ai-ready-slot"]').count()) === 0 &&
-      (await still.locator('#ai-ready-title').textContent()) === 'Swarm-moi ça comme xQc' &&
-      (await still.locator('#launch [data-slot="home-finale"]').getAttribute('data-confetti-fired')) === 'false' &&
-      (await still.locator('[data-slot="home-cta-sunburst"]').count()) === 0 &&
-      (await still.locator('[data-slot="home-cta-highlights"] li').count()) === 4,
-    '/: a Corsicamon walks, AI-ready verbs rotate, closing confetti fired or hero sunburst renders for a reader who asks for less motion',
+    (await still.locator('[data-slot="corsicamon-walk"]').count()) === 0,
+    '/: a Corsicamon walks for a reader who asks for less motion',
   );
   await still.close();
 });
