@@ -1,0 +1,1 @@
+{"id":"8005199dbb59a9a26b1a1015e3ddb7d2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/cli:src/input/__tests__/completions.test.ts#the words zsh offers after \"build --no-u\"","name":"after \"build --no-u\"","status":"passed","testResultsByEnv":{"darwin-node-24":"ede8bd7245d8e0ed61baf650e84a7414","darwin-node-26":"e5c48bb78c0393df6fdb3134f8ee1dc9"}}

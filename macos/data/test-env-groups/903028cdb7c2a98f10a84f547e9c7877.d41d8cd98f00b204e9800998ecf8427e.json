@@ -1,0 +1,1 @@
+{"id":"903028cdb7c2a98f10a84f547e9c7877.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/site:src/__tests__/dates.test.ts#formatDate gives nothing for undefined","name":"gives nothing for undefined","status":"passed","testResultsByEnv":{"darwin-node-24":"f1729ff280141ca64521e34df4d1b703","darwin-node-26":"fecbd201c2712678e809ded2b8c3d490"}}

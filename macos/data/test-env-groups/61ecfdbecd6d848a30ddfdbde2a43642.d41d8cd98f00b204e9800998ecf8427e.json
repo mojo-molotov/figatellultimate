@@ -1,0 +1,1 @@
+{"id":"61ecfdbecd6d848a30ddfdbde2a43642.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/cli:src/input/__tests__/completions.test.ts#the words bash offers after \"build --config my\"","name":"after \"build --config my\"","status":"passed","testResultsByEnv":{"darwin-node-24":"7f7f64304961ca3b40cacc41e2f285df","darwin-node-26":"3758ab204ee9c9f3152d81ec56f7c459"}}

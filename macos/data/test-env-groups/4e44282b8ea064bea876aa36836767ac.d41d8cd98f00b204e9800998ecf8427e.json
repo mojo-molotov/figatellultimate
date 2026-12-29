@@ -1,0 +1,1 @@
+{"id":"4e44282b8ea064bea876aa36836767ac.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/agent-code.test.ts#findingsIn leaves the hooks we have alone","name":"leaves the hooks we have alone","status":"passed","testResultsByEnv":{"darwin-node-24":"43fde78350e9a730aaca0e964a27e49d","darwin-node-26":"a6a8c1bc8cac134584a834e4ee323a6b"}}

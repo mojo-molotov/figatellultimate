@@ -1,0 +1,1 @@
+{"id":"c76f22bcbc10526d77c38e6ee87d1976.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/core:src/shared/__tests__/suggest.test.ts#damerauLevenshtein distance(\"fe\", \"fr\") = 1","name":"distance(\"fe\", \"fr\") = 1","status":"passed","testResultsByEnv":{"darwin-node-24":"7b19fac4096046408e15b81883f9294c","darwin-node-26":"a942e3acfd2bfb3e32d8d3f783407bbb"}}

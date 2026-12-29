@@ -1,0 +1,1 @@
+{"id":"e2be9afc8cf4c11214c7f44ec81b6042.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/agent-code.test.ts#refuses --upload-pack=sh as a source","name":"refuses --upload-pack=sh as a source","status":"passed","testResultsByEnv":{"darwin-node-26":"de01279a6d63260ddc56084bb23d6b90","darwin-node-24":"e05b4fbb73f903358e7229d8c732742c"}}

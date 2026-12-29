@@ -1,0 +1,1 @@
+{"id":"f044cf9acd05098b0a1c98ac64fd204c.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/api-diff.test.ts#compareApis an optional property lost","name":"an optional property lost","status":"passed","testResultsByEnv":{"darwin-node-24":"da4129feff11d83735147f0015d28ab6","darwin-node-26":"a9363628f0c5b30a6613f5a6d941c54f"}}

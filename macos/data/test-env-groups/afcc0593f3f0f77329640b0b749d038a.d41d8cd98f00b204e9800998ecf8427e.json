@@ -1,0 +1,1 @@
+{"id":"afcc0593f3f0f77329640b0b749d038a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/scaffold:src/plan/__tests__/selection.test.ts#readSelection refuses a name too long for npm","name":"refuses a name too long for npm","status":"passed","testResultsByEnv":{"darwin-node-26":"75b3a420146ae8db27b15dce1782045a","darwin-node-24":"d6e89a0b920d27ab59d792b269ef46ad"}}

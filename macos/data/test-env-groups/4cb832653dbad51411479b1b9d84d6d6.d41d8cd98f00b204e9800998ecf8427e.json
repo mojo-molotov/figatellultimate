@@ -1,0 +1,1 @@
+{"id":"4cb832653dbad51411479b1b9d84d6d6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/core:src/__tests__/config.test.ts#defineConfig: navigation throws on an invalid exclusion","name":"throws on an invalid exclusion","status":"passed","testResultsByEnv":{"darwin-node-24":"2e98e3c82c7ac117a5a75e1aba1131cc","darwin-node-26":"85619fcb4b65a016fb0d00d9a9350cbc"}}

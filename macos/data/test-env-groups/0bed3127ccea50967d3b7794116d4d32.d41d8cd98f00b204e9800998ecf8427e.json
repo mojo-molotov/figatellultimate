@@ -1,0 +1,1 @@
+{"id":"0bed3127ccea50967d3b7794116d4d32.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/core:src/content/__tests__/links.test.ts#deadLinks reads a long text of “[\n” at once","name":"reads a long text of “[\n” at once","status":"passed","testResultsByEnv":{"darwin-node-26":"307b44040bf326a73d38f4cc58993f10","darwin-node-24":"5a282be4cecc98dd137f24a0336475ef"}}

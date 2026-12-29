@@ -1,0 +1,1 @@
+{"id":"4bbcf3990d72d842e1eda9b89e5f485a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/core:src/__tests__/config.test.ts#defineConfig throws InvalidConfigError on no source","name":"throws InvalidConfigError on no source","status":"passed","testResultsByEnv":{"darwin-node-26":"3fc5ec0b9712398fe44f52b147c94b5c","darwin-node-24":"0970027bfdaefbda23463300ec021f9d"}}

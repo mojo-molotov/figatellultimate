@@ -1,0 +1,1 @@
+{"id":"8f60c9c4f4fd40b801e552edf0b36065.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/agent-guard.test.ts#reasonFor stops \"rm -rf ~/.agent-guard\"","name":"stops \"rm -rf ~/.agent-guard\"","status":"passed","testResultsByEnv":{"darwin-node-26":"c1fd725a0b7510f080ed67713cc90256","darwin-node-24":"36ad943ea59c355315c1a577c67153dd"}}

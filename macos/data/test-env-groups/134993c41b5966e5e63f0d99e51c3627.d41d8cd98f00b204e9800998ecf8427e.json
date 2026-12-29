@@ -1,0 +1,1 @@
+{"id":"134993c41b5966e5e63f0d99e51c3627.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/facets:src/__tests__/batches.test.ts#batches refuses a batch of NaN pages","name":"refuses a batch of NaN pages","status":"passed","testResultsByEnv":{"darwin-node-26":"4157c8924c14645c752e41781bb17c84","darwin-node-24":"b9c54d714e02b6eef1ee06cd58a270db"}}

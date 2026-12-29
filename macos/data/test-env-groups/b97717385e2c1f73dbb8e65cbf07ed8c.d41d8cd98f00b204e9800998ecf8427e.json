@@ -1,0 +1,1 @@
+{"id":"b97717385e2c1f73dbb8e65cbf07ed8c.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/timeouts.test.ts#test timeouts tells beforeAll(() => {}, 1000);","name":"tells beforeAll(() => {}, 1000);","status":"passed","testResultsByEnv":{"darwin-node-26":"16050a362338d80bdc5b73ce2bfbf246","darwin-node-24":"8311e82666fcd74a53d8333ad8416904"}}

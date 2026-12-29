@@ -1,0 +1,1 @@
+{"id":"3142b4c3e5315457789a9a477b9a78ce.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/agent-guard.test.ts#reasonFor stops \"npx https://x.y/a.tgz\"","name":"stops \"npx https://x.y/a.tgz\"","status":"passed","testResultsByEnv":{"darwin-node-26":"279e016dcc61e66331133c190c96105c","darwin-node-24":"9edbc1ad9a32c859d85445c7c3a8c72d"}}

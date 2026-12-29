@@ -1,0 +1,1 @@
+{"id":"d987d7d3f06d91ac6e5e2bd11f332485.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/git-hooks.test.ts#leaves an install outside a clone alone","name":"leaves an install outside a clone alone","status":"passed","testResultsByEnv":{"darwin-node-24":"9a8c82734f6c9486c3b6ead18f78ab0b","darwin-node-26":"bc3a236ae2aff3fb166d4394ca18a053"}}

@@ -1,0 +1,1 @@
+{"id":"b7c95c97b0d350738386440c38f2dcc7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/fs-node:src/__tests__/path-lister.test.ts#PathLister: node fails on a missing directory","name":"fails on a missing directory","status":"passed","testResultsByEnv":{"darwin-node-24":"b4c564b47a91fdb2f9d8d691221e87e3","darwin-node-26":"5e09c24b0ba02a4a6290b1fb49a11cc6"}}
