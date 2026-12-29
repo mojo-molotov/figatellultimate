@@ -96,3 +96,9 @@
 - evidence: at 311e1f4fd, the footer link from / to /docs in examples/next/scripts/browse.ts at 390 × 844 recorded no returning / frame in 3 of 5 local Chromium trials, also 3 of 5 at 6× CPU slowdown. All ten final positions matched. The Ubuntu failure in run 52485771887 lacked the observed position, so its cause remains uncertain.
 - redo: log backFrames from the forward and Back scenario on a production build. With the return URL and settled scroll checked before stopping the recorder, 15 of 15 local returns across all three links captured the starting path.
 - stale when: Chromium history traversal, Playwright load states or the example router changes.
+
+## The departure position can change between measuring the page bottom and tapping a link
+- date: 2026-12-29
+- evidence: in Windows job 162402755152 the home footer trace went from 7353 to 7227 before /docs and Back restored 7227. In local Chromium at 390 × 480 the next article link was above the viewport. The page moved from 3979 to 3514 before pointerdown and returned to 3514.
+- redo: compare forwardFrames with the captured pointerdown position in the short viewport of examples/next/scripts/browse.ts.
+- stale when: Playwright changes how tap brings a link into view or the example navigation layout changes.

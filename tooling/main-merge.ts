@@ -28,7 +28,8 @@
  *       unanswered follow-up points posted after its last pass.
  *     - A version pull request changes versions, changelogs and changesets, however many files it has.
  *     - A lesson kept by a train is in a skill, or said to teach nothing, before `main` holds that train.
- *     - A workflow counts by its last run on the very commit that joins `main`.
+ *     - Workflow status uses the last run on the commit joining `main`. A macOS failure with executed steps
+ *       also requires a later success of the same job on that commit, across all runs and attempts.
  *     - A fork's branch never joins, whatever its name.
  *
  * Limitations:
