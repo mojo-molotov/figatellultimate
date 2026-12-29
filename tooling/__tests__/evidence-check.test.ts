@@ -1,4 +1,4 @@
-import { applySetFlags, evidenceMarkdown, evidenceTemplate, postEvidence } from '../issue-evidence.ts';
+import { applySetFlags, creditReminder, evidenceMarkdown, evidenceTemplate, postEvidence } from '../issue-evidence.ts';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -175,5 +175,30 @@ describe('reviewing the current issue against a PR head', () => {
     expect(updated).toEqual({ prUrl: 'https://updated', issueUrl: 'https://updated' });
     expect(patchCalls.some((call) => call.includes('PATCH repos/{owner}/{repo}/issues/comments/700'))).toBe(true);
     expect(patchCalls.some((call) => call.includes('PATCH repos/{owner}/{repo}/issues/comments/800'))).toBe(true);
+  });
+});
+
+describe('issue feedback credit', () => {
+  it.each([
+    ['Reviewed-by: @Ada', 'Consider credit for @Ben.'],
+    ['Refs #12\nReviewed-by: @Ada', 'Consider credit for @Ben.'],
+    ['Suggested-by: @ada\nReported-by: @Ben\nCloses #12', ''],
+    ['Reviewed-by: @Ada\n\nA paragraph follows.', 'Consider credit for @Ada, @Ben.'],
+  ])('checks actual trailers in %j', (message, expected) => {
+    const reminder = creditReminder({ issue: 12, pr: 34 }, (args) => {
+      const commits = args.includes('repos/{owner}/{repo}/pulls/34/commits?per_page=100');
+
+      return {
+        status: 0,
+        stdout: commits ? JSON.stringify('Fix\n\n' + message) : 'mojo-molotov\nAda\nhelper[bot]\nBen\nada\n',
+        stderr: '',
+      };
+    });
+
+    expect(reminder).toBe(expected);
+  });
+
+  it('keeps evidence available when the optional lookup fails', () => {
+    expect(creditReminder({ issue: 12, pr: 34 }, () => ({ status: 1, stdout: '', stderr: 'offline' }))).toBe('');
   });
 });
