@@ -1017,13 +1017,15 @@ describe('GitHub Actions', () => {
     const step = v.object({ run: v.optional(v.string()), 'working-directory': v.optional(v.string()) });
     const schema = v.object({ jobs: v.object({ published: v.object({ steps: v.array(step) }) }) });
     const { steps } = v.parse(schema, parseYaml(release)).jobs.published;
-    const [verifyStep, create, build] = steps.slice(-3);
+    const [install, verifyStep, create, build, browse] = steps.slice(-5);
 
+    expect(install?.run).toContain('pnpm exec playwright install --with-deps chromium');
     expect(verifyStep?.run).toContain('node tooling/release/verify-published.mts');
     expect(create?.['working-directory']).toBe('${{ runner.temp }}');
     expect(create?.run).toContain('/packages/create-figatellultimate/package.json');
     expect(create?.run).toContain('npm create "figatellultimate@$version" site -- --yes');
     expect(build).toEqual({ 'working-directory': '${{ runner.temp }}/site', run: 'npm run build' });
+    expect(browse?.run).toBe('node tooling/site-a11y.ts "$RUNNER_TEMP/site" --navigation');
     // Nothing is announced before npm serves it.
     expect(announce).toContain('needs: [published]');
     expect(announce).toContain('node tooling/release/announce.mts --post');

@@ -4,7 +4,7 @@
  *     next start <site> ──> Chromium loads `/` ──> inject axe-core ──> assert 0 violations
  *
  * Usage:
- *     node tooling/site-a11y.ts <site> [port]
+ *     node tooling/site-a11y.ts <site> [port] [--navigation] (default starter journeys instead of axe)
  *
  * Key design decisions:
  *     - Reuses `playwright` from the repository root and `axe-core/axe.min.js` from `examples/next` so the scaffold
@@ -22,7 +22,7 @@ import { join, resolve } from 'node:path';
 import process from 'node:process';
 import { setTimeout as wait } from 'node:timers/promises';
 
-import { chromium } from 'playwright';
+import { chromium, type Page } from 'playwright';
 
 const AXE_TAGS: readonly string[] = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'];
 const START_TIMEOUT_MS = 90_000;
@@ -85,11 +85,51 @@ function stopProcessGroup(pid: number | undefined): void {
   }
 }
 
+// The default starter omits the French prefix. Follow its actual links so a broken href
+// fails even when the destination would still work if opened directly.
+async function browseStarter(page: Page, origin: string): Promise<void> {
+  const errors: string[] = [];
+
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('response', (response) => {
+    if (response.status() >= 400) errors.push(`HTTP ${String(response.status())} on ${response.url()}`);
+  });
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+
+  for (const locale of ['fr', 'en']) {
+    const prefix = locale === 'fr' ? '' : '/en';
+    const home = new URL(prefix || '/', origin).href;
+
+    await page.goto(home);
+    await page.waitForURL(home);
+    await page.locator(`html[lang="${locale}"] h1`).first().waitFor();
+
+    for (const path of ['/blog', '/blog/news', '/blog/news/first-post', '/blog/news/second-post']) {
+      const href = prefix + path;
+
+      const heading = page.locator(`html[lang="${locale}"] h1`).first();
+      const previous = await heading.innerText();
+
+      await page.locator(`a[href="${href}"]:visible`).first().click();
+      await page.waitForURL(new URL(href, origin).href);
+      // A client transition can update the address before it replaces the previous page.
+      await page.locator(`html[lang="${locale}"] h1`).filter({ hasNotText: previous }).first().waitFor();
+    }
+
+    if (errors.length > 0) throw new Error(`Browser errors in ${locale}: ${errors.join('\n')}`);
+
+    process.stdout.write(`Passed ${locale}: home, blog, news, first and second posts.\n`);
+  }
+}
+
 async function main(): Promise<void> {
-  const [siteArg = '', portArg = '4391'] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const [siteArg = '', portArg = '4391'] = args.filter((arg) => arg !== '--navigation');
 
   if (siteArg.trim() === '') {
-    process.stderr.write('Usage: node tooling/site-a11y.ts <site> [port]\n');
+    process.stderr.write('Usage: node tooling/site-a11y.ts <site> [port] [--navigation]\n');
     process.exitCode = 2;
 
     return;
@@ -106,7 +146,6 @@ async function main(): Promise<void> {
   }
 
   const url = `http://localhost:${portArg}/`;
-  const axePath = resolveAxeScript();
 
   const server = spawn(process.execPath, [nextBin, 'start', '-H', 'localhost', '-p', portArg], {
     cwd: root,
@@ -129,8 +168,14 @@ async function main(): Promise<void> {
     browser = await chromium.launch({ headless: true });
     const page = await browser.newPage();
 
+    if (args.includes('--navigation')) {
+      await browseStarter(page, url);
+
+      return;
+    }
+
     await page.goto(url, { waitUntil: 'networkidle' });
-    await page.addScriptTag({ path: axePath });
+    await page.addScriptTag({ path: resolveAxeScript() });
 
     const raw: unknown = await page.evaluate(async (tags: readonly string[]): Promise<unknown> => {
       const axe: unknown = Reflect.get(globalThis, 'axe');
