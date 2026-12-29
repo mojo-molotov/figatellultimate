@@ -7,6 +7,9 @@
  * `scripts/browse.ts` checks them on a page, a 404 and a static file. In development only, scripts may also call
  * `eval()`: React's development build uses it to rebuild the call stacks of server components, and production never.
  *
+ * Pictures come in 7 widths, not the 14 of `FIGATELLULTIMATE_IMAGES`: the host counts each width it converts against a
+ * monthly quota, and a single crawl of the site can ask for all of them. `scripts/verify.ts` holds the total.
+ *
  * The addresses of renamed articles are redirected from `redirects.json`, which `figatellultimate build` checks.
  */
 import { withFigatellultimateNext } from '@figatellultimate/cli/next';
@@ -44,7 +47,7 @@ const nextConfig: NextConfig = {
   cacheComponents: process.env['CACHE_COMPONENTS'] === '1',
   headers: () => Promise.resolve([{ source: '/:path*', headers: RESPONSE_HEADERS }]),
   redirects: () => Promise.resolve(toNextRedirects(redirects)),
-  images: FIGATELLULTIMATE_IMAGES,
+  images: { ...FIGATELLULTIMATE_IMAGES, imageSizes: [48, 96], deviceSizes: [256, 384, 828, 1200, 1920] },
   experimental: {
     agentUpgrade: 'security',
   },

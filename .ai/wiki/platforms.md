@@ -108,3 +108,10 @@
 - evidence: at 4812ade80 one of three concurrent frozen installs failed with ENOENT writing commit-msg. The same install alone succeeded. [Earlier observation](https://github.com/mojo-molotov/figatellultimate/issues/1230) saw ENOTEMPTY during removal.
 - consequence: tooling/git-hooks.ts removes and recreates the same directory in each prepare step, even for separate worktrees.
 - stale when: hook installation is serialized or stops rebuilding the shared directory.
+
+## Vercel: one crawl of every `srcset` can use most of a month of image conversions
+- date: 2026-12-29
+- evidence: 3,133 conversions counted on 2026-12-23. The prerendered pages offered 3,336 distinct picture and width pairs at 14 widths, 1,892 at 7. Vercel bills each cache MISS and STALE, a new deployment leaves the cache as it is, the free plan gives 5,000 a month ([pricing](https://vercel.com/docs/image-optimization/limits-and-pricing)). Past it a new conversion answers 402.
+- consequence: who made the requests was not seen. The near match of the two counts suggests a crawler, not a deployment. examples/next/scripts/verify.ts holds the total under 2,500.
+- redo: count the distinct `/_next/image` addresses of the prerendered HTML.
+- stale when: Vercel changes what it bills or the size of the free plan.
