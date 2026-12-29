@@ -128,7 +128,7 @@ export function reviewRecordsIn(bodies: readonly string[]): readonly ReviewRecor
       const head = (fields.get('head') ?? '').replaceAll('`', '').toLowerCase();
       const reviewer = fields.get('reviewer') ?? '';
       const rawFindings = fields.get('findings') ?? '';
-      const verdict = fields.get('verdict') ?? '';
+      const verdict = (fields.get('verdict') ?? '').replaceAll('`', '').toLowerCase();
 
       if (
         pass === '' ||
@@ -344,6 +344,14 @@ export function reviewProblems(
   for (const record of remaining) {
     const key = record.pass.toLowerCase();
     const previous = counts.get(key);
+
+    const allowed =
+      record.findings === 0 ? ['pass'] : ['pass', 'needs-fixes', 'changes-requested', 'changes requested', 'fail'];
+
+    if (!allowed.includes(record.verdict))
+      problems.push(
+        `Pass ${record.pass} has verdict "${record.verdict}" for ${String(record.findings)} findings in ${record.ref ?? 'review-record/v1'}. Expected ${allowed.join(' or ')}.`,
+      );
 
     if (previous !== undefined && previous !== record.findings)
       problems.push(`Pass ${record.pass} has conflicting finding counts in ${record.ref ?? 'review-record/v1'}.`);
