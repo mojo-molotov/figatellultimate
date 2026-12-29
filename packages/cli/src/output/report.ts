@@ -388,6 +388,12 @@ export function explain(diagnostic: Diagnostic): Explanation {
       };
     }
     case 'missing-image':
+      if (d.data.bareSpace)
+        return {
+          message: `${quote(d.data.image)} contains a space, so Markdown displays the image markup as text`,
+          hint: 'replace spaces with %20 or enclose the path in angle brackets',
+        };
+
       return {
         message: `${quote(d.data.image)}${d.data.field === null ? ', an image of the text,' : ` (${d.data.field})`} is not in ${quote(d.data.publicDirectory)}: the page would show a broken image`,
         hint:

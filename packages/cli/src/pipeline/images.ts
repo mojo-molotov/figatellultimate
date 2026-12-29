@@ -60,6 +60,18 @@ export async function missingImages(
   const diagnostics: MissingImageDiagnostic[] = [];
 
   for (const reference of localImageReferences(config.collections, entries)) {
+    if (reference.bareSpace) {
+      diagnostics.push({
+        code: 'missing-image',
+        severity: 'error',
+        collection: reference.collection,
+        sourcePath: reference.sourcePath,
+        data: { image: reference.image, field: reference.field, publicDirectory, bareSpace: true },
+        suggestions: [reference.image.replaceAll(' ', '%20')],
+      });
+      continue;
+    }
+
     let path: string;
 
     try {
