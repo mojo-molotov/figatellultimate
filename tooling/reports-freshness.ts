@@ -396,7 +396,7 @@ export function formatFreshnessReport(result: FreshnessCheckResult): string {
     `Deployed reports did not match the assembled snapshot after ${String(result.attempts)} attempts:`,
     ...result.failures.map(
       (failure) =>
-        `✖ [${failure.family}] ${failure.kind} ${failure.url} — expected: ${failure.expected} | served: ${failure.served}`,
+        `✖ [${failure.family}] ${failure.kind} ${failure.url} | expected: ${failure.expected} | served: ${failure.served}`,
     ),
   ];
 

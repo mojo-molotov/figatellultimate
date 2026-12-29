@@ -35,6 +35,11 @@ async function rulesOn(text: string, lang: string): Promise<string[]> {
 }
 
 describe('the scanner of generated prose', () => {
+  it('flags em dashes in prose and leaves code samples alone', async () => {
+    expect(await rulesOn('The build passed \u2014 tests ran.', 'en')).toContain('em-dash');
+    expect(await rulesOn('Use `a\u2014b`.\n\n```txt\na\u2014b\n```', 'en')).not.toContain('em-dash');
+  });
+
   it.each([
     ['en', 'staged-reveal', 'Nobody talks about the cache.'],
     ['en', 'staged-reveal', "Here's where it gets interesting."],

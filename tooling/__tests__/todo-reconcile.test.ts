@@ -139,7 +139,7 @@ describe('todo-reconcile', () => {
     const text = formatTodoReconcile(report);
 
     expect(text).toContain('L1 [#10 pr:MERGED, #11 issue:CLOSED]');
-    expect(text).toContain('fix/alpha — merged by #10, but checked out in /repo/.worktrees/alpha');
+    expect(text).toContain('fix/alpha, merged by #10, but checked out in /repo/.worktrees/alpha');
     expect(text).toContain('#404');
   });
 

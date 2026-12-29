@@ -42,7 +42,7 @@ describe('project-link-check', () => {
 
     const md = formatProjectLinkReportMarkdown(report);
 
-    expect(md).toContain('Project #7 (Floating) — linked: none');
+    expect(md).toContain('Project #7 (Floating), linked: none');
     expect(md).toContain('gh project link 7 --owner mojo-molotov --repo figatellultimate');
   });
 
