@@ -391,7 +391,7 @@ export function explain(diagnostic: Diagnostic): Explanation {
       if (d.data.bareSpace)
         return {
           message: `${quote(d.data.image)} contains a space, so Markdown displays the image markup as text`,
-          hint: 'replace spaces with %20 or enclose the path in angle brackets',
+          hint: `use ${quote(d.data.image.replaceAll(' ', '%20'))} or enclose the path in angle brackets`,
         };
 
       return {
