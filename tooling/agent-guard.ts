@@ -649,10 +649,12 @@ export function answerTo(
     const { command, folder, isLoading } = asked;
     const text = textOf(command);
 
+    // A confirmation for one part of a chain must never authorize an always-refused action.
     seen.found =
+      foundBy(text, [ALWAYS_UNDONE]) ??
       foundBy(text, RULES) ??
       carriedBy(text, folder, home) ??
-      foundBy<string>(text, [ALWAYS_UNDONE, ...(isAway ? [AFK_UNDONE] : []), ...(isLoading ? [LOADING] : [])]);
+      foundBy<string>(text, [...(isAway ? [AFK_UNDONE] : []), ...(isLoading ? [LOADING] : [])]);
   };
 
   try {
