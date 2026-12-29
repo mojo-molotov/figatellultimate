@@ -587,10 +587,12 @@ function pointsLeft(text: string): number {
   let section:
     | {
         readonly depth: number;
+        readonly inlineParagraph: boolean;
         items: number;
         ordered: boolean | undefined;
         subDepth: number | undefined;
         pendingSlot: boolean;
+        canCancel: boolean;
       }
     | undefined;
 
@@ -604,15 +606,21 @@ function pointsLeft(text: string): number {
         section.items = block.children.length;
         section.ordered = ordered;
         section.pendingSlot = false;
+        section.canCancel = false;
         continue;
       }
 
-      if (section.ordered === true && ordered) {
+      if (section.ordered === true && ordered && (block.start ?? 1) > 1) {
         total += block.children.length;
         section.items += block.children.length;
         continue;
       }
 
+      section = undefined;
+      continue;
+    }
+
+    if (block.type === 'thematicBreak') {
       section = undefined;
       continue;
     }
@@ -625,6 +633,7 @@ function pointsLeft(text: string): number {
           if (!section.pendingSlot) total += 1;
 
           section.pendingSlot = false;
+          section.canCancel = false;
           continue;
         }
 
@@ -641,20 +650,19 @@ function pointsLeft(text: string): number {
       if (section !== undefined) {
         const trimmed = markdownText(block).trim();
 
-        if (
-          section.pendingSlot &&
-          section.items === 0 &&
-          section.subDepth === undefined &&
-          EMPTY_FOLLOW_UP.test(trimmed)
-        ) {
+        if (section.canCancel && EMPTY_FOLLOW_UP.test(trimmed)) {
           total -= 1;
           section = undefined;
           continue;
         }
 
-        if (section.items > 0 && section.ordered !== true) section = undefined;
+        if (section.inlineParagraph && section.items === 0) section = undefined;
+        else if (section.items > 0 && section.ordered !== true) section = undefined;
+        else section.canCancel = false;
       }
     } else {
+      if (section !== undefined) section.canCancel = false;
+
       continue;
     }
 
@@ -662,7 +670,18 @@ function pointsLeft(text: string): number {
       const title = line.trim();
       const match = FOLLOW_UP_TRIGGER.exec(title);
 
-      if (!match) continue;
+      if (!match) {
+        if (section !== undefined && title !== '') {
+          if (section.canCancel && EMPTY_FOLLOW_UP.test(title)) {
+            total -= 1;
+            section = undefined;
+          } else {
+            section.canCancel = false;
+          }
+        }
+
+        continue;
+      }
 
       const inline = match[1]?.trim();
 
@@ -672,17 +691,27 @@ function pointsLeft(text: string): number {
           continue;
         }
 
+        section = {
+          depth: block.type === 'heading' ? block.depth : 0,
+          inlineParagraph: block.type === 'paragraph',
+          items: 0,
+          ordered: undefined,
+          subDepth: undefined,
+          pendingSlot: true,
+          canCancel: false,
+        };
         total += 1;
-        section = undefined;
         continue;
       }
 
       section = {
         depth: block.type === 'heading' ? block.depth : 0,
+        inlineParagraph: false,
         items: 0,
         ordered: undefined,
         subDepth: undefined,
         pendingSlot: true,
+        canCancel: true,
       };
       total += 1;
     }
