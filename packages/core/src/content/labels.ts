@@ -44,7 +44,7 @@ const OPTIONAL_TITLE = String.raw`(?:\s+(?:"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[
 export const ADDRESS: string = String.raw`\s*(?:(?:<(?<angle>[^<>\n]*)>|(?<bare>(?:${bare})+))${OPTIONAL_TITLE}\s*)?\)`;
 
 // Only the diagnostic reader accepts extra words. Stop as soon as the rest is a title.
-const word = String.raw`(?:(?![\[\]<>])(?:${bare}))`;
+const word = String.raw`(?:(?!\!\[|[<>])(?:${bare}))`;
 const spaced = String.raw`\s*(?<spaced>\/(?!\/)${word}*(?: +${word}+)+?)${OPTIONAL_TITLE}\s*\)`;
 
 /** Prefer a valid destination, then recover local paths with bare spaces for the CLI. */
