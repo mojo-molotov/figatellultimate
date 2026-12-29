@@ -97,28 +97,26 @@ function sectionOf(body: string, title: string): readonly string[] {
   return (next === -1 ? rest : rest.slice(0, next)).filter((line) => line !== '');
 }
 
-const workflowRuns = v.array(
-  v.object({ id: v.optional(v.number()), status: v.string(), conclusion: v.nullable(v.string()) }),
-);
+const workflowRuns = v.array(v.object({ id: v.number(), status: v.string(), conclusion: v.nullable(v.string()) }));
 
-const workflowJobs = v.array(
-  v.object({
-    id: v.number(),
-    name: v.string(),
-    status: v.string(),
-    conclusion: v.nullable(v.string()),
-    steps: v.optional(
-      v.array(
-        v.object({
-          name: v.optional(v.string()),
-          status: v.string(),
-          conclusion: v.nullable(v.string()),
-        }),
-      ),
-      [],
+const workflowJob = v.object({
+  id: v.number(),
+  name: v.string(),
+  status: v.string(),
+  conclusion: v.nullable(v.string()),
+  steps: v.optional(
+    v.array(
+      v.object({
+        name: v.optional(v.string()),
+        status: v.string(),
+        conclusion: v.nullable(v.string()),
+      }),
     ),
-  }),
-);
+    [],
+  ),
+});
+
+const workflowJobs = v.array(workflowJob);
 
 const checkAnnotations = v.array(v.object({ message: v.string() }));
 
@@ -145,20 +143,29 @@ const defaultMacosLocalSeam: MacosLocalSeam = {
   },
 };
 
-/** How a workflow stands on a commit: `success`, or why it is not green. */
-function stateOf(gh: Gh, workflow: string, head: string): string {
-  const [last] = v.parse(
+/** gh emits one compact JSON array per page when --jq projects an array. */
+function pages(gh: Gh, endpoint: string, query: string): unknown[] {
+  return read(gh, ['api', '--paginate', endpoint, '--jq', query])
+    .split(/\r?\n/)
+    .filter((line) => line !== '')
+    .flatMap((line) => v.parse(v.array(v.unknown()), JSON.parse(line)));
+}
+
+type WorkflowRun = v.InferOutput<typeof workflowRuns>[number];
+
+function runsOnHead(gh: Gh, workflow: string, head: string): WorkflowRun[] {
+  return v.parse(
     workflowRuns,
-    JSON.parse(
-      read(gh, [
-        'api',
-        `repos/{owner}/{repo}/actions/workflows/${workflow}/runs?head_sha=${head}`,
-        '--jq',
-        '[.workflow_runs[] | {status, conclusion}]',
-      ]),
+    pages(
+      gh,
+      `repos/{owner}/{repo}/actions/workflows/${workflow}/runs?head_sha=${head}&per_page=100`,
+      '[.workflow_runs[] | {id, status, conclusion}]',
     ),
   );
+}
 
+/** How a workflow stands on a commit: `success`, or why it is not green. */
+function stateOf(last: WorkflowRun | undefined): string {
   if (last === undefined) return 'not run';
 
   return last.status === 'completed' ? (last.conclusion ?? 'no conclusion') : last.status;
@@ -169,6 +176,7 @@ function macosLocalProofProblems(
   gh: Gh,
   notGreenLines: readonly string[],
   proofLine: string,
+  last: WorkflowRun | undefined,
   head: string,
   local: MacosLocalSeam,
 ): readonly string[] {
@@ -191,19 +199,7 @@ function macosLocalProofProblems(
   if (parsed.runId === null)
     return ['macos.yml local-proof must name the failed GitHub Actions run ID (`run=<id>`), never `run=local`.'];
 
-  const [last] = v.parse(
-    workflowRuns,
-    JSON.parse(
-      read(gh, [
-        'api',
-        `repos/{owner}/{repo}/actions/workflows/macos.yml/runs?head_sha=${head}`,
-        '--jq',
-        '[.workflow_runs[] | {id, status, conclusion}]',
-      ]),
-    ),
-  );
-
-  if (last === undefined || last.id === undefined)
+  if (last === undefined)
     return ['macos.yml has no completed GitHub Actions run on this head: dispatch macos.yml first.'];
 
   if (last.status !== 'completed')
@@ -305,47 +301,46 @@ function macosLocalProofProblems(
   return [];
 }
 
-/** Ensures a free-text `macos.yml` entry under `## Not green` never bypasses a completed job that executed steps. */
-function macosCompletedFailureProblems(gh: Gh, head: string): readonly string[] {
-  const [last] = v.parse(
-    workflowRuns,
-    JSON.parse(
-      read(gh, [
-        'api',
-        `repos/{owner}/{repo}/actions/workflows/macos.yml/runs?head_sha=${head}`,
-        '--jq',
-        '[.workflow_runs[] | {id, status, conclusion}]',
-      ]),
-    ),
-  );
+const historicalJobs = v.array(v.object({ ...workflowJob.entries, completed_at: v.nullable(v.string()) }));
 
-  if (last === undefined || last.status !== 'completed' || last.conclusion === 'success' || last.id === undefined)
-    return [];
+/** A retry can copy a prior success under a new job ID. Only a later completion of that same job clears a failure. */
+function macosCompletedFailureProblems(gh: Gh, runs: readonly WorkflowRun[]): readonly string[] {
+  const successes = new Map<string, number>();
+  const failures = new Map<string, number>();
 
-  const jobs = v.parse(
-    workflowJobs,
-    JSON.parse(
-      read(gh, [
-        'api',
-        `repos/{owner}/{repo}/actions/runs/${String(last.id)}/jobs`,
-        '--jq',
-        '[.jobs[] | {id, name, status, conclusion, steps: [(.steps // [])[] | {name, status, conclusion}]}]',
-      ]),
-    ),
-  );
+  for (const run of runs) {
+    const jobs = v.parse(
+      historicalJobs,
+      pages(
+        gh,
+        `repos/{owner}/{repo}/actions/runs/${String(run.id)}/jobs?filter=all&per_page=100`,
+        '[.jobs[] | {id, name, status, conclusion, completed_at, steps: [(.steps // [])[] | {status, conclusion}]}]',
+      ),
+    );
 
-  const failedWithSteps = jobs.find(
-    ({ conclusion, steps }) =>
-      conclusion !== 'success' &&
-      conclusion !== 'skipped' &&
-      steps.some((step) => step.conclusion !== null || step.status !== 'queued'),
-  );
+    for (const job of jobs) {
+      if (job.status !== 'completed' || job.conclusion === 'skipped') continue;
 
-  return failedWithSteps === undefined
-    ? []
-    : [
-        `macos.yml job "${failedWithSteps.name}" failed a real test or build step and cannot be set aside under "## Not green".`,
-      ];
+      const success = job.conclusion === 'success';
+
+      if (!success && !job.steps.some((step) => step.conclusion !== null || step.status !== 'queued')) continue;
+
+      const time = Date.parse(job.completed_at ?? '');
+
+      if (!Number.isFinite(time)) return [`macos.yml job "${job.name}" has no valid completion time.`];
+
+      const results = success ? successes : failures;
+
+      results.set(job.name, Math.max(time, results.get(job.name) ?? 0));
+    }
+  }
+
+  return [...failures]
+    .filter(([name, time]) => (successes.get(name) ?? 0) <= time)
+    .map(
+      ([name]) =>
+        `macos.yml job "${name}" failed a real test or build step and cannot be set aside under "## Not green".`,
+    );
 }
 
 /** The trains whose merge is among these commits, by the subject GitHub gives it. */
@@ -391,17 +386,20 @@ function batchProblems(
   const macosLines = notGreenLines.filter((line) => /^(?:[-*]\s+)?`macos\.yml`:\s*\S/.test(line));
   const aside = notGreenLines.flatMap((line) => /^(?:[-*]\s+)?`([^`]+)`:\s*\S/.exec(line)?.[1] ?? []);
 
+  const macosRuns = runsOnHead(gh, 'macos.yml', head);
+
   const late = BATCH_WORKFLOWS.filter((workflow) => !aside.includes(workflow))
-    .map((workflow) => ({ workflow, state: stateOf(gh, workflow, head) }))
+    .map((workflow) => ({
+      workflow,
+      state: stateOf(workflow === 'macos.yml' ? macosRuns[0] : runsOnHead(gh, workflow, head)[0]),
+    }))
     .filter(({ state }) => state !== 'success');
 
   const macosProofErrors =
     macosLines.length > 1
       ? ['Multiple `macos.yml` entries under "## Not green": list `macos.yml` once.']
-      : macosLines.length === 1
-        ? /^(?:[-*]\s+)?`macos\.yml`:\s+local-proof\b/i.test(macosLines[0] ?? '')
-          ? macosLocalProofProblems(gh, notGreenLines, macosLines[0] ?? '', head, local)
-          : macosCompletedFailureProblems(gh, head)
+      : /^(?:[-*]\s+)?`macos\.yml`:\s+local-proof\b/i.test(macosLines[0] ?? '')
+        ? macosLocalProofProblems(gh, notGreenLines, macosLines[0] ?? '', macosRuns[0], head, local)
         : [];
 
   return [
@@ -422,6 +420,7 @@ function batchProblems(
       : ['Its description says nothing under "## Tests reviewed": go through the tests changed since the last batch.']),
     ...lessonProblems(gh, body, head, skills),
     ...macosProofErrors,
+    ...macosCompletedFailureProblems(gh, macosRuns),
     ...(late.length === 0
       ? []
       : [
