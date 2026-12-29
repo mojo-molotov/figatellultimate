@@ -67,6 +67,8 @@ function mountPackagesOverview(rt: DashRuntime, raw: unknown): void {
   if (panel === null) return;
 
   const card = rt.el('section', 'card');
+
+  card.id = 'packages-overview';
   const head = rt.el('div', 'card-head');
   const text = rt.el('div');
 
@@ -150,6 +152,8 @@ function mountPackagesSizes(rt: DashRuntime, raw: unknown): void {
   );
 
   const card = rt.el('section', 'card');
+
+  card.id = 'packages-sizes';
   const head = rt.el('div', 'card-head');
   const text = rt.el('div');
   const controls = rt.el('div', 'controls');
@@ -355,6 +359,8 @@ function mountPackagesApi(rt: DashRuntime, raw: unknown): void {
     .sort((a, b) => order.indexOf(a.verdict) - order.indexOf(b.verdict));
 
   const card = rt.el('section', 'card');
+
+  card.id = 'packages-api';
   const head = rt.el('div', 'card-head');
   const text = rt.el('div');
   const filters = rt.el('div', 'controls');
@@ -366,11 +372,19 @@ function mountPackagesApi(rt: DashRuntime, raw: unknown): void {
   let verdict = '';
   let indirect = false;
 
+  const option = (label: string, value: string): HTMLOptionElement => {
+    const node = rt.el('option', undefined, label);
+
+    node.value = value;
+
+    return node;
+  };
+
   count.setAttribute('role', 'status');
   text.append(rt.el('h2', undefined, 'Exports added, removed or changed'), count);
-  choice.append(new Option('All packages', ''));
+  choice.append(option('All packages', ''));
 
-  for (const name of new Set(changes.map(({ pkg }) => pkg))) choice.append(new Option(name, name));
+  for (const name of new Set(changes.map(({ pkg }) => pkg))) choice.append(option(name, name));
 
   const buttons = [
     ['', 'All'],
@@ -579,6 +593,8 @@ export function renderPackagesDashboard(
       {
         label: 'Breaking changes',
         tab: 'api',
+        target: 'packages-api',
+        targetLabel: 'Exports added, removed or changed',
         value: String(breaking),
         tone: short > 0 ? 'bad' : breaking > 0 ? 'warn' : 'ok',
         sub: short > 0 ? 'Some are not announced' : breaking > 0 ? 'All announced' : 'None is certain',
@@ -586,6 +602,8 @@ export function renderPackagesDashboard(
       {
         label: 'To check',
         tab: 'api',
+        target: 'packages-api',
+        targetLabel: 'Exports added, removed or changed',
         value: String(check),
         tone: check > 0 ? 'warn' : 'ok',
         sub: 'The compiler cannot settle them',
@@ -593,12 +611,16 @@ export function renderPackagesDashboard(
       {
         label: 'Packages changed',
         tab: 'overview',
+        target: 'packages-overview',
+        targetLabel: 'Each package against npm',
         value: `${String(changed)} / ${String(packages.length)}`,
         sub: 'In their public API',
       },
       {
         label: 'Weight in Gzip',
         tab: 'sizes',
+        target: 'packages-sizes',
+        targetLabel: 'Weight of each entry',
         value: `${(weight(packages, 'now') / 1024).toFixed(1)} KiB`,
         sub:
           known.length === 0
