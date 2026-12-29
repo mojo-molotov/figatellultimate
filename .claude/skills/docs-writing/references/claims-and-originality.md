@@ -15,6 +15,14 @@ If sources conflict, compare dates, methods and scope. Explain material disagree
 
 Draft an outline from the reader’s decisions and the facts in the notes. Close the source prose, choose an example from the intended reader’s situation and write the explanation. Keep required command names, factual terms and necessary step order accurate.
 
+From the repository root, compare each draft passage with the source excerpt it draws on. Use local plain text files outside the checkout for both, substituting their paths in this command.
+
+```sh
+node .claude/skills/backlog-authoring/scripts/similarity-check.mts --draft draft.txt --source source.txt
+```
+
+The check prints `FLAGGED` and exits 1 when the source contains at least a quarter of the draft’s distinct five-word sequences. Inspect the matches, account for necessary terms and attributed quotations, then rewrite copied prose and rerun the check. A command error leaves the review incomplete. Even an `OK` can miss a short phrase, a translation or a borrowed outline.
+
 Compare the finished draft with each source, including sources in another language. Check the sequence of headings, transitions, examples, unusual analogies and distinctive phrases. Flag a matching progression of ideas or an unusual shared example even if the words differ. A synonym swap or literal translation leaves the problem in place.
 
 Record the affected draft passage and source section. Rebuild the passage from the underlying evidence with a different example or organizing question. If the original words are essential, use a short attributed quotation where permitted. Check the license and any required credit before reusing text, code or illustrations. Omit material when permission is unclear. Compare again before removing the flag.
