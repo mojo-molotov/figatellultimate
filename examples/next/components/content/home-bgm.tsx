@@ -141,7 +141,8 @@ export function HomeBgmToggle({
   readonly onEnabledChange: (next: boolean) => void;
 }): ReactNode {
   const { enabled } = useHomeSound();
-  const [selectedTrack] = useState<string>(() => pickInitialTrack(HOME_BGM_TRACKS, Math.random));
+  const [selectedTrack, setSelectedTrack] = useState<string>(HOME_BGM_TRACKS[0]);
+  const selectedTrackRef = useRef<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const desktopRef = useRef(desktop);
@@ -358,7 +359,10 @@ export function HomeBgmToggle({
       let buffer = bufferRef.current;
 
       if (buffer === null) {
-        loadingRef.current ??= fetch(selectedTrack)
+        const track = (selectedTrackRef.current ??= pickInitialTrack(HOME_BGM_TRACKS, Math.random));
+
+        setSelectedTrack(track);
+        loadingRef.current ??= fetch(track)
           .then((response) => (response.ok ? response.arrayBuffer() : null))
           .then((data) => (data === null ? null : graph.ctx.decodeAudioData(data)))
           .catch(() => null);
@@ -399,7 +403,7 @@ export function HomeBgmToggle({
     } catch {
       // Quiet fallback when Web Audio or codec playback is blocked or unsupported.
     }
-  }, [scheduleDeck, selectedTrack, stopSourcesImmediately]);
+  }, [scheduleDeck, stopSourcesImmediately]);
 
   // Hydrate persisted preference on desktop without triggering autoplay before a user gesture.
   useEffect(() => {
