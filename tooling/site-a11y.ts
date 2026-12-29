@@ -102,20 +102,27 @@ async function browseStarter(page: Page, origin: string): Promise<void> {
     const prefix = locale === 'fr' ? '' : '/en';
     const home = new URL(prefix || '/', origin).href;
 
+    const headings = page.locator(`html[lang="${locale}"]`);
+    const french = locale === 'fr';
+
+    const destinations = [
+      ['/blog', 'Blog'],
+      ['/blog/news', french ? 'Actualités' : 'News'],
+      ['/blog/news/first-post', french ? 'Premier billet' : 'First post'],
+      ['/blog/news/second-post', french ? 'Second billet' : 'Second post'],
+    ] as const;
+
     await page.goto(home);
     await page.waitForURL(home);
-    await page.locator(`html[lang="${locale}"] h1`).first().waitFor();
+    await headings.getByRole('heading', { level: 1, name: french ? 'Accueil' : 'Home', exact: true }).waitFor();
 
-    for (const path of ['/blog', '/blog/news', '/blog/news/first-post', '/blog/news/second-post']) {
+    for (const [path, name] of destinations) {
       const href = prefix + path;
-
-      const heading = page.locator(`html[lang="${locale}"] h1`).first();
-      const previous = await heading.innerText();
 
       await page.locator(`a[href="${href}"]:visible`).first().click();
       await page.waitForURL(new URL(href, origin).href);
       // A client transition can update the address before it replaces the previous page.
-      await page.locator(`html[lang="${locale}"] h1`).filter({ hasNotText: previous }).first().waitFor();
+      await headings.getByRole('heading', { level: 1, name, exact: true }).waitFor();
     }
 
     if (errors.length > 0) throw new Error(`Browser errors in ${locale}: ${errors.join('\n')}`);
