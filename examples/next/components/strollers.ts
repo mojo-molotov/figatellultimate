@@ -109,11 +109,11 @@ export const STROLLERS = {
   prisuttu: { moods: ['grinning', 'surprised', 'evil'], frame: [374, 383] },
 } as const satisfies Record<CorsicamonName, Stroller>;
 
-/** The home page's parade timings, in milliseconds. */
+/** The home page's parade timings, in milliseconds, from the moment its closing band is in view. */
 export const PARADE = {
-  first: [12000, 18000],
+  first: [1000, 2500],
   /** From a group's last start to the next group's first start. */
-  between: [35000, 55000],
+  between: [15000, 24000],
   /** Between successive starts in the same group. */
   stagger: [1200, 2400],
   crossing: [8000, 11000],

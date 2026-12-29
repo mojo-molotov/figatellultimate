@@ -37,9 +37,9 @@ const replay = (values: readonly number[]): (() => number) => {
 };
 
 describe("the example's strolling Corsicamons", () => {
-  it('leaves time to start reading and a quiet pause between groups on the home page', () => {
-    expect(PARADE.first[0]).toBeGreaterThanOrEqual(10_000);
-    expect(PARADE.between[0] - PARADE.crossing[1]).toBeGreaterThanOrEqual(20_000);
+  it('comes soon after the closing band of the home page, then pauses between two groups', () => {
+    expect(PARADE.first[1]).toBeLessThanOrEqual(3000);
+    expect(PARADE.between[0] - PARADE.crossing[1]).toBeGreaterThanOrEqual(4000);
   });
 
   it('stages groups of up to three with separate starts and time for their crossings to overlap', () => {

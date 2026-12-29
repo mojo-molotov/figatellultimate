@@ -41,6 +41,7 @@ export const siteKit = createNextSite(siteCore, {
         { value: 'blog', label: t('ui.collections.blog') },
       ],
     },
+    initial: { filter: ['docs'] },
   },
   head: { feedSegment: 'feed.xml', feedCollection: 'blog' },
   header: {

@@ -1,12 +1,6 @@
 /**
- * Pure choreography state, geometry and asset metadata for the desktop hero CTA sunburst and comic-bubble spiral
+ * Pure choreography state and asset metadata for the desktop hero CTA sunburst and comic-bubble spiral
  * (`home-cta-stage.tsx`).
- *
- *     bubble rect, CTA rect ──> bubbleFlightVector ──> { dx, dy } to CTA center
- *     count, step           ──> bubblePhasesForStep ──> hidden / visible / absorbed per bubble
- *
- * Key design decision: keeping the phase transitions and flight-vector geometry pure lets unit tests verify every
- * animation state and reset path deterministically without browser timers or layout queries.
  */
 import type { CorsicamonName } from '../strollers.ts';
 
@@ -17,7 +11,7 @@ export const HERO_MASCOT = {
   frame: [376, 384],
 } as const;
 
-/** Conditions governing whether the desktop hero sunburst and spiral flight run. */
+/** Conditions governing whether the desktop hero sunburst and bubble wave run. */
 export interface HeroChoreographyGate {
   readonly desktop: boolean;
   readonly finePointer: boolean;

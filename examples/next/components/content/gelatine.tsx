@@ -54,7 +54,8 @@ export function Gelatine({ className, children, 'data-slot': slot = 'corsicamon-
   const replay = (): void => {
     const element = box.current;
 
-    if (element === null || !window.matchMedia(WOBBLES).matches) return;
+    // The home page's logo has its own dance while the music plays: a wobble on top of it would not be seen.
+    if (element === null || 'dancing' in element.dataset || !window.matchMedia(WOBBLES).matches) return;
 
     wobble.current?.cancel();
     cancelAnimationFrame(frame.current);

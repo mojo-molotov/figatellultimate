@@ -1,40 +1,117 @@
 /**
- * Pure audio math, track selection, loop scheduling and preference helpers for the desktop home page background music
- * (`home-bgm.tsx`).
+ * Pure audio math, random draws, beat grid and preference helpers for the desktop home page background music
+ * (`home-bgm-engine.ts`, `home-bgm.tsx`).
  *
  *     viewport + CTA centers ──> ctaProximity ──> cutoffForProximity & ctaWetForProximity
- *     deck start + brake point ──> loopTimeline ──> brake, standstill and next start, on the audio clock
+ *     measured drops ──> playbackRateOf, positionAt ──> two tracks on the same beat
+ *     measured loudness of both ──> blendOf, transitionsFor ──> how early one rises, how the other leaves
+ *     beats since a hand took the record ──> needleAt ──> brake, spinback, scratch, roll
  *
  * Key design decisions:
- *     - All DSP curves, proximity math, loop times and storage fallbacks live here as pure functions so unit tests
- *       verify every boundary without a Web Audio context or browser timers.
- *     - The loop is one turntable: a pass stops before the next one starts. Two passes bent in speed at once are out of
- *       tune with each other, whatever their crossfade.
- *     - Each track brakes on its last beat at full level (`brakeAtSec`, measured), not near the end of its file: a
- *       track that dies away for eight seconds would brake in silence.
+ *     - All curves, positions, draws and storage fallbacks live here as pure functions, so unit tests verify every
+ *       boundary without a Web Audio context or browser timers.
+ *     - The three tracks have almost the same tempo: each plays at `TEMPO`, less than 1 % away from its own, so that
+ *       two of them stay on the same beat for as long as they are heard together.
+ *     - A livelier track is announced early and rises little by little; a calmer one takes over quickly, and the lively
+ *       one lingers over it. The same mix for all made a jump in one direction and a hole in the other.
+ *     - A brake, a spinback, a scratch and a roll are the same thing: a needle whose position is given for each moment.
+ *       One function moves it, so that the engine renders any of them, backwards too, which no `playbackRate` does.
+ *     - A drop is where the drums and the bass come back after a break. A track comes in on one and leaves on another,
+ *       never on its soft beginning.
  */
 
-/** A bundled track, and the second of its last beat at full level, where the turntable brakes. */
+/** A bundled track, its measured tempo, and the two drops between which it loops, in seconds. */
 export interface HomeBgmTrack {
   readonly src: string;
-  readonly brakeAtSec: number;
+  readonly bpm: number;
+  readonly dropSec: number;
+  readonly loopEndSec: number;
+  /** How loud its loop is to the ear, in LUFS, measured: how lively it feels beside the others. */
+  readonly loudness: number;
 }
 
+const track = (
+  name: string,
+  bpm: number,
+  firstBeatSec: number,
+  [drop, loopEnd]: readonly [number, number],
+  loudness: number,
+): HomeBgmTrack => ({
+  src: `/audio/bgm/${name}.ogg`,
+  bpm,
+  dropSec: firstBeatSec + (drop * 60) / bpm,
+  loopEndSec: firstBeatSec + (loopEnd * 60) / bpm,
+  loudness,
+});
+
 /** Available background music tracks bundled in `examples/next/public/audio/bgm/`. */
-export const HOME_BGM_TRACKS = [
-  { src: '/audio/bgm/homepage-background-music-1.ogg', brakeAtSec: 65.64 },
-  { src: '/audio/bgm/homepage-background-music-2.ogg', brakeAtSec: 43.04 },
-  { src: '/audio/bgm/homepage-background-music-3.ogg', brakeAtSec: 41.99 },
-] as const satisfies readonly HomeBgmTrack[];
+export const HOME_BGM_TRACKS: readonly [HomeBgmTrack, ...HomeBgmTrack[]] = [
+  track('homepage-background-music-1', 171, 0.032, [36, 164], -13.7),
+  track('homepage-background-music-2', 170.08, 0.358, [31, 95], -12.3),
+  track('homepage-background-music-3', 169.86, 0.329, [67, 99], -13.3),
+];
 
-/** How long the turntable takes to stop, in seconds. */
-export const BRAKE_SEC = 1.2;
+/** The tempo every track is played at, in beats a minute. */
+export const TEMPO = 170.3;
 
-/** How long it stands still before the next pass, in seconds. */
-export const STANDSTILL_SEC = 0.3;
+/** One beat at that tempo, in seconds. The logo's animation counts on it (`globals.css`). */
+export const BEAT_SEC = 60 / TEMPO;
 
-/** How long it takes to reach full speed: it then has played 0.35 s, just before the first beat of each track. */
-export const SPIN_UP_SEC = 0.7;
+/** Beats between two drops. */
+export const PHRASE_BEATS = 32;
+
+/** Beats a track keeps the bass before it gives it to the next one: a whole number of every track's loop. */
+export const TURN_BEATS = 128;
+
+/** Beats during which both tracks are heard, before the bass changes hands and after. */
+export interface Blend {
+  readonly leadBeats: number;
+  readonly tailBeats: number;
+}
+
+/** From how many LUFS apart one track feels livelier than the other. */
+const LIVELIER_BY = 0.5;
+
+/**
+ * How a track leaves, on the last beats before the drop: a phaser carries it past the drop, its record is braked or spun
+ * back, the next one is scratched over it, or its last beat rolls faster and faster.
+ */
+export const TRANSITIONS = ['phaser', 'brake', 'spinback', 'scratch', 'roll'] as const;
+
+/** One of the five transitions. */
+export type Transition = (typeof TRANSITIONS)[number];
+
+/** A transition where a hand is on the record. */
+export type HandMove = Exclude<Transition, 'phaser'>;
+
+/** How long the hand stays on the record, in beats, up to the drop. */
+export const HAND_BEATS: Readonly<Record<HandMove, number>> = { brake: 3, spinback: 3, scratch: 4, roll: 4 };
+
+/** Where the needle is, in beats from where the hand took the record, and how open the fader is. */
+export interface Needle {
+  readonly position: number;
+  readonly gain: number;
+}
+
+/** The scratch, stroke by stroke: how long, and up to where, in beats. Two slow ones, two quick ones, a last slow one. */
+const STROKES = [
+  [0.5, 0.8],
+  [0.5, 0],
+  [0.5, 0.8],
+  [0.5, 0],
+  [0.25, 0.5],
+  [0.25, 0],
+  [0.25, 0.5],
+  [0.25, 0],
+  [0.5, 0.8],
+  [0.5, 0],
+] as const;
+
+/** The roll's slices, in beats: a beat, two halves, four quarters, eight eighths. */
+const SLICES = [1, 0.5, 0.5, 0.25, 0.25, 0.25, 0.25, ...Array.from({ length: 8 }, () => 0.125)];
+
+/** How fast a record spun back starts, in times its normal speed. */
+const SPIN_SPEED = 9;
 
 /** Storage key persisting the visitor's sound preference across reloads. */
 export const HOME_SOUND_STORAGE_KEY = 'figatellultimate-home-sound';
@@ -54,13 +131,6 @@ export interface SoundStorage {
   setItem(key: string, value: string): void;
 }
 
-/** When a pass brakes, stands still and gives way to the next one, in seconds of the audio clock. */
-export interface LoopTimeline {
-  readonly brakesAt: number;
-  readonly stopsAt: number;
-  readonly nextStartsAt: number;
-}
-
 /**
  * Clamps a numeric value into `[min, max]`.
  *
@@ -76,22 +146,22 @@ export function clamp(value: number, min: number, max: number): number {
 }
 
 /**
- * Picks one track randomly from `tracks` on initial home page load.
+ * Draws one item at random among those not just used: the same track, or the same transition, never comes twice in a
+ * row.
  *
- * @param tracks - Non-empty track list.
+ * @param items - All the items.
+ * @param used - Those to leave out. When they are all, the draw is made among all of them.
  * @param random - Random generator returning a number in `[0, 1)`.
- * @returns The selected track.
+ * @returns The item drawn.
  *
  * @example
- * pickInitialTrack(HOME_BGM_TRACKS, () => 0.5).src; // '/audio/bgm/homepage-background-music-2.ogg'
+ * pickOther(['a', 'b', 'c'], ['a'], () => 0.9); // 'c'
  */
-export function pickInitialTrack(
-  tracks: readonly [HomeBgmTrack, ...HomeBgmTrack[]],
-  random: () => number,
-): HomeBgmTrack {
-  const index = clamp(Math.floor(random() * tracks.length), 0, tracks.length - 1);
+export function pickOther<T>(items: readonly [T, ...T[]], used: readonly T[], random: () => number): T {
+  const others = items.filter((item) => !used.includes(item));
+  const from = others.length > 0 ? others : items;
 
-  return tracks[index] ?? tracks[0];
+  return from[clamp(Math.floor(random() * from.length), 0, from.length - 1)] ?? items[0];
 }
 
 /**
@@ -141,24 +211,143 @@ export function ctaWetForProximity(proximity: number): number {
 }
 
 /**
- * Computes when a pass brakes and when the next one starts.
+ * How fast to play a track so that it is at `TEMPO`.
  *
- * A turntable that gains speed evenly plays half of what it would at full speed, so a pass that spins up reaches its
- * brake point later than one that starts at full speed.
+ * @param track - The track.
+ * @returns Its playback rate, `1` for its own speed.
+ */
+export function playbackRateOf({ bpm }: HomeBgmTrack): number {
+  return TEMPO / bpm;
+}
+
+/**
+ * Where to start a track so that its drop falls a number of beats later: at the end of its loop, which its drop follows.
+ * It is in full swing there, unlike what comes before its first drop.
  *
- * @param startsAt - Audio clock time at which the pass starts.
- * @param brakeAtSec - Position in the track where the turntable brakes.
- * @param spinsUp - Whether the pass starts from a standstill, as every pass but the first does.
- * @returns The times of the audio clock at which the pass brakes and stops, and the next one starts.
+ * @param track - The track.
+ * @param beatsBefore - Beats of `TEMPO` between the start and the drop.
+ * @returns The position in the track, in seconds.
  *
  * @example
- * loopTimeline(10, 40, false); // { brakesAt: 50, stopsAt: 51.2, nextStartsAt: 51.5 }
+ * positionAt({ src: '/a.ogg', bpm: 120, dropSec: 10, loopEndSec: 20, loudness: -12 }, 4); // 18
  */
-export function loopTimeline(startsAt: number, brakeAtSec: number, spinsUp: boolean): LoopTimeline {
-  const brakesAt = startsAt + brakeAtSec + (spinsUp ? SPIN_UP_SEC / 2 : 0);
-  const stopsAt = brakesAt + BRAKE_SEC;
+export function positionAt(track: HomeBgmTrack, beatsBefore: number): number {
+  return track.loopEndSec - (beatsBefore * 60) / track.bpm;
+}
 
-  return { brakesAt, stopsAt, nextStartsAt: stopsAt + STANDSTILL_SEC };
+/**
+ * How long two tracks overlap, by how lively each one is.
+ *
+ * @param from - The track that leaves.
+ * @param to - The one that arrives.
+ * @returns Twice as long before the drop for a livelier track, twice as long after it for a calmer one.
+ */
+export function blendOf(from: HomeBgmTrack, to: HomeBgmTrack): Blend {
+  const rise = to.loudness - from.loudness;
+
+  return { leadBeats: rise > LIVELIER_BY ? 32 : 16, tailBeats: rise < -LIVELIER_BY ? 32 : 16 };
+}
+
+/**
+ * Where a looping track is, some beats before or after one of its drops.
+ *
+ * @param track - The track.
+ * @param beats - Beats of `TEMPO` since that drop.
+ * @returns The position in the track, in seconds, inside its loop.
+ *
+ * @example
+ * positionIn({ src: '/a.ogg', bpm: 120, dropSec: 10, loopEndSec: 20, loudness: -12 }, 22); // 11
+ */
+export function positionIn(track: HomeBgmTrack, beats: number): number {
+  const loop = track.loopEndSec - track.dropSec;
+  const since = (beats * 60) / track.bpm;
+
+  return track.dropSec + (((since % loop) + loop) % loop);
+}
+
+/**
+ * The transitions that suit two tracks: those that build up towards a livelier one, those that come down to a calmer one.
+ *
+ * @param from - The track that leaves.
+ * @param to - The one that arrives.
+ * @returns The transitions to draw from.
+ */
+export function transitionsFor(from: HomeBgmTrack, to: HomeBgmTrack): readonly [Transition, ...Transition[]] {
+  const rise = to.loudness - from.loudness;
+
+  if (rise > LIVELIER_BY) return ['roll', 'scratch', 'spinback'];
+
+  return rise < -LIVELIER_BY ? ['phaser', 'brake', 'spinback'] : TRANSITIONS;
+}
+
+/**
+ * What a hand does to a record: the needle's position, which goes back when the hand does.
+ *
+ * @param move - The transition.
+ * @param beat - Beats since the hand took the record.
+ * @returns The needle.
+ *
+ * @example
+ * needleAt('brake', 3).position; // 1.5: three beats of a record slowing down to a stop
+ */
+export function needleAt(move: HandMove, beat: number): Needle {
+  const beats = HAND_BEATS[move];
+  const part = clamp(beat / beats, 0, 1);
+
+  if (move === 'brake') return { position: beats * (part - part ** 2 / 2), gain: clamp((1 - part) * 8, 0, 1) };
+
+  if (move === 'spinback')
+    return { position: (-beats * SPIN_SPEED * (1 - (1 - part) ** 2.5)) / 2.5, gain: clamp((1 - part) * 2.5, 0, 1) };
+
+  let start = 0;
+
+  if (move === 'roll') {
+    for (const slice of SLICES) {
+      const inside = beat - start;
+
+      // A slice's edges are closed for some milliseconds, or each would click.
+      if (inside < slice)
+        return { position: inside, gain: (0.7 + part * 0.3) * clamp(Math.min(inside, slice - inside) * 80, 0, 1) };
+
+      start += slice;
+    }
+  } else {
+    let from = 0;
+
+    for (const [length, to] of STROKES) {
+      const inside = (beat - start) / length;
+
+      // A hand speeds up then slows down, and the sound dies where it turns back.
+      if (inside < 1)
+        return {
+          position: from + ((to - from) * (1 - Math.cos(Math.PI * inside))) / 2,
+          gain: clamp(Math.sin(Math.PI * inside) * 3, 0, 1),
+        };
+
+      start += length;
+      from = to;
+    }
+  }
+
+  return { position: 0, gain: 0 };
+}
+
+/**
+ * The first moment the bass can change hands: on a drop, with time left to bring the next track in.
+ *
+ * @param plannedAt - The drop planned, on the audio clock.
+ * @param now - The audio clock.
+ * @param leadBeats - Beats the next track is heard before the drop.
+ * @returns The planned drop, or the first one after it that leaves a whole lead.
+ *
+ * @example
+ * nextDropAt(100, 20, 16); // 100
+ */
+export function nextDropAt(plannedAt: number, now: number, leadBeats: number): number {
+  const phrase = PHRASE_BEATS * BEAT_SEC;
+  const late = now + leadBeats * BEAT_SEC - plannedAt;
+
+  return plannedAt + Math.max(0, Math.ceil(late / phrase)) * phrase;
 }
 
 /**

@@ -24,17 +24,50 @@ export interface DialoguePanelSpec {
   readonly sprite: CorsicamonName;
   readonly accent: string;
   readonly frame: readonly [number, number];
-  /** Where its face is across the picture, in percent: a narrow panel shows only that part. */
-  readonly face: number;
+  /**
+   * Its face's center in each mood it plays, across and down that picture, in percent. Measured one by one: the pictures
+   * were not all cut alike, and an arm or a headband's knot moves the middle of a picture away from its character's.
+   */
+  readonly faces: Readonly<Record<string, readonly [number, number]>>;
 }
 
-/** Ordered panel definitions reusing `STROLLERS` trimmed frame dimensions so emotion swaps never jump. */
+/** Ordered panel definitions. */
 export const DIALOGUE_PANELS: readonly DialoguePanelSpec[] = [
-  { id: 'figatellu', sprite: 'figatellu', accent: '#c2410c', frame: STROLLERS.figatellu.frame, face: 50 },
-  { id: 'castagna', sprite: 'castagna', accent: '#b45309', frame: STROLLERS.castagna.frame, face: 68 },
-  { id: 'casu-martzu', sprite: 'casu-martzu', accent: '#15803d', frame: STROLLERS['casu-martzu'].frame, face: 46 },
-  { id: 'pietra', sprite: 'pietra', accent: '#1d4ed8', frame: STROLLERS.pietra.frame, face: 50 },
-  { id: 'coppa', sprite: 'coppa', accent: '#9f1239', frame: STROLLERS.coppa.frame, face: 36 },
+  {
+    id: 'figatellu',
+    sprite: 'figatellu',
+    accent: '#c2410c',
+    frame: STROLLERS.figatellu.frame,
+    faces: { grinning: [50, 36], smug: [50, 36], winking: [50, 36], furious: [50, 37] },
+  },
+  {
+    id: 'castagna',
+    sprite: 'castagna',
+    accent: '#b45309',
+    frame: STROLLERS.castagna.frame,
+    faces: { smiling: [42.5, 53], surprised: [42.5, 56], winking: [42.5, 53], grinning: [42.5, 55] },
+  },
+  {
+    id: 'casu-martzu',
+    sprite: 'casu-martzu',
+    accent: '#15803d',
+    frame: STROLLERS['casu-martzu'].frame,
+    faces: { suspicious: [45, 48], mocking: [45, 48], smug: [45, 48], angry: [45, 48] },
+  },
+  {
+    id: 'pietra',
+    sprite: 'pietra',
+    accent: '#1d4ed8',
+    frame: STROLLERS.pietra.frame,
+    faces: { thinking: [45, 50], smiling: [50, 50], winking: [50.5, 50], grinning: [50, 50] },
+  },
+  {
+    id: 'coppa',
+    sprite: 'coppa',
+    accent: '#9f1239',
+    frame: STROLLERS.coppa.frame,
+    faces: { smug: [46, 50], smiling: [49.5, 50], mocking: [59.5, 50], winking: [55, 50] },
+  },
 ] as const;
 
 /** One localized dialogue beat paired with a sprite mood. */
@@ -47,6 +80,89 @@ export interface DialogueBeat {
 export interface DialogueState {
   readonly activeId: DialogueId;
   readonly lineIndex: Readonly<Record<DialogueId, number>>;
+}
+
+/** How long a line stays before the character goes on by itself, in milliseconds. */
+export const LINE_MS = 5000;
+
+/**
+ * How a character plays a line, once, by its mood. Each step zooms in enough for its move: the picture is cut at the
+ * edges of its frame, and never shows them.
+ */
+export const DIALOGUE_ACTS = {
+  shake: [
+    { transform: 'none' },
+    { transform: 'scale(1.12) translateX(-3%)' },
+    { transform: 'scale(1.14) translateX(3%)' },
+    { transform: 'scale(1.14) translateX(-3%)' },
+    { transform: 'scale(1.12) translateX(2%)' },
+    { transform: 'none' },
+  ],
+  jump: [
+    { transform: 'none' },
+    { transform: 'scale(1.26) translateY(-5%)', offset: 0.25 },
+    { transform: 'scale(1.06)', offset: 0.6 },
+    { transform: 'scale(1.12)', offset: 0.8 },
+    { transform: 'none' },
+  ],
+  lean: [
+    { transform: 'none' },
+    { transform: 'scale(1.16) rotate(-3deg)', offset: 0.4 },
+    { transform: 'scale(1.14) rotate(1.5deg)', offset: 0.75 },
+    { transform: 'none' },
+  ],
+  bounce: [
+    { transform: 'none' },
+    { transform: 'scale(1.16) translateY(3%)', offset: 0.2 },
+    { transform: 'scale(1.18) translateY(-4%)', offset: 0.45 },
+    { transform: 'scale(1.08) translateY(1%)', offset: 0.75 },
+    { transform: 'none' },
+  ],
+} as const;
+
+/** How long each act lasts, in milliseconds. */
+export const ACT_MS: Readonly<Record<keyof typeof DIALOGUE_ACTS, number>> = {
+  shake: 460,
+  jump: 560,
+  lean: 900,
+  bounce: 640,
+};
+
+/**
+ * The act that suits a mood.
+ *
+ * @param mood - A line's mood.
+ * @returns A key of `DIALOGUE_ACTS`.
+ *
+ * @example
+ * actOf('furious'); // 'shake'
+ */
+export function actOf(mood: string): keyof typeof DIALOGUE_ACTS {
+  if (mood === 'furious' || mood === 'angry') return 'shake';
+
+  if (mood === 'surprised') return 'jump';
+
+  return mood === 'suspicious' || mood === 'thinking' || mood === 'smug' ? 'lean' : 'bounce';
+}
+
+/** How a character goes on moving while a line stays: a roaring laugh rocks it, anger keeps it trembling. */
+export type DialogueSway = 'rock' | 'tremble' | 'brood' | 'calm';
+
+/**
+ * The movement that suits a mood until the next line.
+ *
+ * @param mood - A line's mood.
+ * @returns Its name, as `globals.css` animates it.
+ *
+ * @example
+ * swayOf('mocking'); // 'rock'
+ */
+export function swayOf(mood: string): DialogueSway {
+  if (mood === 'furious' || mood === 'angry') return 'tremble';
+
+  if (mood === 'mocking' || mood === 'grinning') return 'rock';
+
+  return mood === 'suspicious' || mood === 'thinking' || mood === 'smug' ? 'brood' : 'calm';
 }
 
 /**
@@ -99,11 +215,12 @@ export function selectOrAdvanceDialogue(
 }
 
 /**
- * Splits a dialogue line into individual non-empty word tokens for desktop word-by-word reveal.
+ * Splits a dialogue line at its ordinary spaces, for the word-by-word reveal.
  *
  * @param text - Localized dialogue line.
  * @returns Ordered word array.
  */
 export function splitDialogueWords(text: string): readonly string[] {
-  return text.trim().split(/\s+/).filter(Boolean);
+  // Not at a no-break space: « cassé ? » keeps its mark on the line of its word.
+  return text.split(/[ \n\t]+/).filter(Boolean);
 }

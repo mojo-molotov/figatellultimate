@@ -402,7 +402,8 @@ export default en;
 /** Home page copy in reading order. */
 export const journey = {
   menu: 'Jump to a step',
-  action: 'Create my first site',
+  action: 'Create my site',
+  search: 'Search',
   hint: 'One command.\nRuns locally in minutes.',
   music: {
     label: 'Music',
@@ -412,14 +413,14 @@ export const journey = {
   intro: {
     label: 'A site you enjoy building',
     title: 'Get your weekends back.',
-    promise: 'From idea to your own live site',
+    promise: 'From idea to your own site',
     solution:
       'With figatellultimate, you write your blog or docs in simple files, preview every change and catch mistakes before you publish.',
     bubbles: ['Write in plain files', 'Every link checked', 'Translate at your pace', 'Keep your weekends'],
   },
   start: {
     label: 'Your first preview in minutes',
-    title: 'From idea to your own live site, one page at a time.',
+    title: 'Your site on your computer, one page at a time.',
     text: 'Run one command to create a small starter site on your computer. Open it in your browser and replace the first heading with your own.',
     link: 'Set up your first site',
   },
@@ -427,14 +428,11 @@ export const journey = {
     label: 'Your words in every language',
     title: 'Write once. Translate at your pace.',
     text: 'Put each language in its own folder. Open a page in two languages to compare the results. A missing picture? Your checks point you to the file.',
-    link: 'See this guide in English',
-    other: 'See it in French',
+    link: 'Write your first page',
   },
   customize: {
     label: 'A look that feels like you',
     title: 'Make your site unmistakably yours.',
-    text: 'Start with your logo and colors. Try the layout switcher at the top of this page to see how the same words feel in a different setting.',
-    link: 'Choose your look',
   },
   dialogue: {
     title: 'The maquis crew has plenty to say.',
@@ -442,7 +440,6 @@ export const journey = {
     cast: {
       figatellu: {
         name: 'Figatellu',
-        role: 'Grill master',
         lines: [
           { mood: 'grinning', text: 'We serve ready-made HTML straight off the grill, no sweating server required.' },
           { mood: 'smug', text: 'A broken link? I roast it before it ever leaves the kitchen.' },
@@ -452,7 +449,6 @@ export const journey = {
       },
       castagna: {
         name: 'Castagna',
-        role: 'Guide keeper',
         lines: [
           { mood: 'smiling', text: 'Drop a page into its folder and it finds its own seat in the menu.' },
           { mood: 'surprised', text: 'Writing in French today and English on Thursday? Nobody stops you.' },
@@ -462,7 +458,6 @@ export const journey = {
       },
       'casu-martzu': {
         name: 'Casu Martzu',
-        role: 'Build inspector',
         lines: [
           { mood: 'suspicious', text: 'I smelled a missing image from three kilometres away. Fix it first.' },
           { mood: 'mocking', text: 'Two pages fighting over the same address? Not on my watch.' },
@@ -472,7 +467,6 @@ export const journey = {
       },
       pietra: {
         name: 'Pietra',
-        role: 'Search scout',
         lines: [
           { mood: 'thinking', text: 'Readers type three letters and land straight on the page they wanted.' },
           { mood: 'smiling', text: 'The index runs right in the browser with zero monthly search bill.' },
@@ -482,7 +476,6 @@ export const journey = {
       },
       coppa: {
         name: 'Coppa',
-        role: 'Theme tailor',
         lines: [
           { mood: 'smug', text: 'Light, dark, Maquis or Scandola: your prose never skips a beat.' },
           { mood: 'smiling', text: 'Flip the palette at the top of the screen and contrast stays rock solid.' },
@@ -492,40 +485,14 @@ export const journey = {
       },
     },
   },
-  playground: {
-    title: 'Set up your future site live.',
-    lead: 'Make your choices, walk around the preview, then copy the text that creates this site.',
+  prompts: {
+    title: 'Hand the rest to your AI assistant.',
     siteNameLabel: 'Your site’s name',
-    siteNamePlaceholder: 'My site',
-    partsLabel: 'Combine whatever you like',
-    partsHint: 'Pages and a guide always come with it.',
-    parts: {
-      blog: 'Blog',
-      landing: 'Campaign pages',
-      search: 'Search',
-      tailwind: 'Tailwind CSS',
-      llms: 'Version for AI',
-    },
-    localesLabel: 'Languages',
-    locales: { fr: 'French', en: 'English' },
-    layoutLabel: 'Layout',
-    layouts: { centered: 'Centered', full: 'Full width' },
-    paletteLabel: 'Colors',
-    palettes: { maquis: 'Maquis', calanque: 'Calanque', scandola: 'Scandola' },
-    randomize: 'Surprise me',
-    randomizedStatus: 'New combination ready for {name}.',
-    preview: {
-      label: 'Preview of your site',
-      language: 'Change the preview’s language',
-      dark: 'Preview in dark mode',
-    },
-    meters: ['Speed', 'Personality', 'Quiet Sundays'],
-    promptsTitle: 'Hand the rest to your AI assistant.',
-    promptsLead: 'Pick your situation. The text follows your choices and needs no answer from the keyboard.',
-    prompts: [
+    siteNamePlaceholder: 'Your site',
+    items: [
       {
         label: 'Create the site',
-        hint: 'Paste it into Claude Code, Codex or any assistant that runs commands.',
+        hint: 'Paste it into your assistant',
         text: `Create my site with figatellultimate. Run this command as it is, it asks no question:
 
 {command}
@@ -537,7 +504,7 @@ Then, in the {folder} folder:
       },
       {
         label: 'Create the site and write its first page',
-        hint: 'Paste it into your assistant. It asks you before it writes.',
+        hint: 'Paste it into your assistant',
         text: `Create my site with figatellultimate, then write its home page with me. First run this command as it is, it asks no question:
 
 {command}
@@ -550,8 +517,8 @@ Then, in the {folder} folder:
       },
       {
         label: 'Bring my existing posts',
-        hint: 'Paste it into your assistant, opened in your current site’s folder.',
-        text: `Move my current site to figatellultimate, without touching the original files.
+        hint: 'Paste it into your assistant',
+        text: `Move my current site to figatellultimate, without touching the original files. It is in the open folder; if not, ask me where it is.
 1. Read https://figatellultimate.vercel.app/en/docs/migration.md and follow its steps.
 2. Show me your plan and wait for my approval.
 3. Create the new site with this command as it is, it asks no question:
@@ -563,31 +530,19 @@ Then, in the {folder} folder:
 6. Run npm run build, fix what it reports and list the addresses that changed.`,
       },
       {
-        label: 'Get ready to go live',
-        hint: 'Paste it into your assistant once the site exists.',
-        text: `Get my figatellultimate site ready to go live, in the {folder} folder.
-1. Read https://figatellultimate.vercel.app/en/docs/deployment.md.
-2. Ask me for the site’s address and the host I want, then set the address in site-origin.ts.
-3. Run npm run build and fix what it reports.
-4. Explain each step that is left. Publish nothing without my approval.`,
-      },
-      {
         label: 'No assistant, just the command',
-        hint: 'Paste it into your terminal. You need Node.js 24 or later.',
+        hint: 'Paste it into your terminal',
         text: '{command}',
       },
     ],
-    copy: 'Copy',
-    copiedStatus: 'Text copied.',
-    copyFailedStatus: 'The browser refused to copy. The text is selected, copy it from the keyboard.',
-    guide: 'Read the installation guide',
-    sampleNames: ['Corte Notebook', 'Calanque Workshop', 'Trail Guide', 'Scandola Studio'],
+    copy: 'Copy the text',
+    copied: 'Text copied',
   },
   explore: {
     label: 'A site where nothing gets lost',
     title: 'Your readers find the right page.',
     text: 'Add a page to your guide and it joins the menu. Try searching for “installation” above. Your readers get that same search built in.',
-    link: 'Explore the guide',
+    link: 'Try it all at home',
   },
   showcase: {
     title: 'It all comes with your site.',
@@ -644,37 +599,26 @@ Then, in the {folder} folder:
     eyebrow: 'AI-ready',
     verbs: ['Swarm', 'Megacook', 'Zerg'],
     suffix: 'it as xQc',
-    lead: 'Your pages live as plain text files in your repository. Your coding assistant reads the docs, edits a file and runs the checks before anything goes live.',
-    points: [
-      'Plain Markdown documentation that coding assistants read directly.',
-      'Predictable build checks for links, images and missing translations.',
-      'Clear project structure and guardrails so agents stay on track.',
-    ],
-  },
-  deploy: {
-    label: 'You know what goes live',
-    title: 'Catch mistakes before your readers do.',
-    text: 'Check for broken links and missing images before you replace the live site. Your host serves ready-made pages with titles and descriptions for search engines.',
-    link: 'Put your site online',
+    picture: 'xQc raises a hand to the camera: “Be quiet, let Claude cook”.',
+    chat: {
+      label: 'A chat with an AI assistant: “Okay, Claude, MEGACOOK my blog”.',
+      placeholder: 'Ask anything',
+    },
   },
   license: {
     title: 'Free and open source.',
-    lead: 'Start on your computer without an account or a credit card. Your files stay yours, wherever you host them.',
+    lead: 'Start on your computer without an account or a credit card. Your files stay yours.',
     needs: 'What you need',
     tools: ['Node.js 24 or later', 'Your text editor', 'A folder for your site'],
     badge: 'Free · MIT License',
-    benefits: ['Edit the code', 'Keep your content', 'Choose your host', 'Move at any time'],
+    benefits: ['Edit the code', 'Keep your content', 'Add your components', 'Move at any time'],
     start: 'Get started',
-    source: 'View on GitHub',
   },
   faq: { label: 'Your last doubts', title: 'What’s still holding you back?' },
   launch: {
     label: 'Launch your site tonight',
     lead: 'Ready to launch your site in {year}?',
     slogan: 'Approved by Napoleon.',
-    docsLink: 'Documentation',
-    blogLink: 'Blog',
-    sourceLink: 'GitHub',
-    copyright: '© {year} figatellultimate · MIT License',
+    copyright: '© {year} figatellultimate · MIT License · Respect the Empire and the Empire will respect you',
   },
 } as const;

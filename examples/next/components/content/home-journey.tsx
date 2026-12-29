@@ -2,19 +2,19 @@
 import type { ReactNode } from 'react';
 import { journey as en } from '../../messages/en';
 import { journey as fr } from '../../messages/fr';
-import { REPOSITORY_URL } from '../../site';
+import { CallToAction } from './call-to-action';
 import { HomeAiReady } from './home-ai-ready';
 import { HomeCtaStage } from './home-cta-stage';
 import { HomeDialogue } from './home-dialogue';
 import { HomeFinale } from './home-finale';
 import { resolveFinaleYear } from './home-finale-state';
 import { HomeLogo } from './home-logo';
-import { HomePlayground } from './home-playground';
+import { HomePrompts } from './home-prompts';
 import { HomeShowcase } from './home-showcase';
 import { JourneyTracker } from './journey-tracker';
 
 /**
- * Render the eight stages around the page's localized questions.
+ * Render the seven stages around the page's localized questions.
  *
  * @param props - The page language and its MDX questions.
  * @returns The home navigation and its sections.
@@ -30,9 +30,8 @@ export function HomeJourney({
   readonly children: ReactNode;
 }): ReactNode {
   const copy = locale === 'en' ? en : fr;
-  const docs = locale === 'en' ? '/en/docs' : '/docs';
-  const blog = locale === 'en' ? '/en/blog' : '/blog';
-  const href = docs + '/installation';
+  // The page has one goal, the site installed on the reader's computer: all its links lead there.
+  const href = locale === 'en' ? '/en/docs/installation' : '/docs/installation';
   const year = resolveFinaleYear(process.env['NEXT_PUBLIC_BUILD_YEAR']);
 
   const { license } = copy;
@@ -63,45 +62,34 @@ export function HomeJourney({
           ))}
         </ul>
         <a href={href}>{license.start}</a>
-        <a href={REPOSITORY_URL}>{license.source}</a>
       </div>
     </section>
   );
 
   // The skip link already owns #content.
-  const paths = {
-    start: '/installation',
-    write: '/content',
-    customize: '/interface',
-    explore: '',
-    deploy: '/deployment',
-  } as const;
-
-  const stages = (['start', 'write', 'customize', 'explore', 'deploy'] as const).map((id) => ({
+  const stages = (['start', 'write', 'customize', 'explore'] as const).map((id) => ({
     id,
     ...copy[id],
-    body: (
-      <>
-        <p data-slot="mdx-p">{copy[id].text}</p>
-        <a href={docs + paths[id]}>{copy[id].link}</a>
-        {id === 'write' ? (
-          <a href={locale === 'en' ? '/docs/content' : '/en/docs/content'}>{copy.write.other}</a>
-        ) : null}
-        {id === 'customize' ? (
-          <>
-            <HomeDialogue copy={copy.dialogue} />
-            <HomePlayground copy={copy.playground} locale={locale} href={href} />
-          </>
-        ) : null}
-        {id === 'explore' ? (
-          <>
-            <HomeShowcase copy={copy.showcase} />
-            <HomeAiReady copy={copy.aiReady} />
-          </>
-        ) : null}
-        {id === 'deploy' ? terms : null}
-      </>
-    ),
+    body:
+      id === 'customize' ? (
+        <>
+          <HomeDialogue copy={copy.dialogue} />
+          <HomePrompts copy={copy.prompts} locale={locale} />
+        </>
+      ) : (
+        <>
+          <p data-slot="mdx-p">{copy[id].text}</p>
+          <a href={href}>{copy[id].link}</a>
+          {id === 'explore' ? (
+            <>
+              <HomeShowcase copy={copy.showcase} />
+              <HomeAiReady copy={copy.aiReady} />
+              <CallToAction href={href}>{copy.action}</CallToAction>
+              {terms}
+            </>
+          ) : null}
+        </>
+      ),
   }));
 
   const finaleStepNumber = String(stages.length + 3).padStart(2, '0');
@@ -110,6 +98,7 @@ export function HomeJourney({
     <JourneyTracker
       menu={copy.menu}
       action={copy.action}
+      search={copy.search}
       href={href}
       music={copy.music}
       steps={[
@@ -139,15 +128,7 @@ export function HomeJourney({
           id: 'launch',
           label: copy.launch.label,
           body: (
-            <HomeFinale
-              stepNumber={finaleStepNumber}
-              copy={copy.launch}
-              action={copy.action}
-              href={href}
-              docsHref={docs}
-              blogHref={blog}
-              year={year}
-            />
+            <HomeFinale stepNumber={finaleStepNumber} copy={copy.launch} action={copy.action} href={href} year={year} />
           ),
         },
       ]}

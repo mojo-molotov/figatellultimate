@@ -1,0 +1,88 @@
+'use client';
+
+/**
+ * Ready texts on the home page that have an AI assistant create the site, one per situation, with the reader's own site
+ * name in them.
+ *
+ * Key design decisions:
+ *     - One tree for every width, laid out by the stylesheet: a phone gets the same prompts.
+ *     - The text to copy is the site's own code block, shown whole and wrapped, its title saying where to paste it.
+ *     - No other choice than the name: the scaffolder and the documentation offer the rest.
+ */
+import { CodeBlock } from '@figatellultimate/ui';
+import { useState, type ReactNode } from 'react';
+
+import { renderPrompt } from './home-prompts-state';
+
+/** One text to copy: its situation, where it goes, and its template. */
+export interface HomePrompt {
+  readonly label: string;
+  readonly hint: string;
+  readonly text: string;
+}
+
+/** Localized copy rendered by `<HomePrompts>`. */
+export interface HomePromptsCopy {
+  readonly title: string;
+  readonly siteNameLabel: string;
+  readonly siteNamePlaceholder: string;
+  readonly items: readonly [HomePrompt, ...HomePrompt[]];
+  readonly copy: string;
+  readonly copied: string;
+}
+
+/**
+ * Texts to hand to an AI assistant.
+ *
+ * @param props - Localized copy and page language.
+ * @returns The section (`data-slot="home-prompts"`).
+ */
+export function HomePrompts({
+  copy,
+  locale,
+}: {
+  readonly copy: HomePromptsCopy;
+  readonly locale: 'en' | 'fr';
+}): ReactNode {
+  const [name, setName] = useState('');
+  const [promptIndex, setPromptIndex] = useState(0);
+  const prompt = copy.items[promptIndex] ?? copy.items[0];
+
+  return (
+    <section data-slot="home-prompts" aria-labelledby="home-prompts-title">
+      <div data-slot="prompts-choice">
+        <h3 data-slot="mdx-h3" id="home-prompts-title">
+          {copy.title}
+        </h3>
+        <div data-slot="prompts-options" role="group" aria-labelledby="home-prompts-title">
+          {copy.items.map(({ label }, index) => (
+            <button
+              key={label}
+              type="button"
+              data-slot="prompts-option"
+              aria-pressed={promptIndex === index}
+              onClick={() => setPromptIndex(index)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div data-slot="prompts-name">
+          <label htmlFor="prompts-site-name">{copy.siteNameLabel}</label>
+          <input
+            id="prompts-site-name"
+            type="text"
+            maxLength={48}
+            autoComplete="off"
+            value={name}
+            placeholder={copy.siteNamePlaceholder}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </div>
+      </div>
+      <CodeBlock filename={prompt.hint} labels={{ copy: copy.copy, copied: copy.copied }}>
+        {renderPrompt(prompt.text, { name, fallbackName: copy.siteNamePlaceholder, locale })}
+      </CodeBlock>
+    </section>
+  );
+}
