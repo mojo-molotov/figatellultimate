@@ -44,6 +44,8 @@ export const siteKit = createNextSite(siteCore, {
   },
   head: { feedSegment: 'feed.xml', feedCollection: 'blog' },
   header: {
+    // The home page's step bar takes the navbar's place once it has scrolled away.
+    navbar: ({ locale, url }) => (url === urlOf(locale, []) ? 'page' : undefined),
     end: (
       <a data-slot="navbar-link" href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer">
         <GitHubIcon size={18} />

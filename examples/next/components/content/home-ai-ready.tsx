@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * Example-only AI-ready band on the home page: rotates only the opening action verb on desktop while keeping
- * mobile, reduced-motion and assistive-technology views completely static with zero layout shift.
+ * Example-only AI-ready band on the home page: the opening action verb rotates on its own line on desktop, while
+ * keeping mobile, reduced-motion and assistive-technology views completely static with zero layout shift.
  */
 import { REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -104,23 +104,26 @@ export function HomeAiReady({ copy }: { readonly copy: HomeAiReadyCopy }): React
         {animated ? (
           <>
             <span className="sr-only">{staticHeadline}</span>
-            <span aria-hidden="true" data-slot="ai-ready-headline">
-              <span data-slot="ai-ready-slot">
-                {copy.verbs.map((verb, index) => (
-                  <span
-                    key={verb}
-                    data-slot="ai-ready-verb"
-                    data-state={verbSlotState(index, state.active, state.previous)}
-                  >
-                    {verb}
-                  </span>
-                ))}
-              </span>{' '}
-              <span>{copy.suffix}</span>
+            <span aria-hidden="true" data-slot="ai-ready-slot">
+              {copy.verbs.map((verb, index) => (
+                <span
+                  key={verb}
+                  data-slot="ai-ready-verb"
+                  data-state={verbSlotState(index, state.active, state.previous)}
+                >
+                  {verb}
+                </span>
+              ))}
+            </span>
+            <span aria-hidden="true" data-slot="ai-ready-suffix">
+              {copy.suffix}
             </span>
           </>
         ) : (
-          staticHeadline
+          <>
+            <span data-slot="ai-ready-static">{copy.verbs[0]}</span>{' '}
+            <span data-slot="ai-ready-suffix">{copy.suffix}</span>
+          </>
         )}
       </h3>
       <p data-slot="mdx-p">{copy.lead}</p>

@@ -32,6 +32,7 @@ import {
   useSiteTheme,
   type AppearanceLabels,
   type AppearancePickerProps,
+  type NavbarPosition,
   type NavigationNode,
 } from '@figatellultimate/ui';
 import type { SiteAppearance } from '@figatellultimate/ui/scripts';
@@ -86,6 +87,8 @@ export interface NextHeaderBarProps<
   readonly segment: string;
   /** Maximum depth rendered in navbar dropdown menus (defaults to `1`). */
   readonly menuDepth?: number | undefined;
+  /** Where the navbar stays on this page; left out, the theme decides. */
+  readonly navbarPosition?: NavbarPosition | undefined;
   /** Optional trailing content inside the navbar menu (e.g. an external repository link). */
   readonly menuEnd?: ReactNode;
   /** Number of search results loaded per batch (defaults to `6`). */
@@ -132,6 +135,7 @@ export function NextHeaderBar<
   searchable,
   segment,
   menuDepth = 1,
+  navbarPosition,
   menuEnd,
   searchBatch = 6,
   scandolaSearchCovers = true,
@@ -148,6 +152,7 @@ export function NextHeaderBar<
       labels={labels.navbar}
       {...(dir === undefined ? {} : { dir })}
       menuDepth={menuDepth}
+      position={navbarPosition}
       menuEnd={menuEnd}
     >
       {labels.search === undefined ? null : (

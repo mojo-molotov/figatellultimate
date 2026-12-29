@@ -193,10 +193,24 @@ Les autres ajoutent une partie au site&nbsp;:
 | `mdx`        | Le rendu du texte&nbsp;: `render`, vos `components`, les liens des titres (`headingLinks`), la taille des images (`imageSizes`).         |
 | `search`     | La fenêtre de recherche&nbsp;: le nom des collections (`collections`) et ses boutons (`filter`).                                         |
 | `toc`        | Les niveaux de titres du sommaire.                                                                                                       |
-| `header`     | Un élément au bout du menu (`end`), comme un lien vers votre dépôt.                                                                      |
+| `header`     | Un élément au bout du menu (`end`), comme un lien vers votre dépôt, et la place de la barre (`navbar`).                                  |
 | `footer`     | Des liens dans chaque langue (`extraLinks`) et un élément final (`end`).                                                                 |
 | `head`       | Le flux RSS annoncé aux navigateurs (`feedSegment`) et le blog dont les pages d’auteur et de série annoncent le leur (`feedCollection`). |
 | `backToTop`  | Un bouton qui ramène en haut de la page, avec son texte&nbsp;: `{ label: (t) => t('ui.backToTop') }`.                                    |
+
+Selon la mise en page, la barre de navigation part avec la page ou se détache au défilement.  
+Choisissez vous-même avec `navbar`&nbsp;: `'page'` la laisse partir avec la page, `'sticky'` la garde en haut de l’écran, sans la détacher.
+
+Pour décider page par page, donnez une fonction&nbsp;:
+
+```ts
+// lib/site.tsx
+header: {
+  navbar: ({ url }) => (url === '/' ? 'page' : undefined),
+},
+```
+
+Avec `undefined`, la page garde le comportement de sa mise en page.
 
 ## Mise en page
 

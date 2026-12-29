@@ -8,20 +8,21 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
-  combinedPhaserWet,
+  BRAKE_SEC,
   CRISPNESS_CUTOFF_HZ,
   ctaProximity,
   ctaWetForProximity,
   cutoffForProximity,
-  equalPowerCrossfade,
   HOME_BGM_TRACKS,
   HOME_SOUND_STORAGE_KEY,
-  loopTimingForDuration,
+  loopTimeline,
   MAX_CTA_PHASER_WET,
   MUFFLED_CUTOFF_HZ,
   pickInitialTrack,
   readSoundPreference,
   safeSoundStorage,
+  SPIN_UP_SEC,
+  STANDSTILL_SEC,
   writeSoundPreference,
   type SoundStorage,
 } from '../../examples/next/components/content/home-bgm-state.ts';
@@ -36,10 +37,10 @@ describe('home background music pure helpers', () => {
     expect(pickInitialTrack(HOME_BGM_TRACKS, () => 0.99)).toBe(HOME_BGM_TRACKS[2]);
 
     for (const track of HOME_BGM_TRACKS) {
-      const bytes = readFileSync(join(EXAMPLE_DIR, 'public', track));
+      const bytes = readFileSync(join(EXAMPLE_DIR, 'public', track.src));
 
-      expect(bytes.length, track).toBeGreaterThan(100_000);
-      expect(bytes.subarray(0, 4).toString('ascii'), track).toBe('OggS');
+      expect(bytes.length, track.src).toBeGreaterThan(100_000);
+      expect(bytes.subarray(0, 4).toString('ascii'), track.src).toBe('OggS');
     }
   });
 
@@ -58,34 +59,27 @@ describe('home background music pure helpers', () => {
     expect(ctaWetForProximity(1)).toBe(MAX_CTA_PHASER_WET);
   });
 
-  it('combines scroll and loop-seam phaser wet mixes cleanly within [0, 1]', () => {
-    expect(combinedPhaserWet(0, 0.92)).toBe(0.92);
-    expect(combinedPhaserWet(0.45, 0)).toBe(0.45);
-    expect(combinedPhaserWet(0.8, 1.4)).toBe(1);
-    expect(combinedPhaserWet(-0.5, -0.2)).toBe(0);
-  });
+  it('stops the turntable before it starts the next pass, wherever the track is', () => {
+    for (const { src, brakeAtSec } of HOME_BGM_TRACKS) {
+      for (const spinsUp of [false, true]) {
+        const { brakesAt, stopsAt, nextStartsAt } = loopTimeline(100, brakeAtSec, spinsUp);
 
-  it('preserves constant power across the equal-power crossfade curve', () => {
-    for (const progress of [0, 0.25, 0.5, 0.75, 1]) {
-      const { outgoing, incoming } = equalPowerCrossfade(progress);
-
-      expect(outgoing * outgoing + incoming * incoming).toBeCloseTo(1, 6);
+        expect(stopsAt - brakesAt, src).toBeCloseTo(BRAKE_SEC, 6);
+        expect(nextStartsAt - stopsAt, src).toBeCloseTo(STANDSTILL_SEC, 6);
+      }
     }
   });
 
-  it('clamps fade-in, brake, spin-up and handoff safely for short and long tracks', () => {
-    for (const duration of [1, 4, 15, 62, 180]) {
-      const timing = loopTimingForDuration(duration);
+  it('brakes at the same place in the track whether the pass spun up or not', () => {
+    const played = (spinsUp: boolean) => {
+      const elapsed = loopTimeline(0, 40, spinsUp).brakesAt;
 
-      expect(timing.fadeInSec).toBeGreaterThan(0);
-      expect(timing.fadeInSec).toBeLessThan(duration);
-      expect(timing.crossfadeSec).toBeGreaterThan(0);
-      expect(timing.crossfadeSec).toBeLessThan(duration);
-      expect(timing.handoffAtSec).toBeGreaterThan(0);
-      expect(timing.handoffAtSec).toBeLessThan(duration);
-      expect(timing.brakeSec).toBeLessThanOrEqual(timing.crossfadeSec);
-      expect(timing.spinUpSec).toBeLessThanOrEqual(timing.crossfadeSec);
-    }
+      // Speed grows evenly from 0 to 1 during the spin-up: half of that time is played.
+      return spinsUp ? elapsed - SPIN_UP_SEC + SPIN_UP_SEC / 2 : elapsed;
+    };
+
+    expect(played(false)).toBeCloseTo(40, 6);
+    expect(played(true)).toBeCloseTo(40, 6);
   });
 
   it('persists sound preference and degrades quietly when storage or its getter throws', () => {

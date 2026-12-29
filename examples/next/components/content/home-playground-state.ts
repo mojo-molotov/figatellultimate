@@ -1,112 +1,206 @@
 /**
- * Pure configuration, meter, randomization and starter-snippet helpers for the home page's live site-config playground
- * (`home-playground.tsx`).
+ * Pure choices, command, prompts and preview pages of the home page's site configurator (`home-playground.tsx`).
  *
- *     PlaygroundConfig ──> playgroundMeters       ──> Speed / Personality / Peace percentages
- *     PlaygroundConfig ──> renderPlaygroundStarter ──> copyable CLI + figatellultimate.config.ts snippet
- *     current + random ──> randomizePlaygroundConfig ──> fresh valid PlaygroundConfig
+ *     PlaygroundConfig ──> renderCreateCommand ──> one command that asks nothing
+ *     prompt template + PlaygroundConfig ──> renderPlaygroundPrompt ──> text for an AI assistant, the command in it
+ *     PlaygroundConfig + wanted page ──> previewPage ──> a page the site has
+ *     drawn config + step ──> spinFrame ──> what the slot machine shows, one choice settling after the other
  *
- * Key design decision: keeping slug sanitization, snippet formatting, meter math and randomization pure guarantees
- * deterministic tests and prevents unescaped user input from breaking generated code.
+ * Key design decisions:
+ *     - Every choice is a flag of `create-figatellultimate`, checked by a test that parses the command: the page offers
+ *       nothing the command cannot do.
+ *     - The command carries every answer and `--yes`, so that an assistant without a keyboard can run it.
  */
-import { STROLLERS, type CorsicamonName } from '../strollers.ts';
 
-/** Built-in `@figatellultimate/themes` palettes offered in the live playground. */
+/** Palettes of `@figatellultimate/themes`, as `--palette` takes them. */
 export const PLAYGROUND_PALETTES = ['maquis', 'calanque', 'scandola'] as const;
 
-/** One palette key matching `@figatellultimate/themes`'s `SitePalette`. */
+/** One palette. */
 export type PlaygroundPalette = (typeof PLAYGROUND_PALETTES)[number];
 
-/** Supported content shapes in the interactive playground. */
-export const PLAYGROUND_SHAPES = ['docs', 'blog', 'both'] as const;
+/** Layouts, as `--theme` takes them. */
+export const PLAYGROUND_LAYOUTS = ['centered', 'full'] as const;
 
-/** One content shape selection. */
-export type PlaygroundShape = (typeof PLAYGROUND_SHAPES)[number];
+/** One layout. */
+export type PlaygroundLayout = (typeof PLAYGROUND_LAYOUTS)[number];
 
-/** Supported locale configurations in the interactive playground. */
-export const PLAYGROUND_LOCALES = ['fr', 'en', 'both'] as const;
+/** Sections besides the pages and the documentation, as `--sections` takes them. */
+export const PLAYGROUND_SECTIONS = ['blog', 'landing'] as const;
 
-/** One locale configuration selection. */
-export type PlaygroundLocales = (typeof PLAYGROUND_LOCALES)[number];
+/** One optional section. */
+export type PlaygroundSection = (typeof PLAYGROUND_SECTIONS)[number];
 
-/** Optional Corsicamon companions selectable in the playground. */
-export const PLAYGROUND_MASCOTS = ['none', 'castagna', 'figatellu', 'pietra', 'coppa'] as const;
+/** Features on by default, as `--no-<feature>` removes them. */
+export const PLAYGROUND_FEATURES = ['search', 'tailwind', 'llms'] as const;
 
-/** One mascot companion selection. */
-export type PlaygroundMascot = (typeof PLAYGROUND_MASCOTS)[number];
+/** One removable feature. */
+export type PlaygroundFeature = (typeof PLAYGROUND_FEATURES)[number];
 
-/** Complete interactive playground configuration. */
+/** Languages offered here; the command takes any locale code. */
+export const PLAYGROUND_LOCALES = ['fr', 'en'] as const;
+
+/** One language. */
+export type PlaygroundLocale = (typeof PLAYGROUND_LOCALES)[number];
+
+/** What the reader chose. */
 export interface PlaygroundConfig {
   readonly siteName: string;
+  readonly sections: readonly PlaygroundSection[];
+  readonly features: readonly PlaygroundFeature[];
+  /** At least one; the first is served at the root. */
+  readonly locales: readonly PlaygroundLocale[];
+  readonly layout: PlaygroundLayout;
   readonly palette: PlaygroundPalette;
-  readonly shape: PlaygroundShape;
-  readonly locales: PlaygroundLocales;
-  readonly mascot: PlaygroundMascot;
 }
 
-/** Playful percentage meters rendered beneath the live preview card. */
-export interface PlaygroundMeters {
-  readonly speed: number;
-  readonly personality: number;
-  readonly peace: number;
-}
+/** Pages the preview can show. */
+export type PreviewPage = 'home' | 'docs' | 'blog' | 'post' | 'landing';
 
-/** Curated presets exposed on mobile chips and as defaults. */
-export const PLAYGROUND_PRESETS: readonly {
-  readonly id: 'blog' | 'docs' | 'full';
-  readonly config: PlaygroundConfig;
-}[] = [
-  {
-    id: 'blog',
-    config: { siteName: 'Maquis Notes', palette: 'maquis', shape: 'blog', locales: 'fr', mascot: 'figatellu' },
-  },
-  {
-    id: 'docs',
-    config: { siteName: 'Calanque Docs', palette: 'calanque', shape: 'docs', locales: 'both', mascot: 'castagna' },
-  },
-  {
-    id: 'full',
-    config: { siteName: 'Scandola Studio', palette: 'scandola', shape: 'both', locales: 'both', mascot: 'coppa' },
-  },
+/** Pictures of the preview's posts, in their order. */
+export const PREVIEW_COVERS = [
+  '/covers/placeholder-58.jpeg',
+  '/covers/placeholder-33.jpeg',
+  '/covers/placeholder-80.jpeg',
 ] as const;
 
+/** Text of the previewed site, in the language it is shown in rather than in the page's. */
+export const PREVIEW_TEXT = {
+  fr: {
+    docs: 'Guide',
+    blog: 'Blog',
+    landing: 'Newsletter',
+    search: 'Rechercher',
+    noResult: 'Aucun résultat',
+    hero: 'Le grand froid, à petits pas.',
+    intro: 'Carnets de route, conseils et photos pour voyager dans la neige sans se presser.',
+    read: 'Préparer mon voyage',
+    latest: 'Derniers récits',
+    next: 'Page suivante',
+    chapters: [
+      {
+        title: 'Faire son sac',
+        text: 'Trois couches, deux paires de gants et rien d’autre. Le reste se loue sur place.',
+      },
+      { title: 'Lire la météo', text: 'Regarde le vent avant la température. C’est lui qui décide de ta journée.' },
+      { title: 'Dormir au chaud', text: 'Réserve tôt et demande une chambre près du poêle. Personne ne te jugera.' },
+    ],
+    posts: [
+      {
+        title: 'Trois jours en train sous la neige',
+        date: '12 décembre',
+        text: 'Le départ était prévu à huit heures. À neuf heures, le quai avait disparu et le chef de gare servait du café.',
+      },
+      {
+        title: 'Apprendre à skier à trente ans',
+        date: '28 novembre',
+        text: 'La première descente a duré quarante minutes. La deuxième aussi, mais debout.',
+      },
+      {
+        title: 'Une nuit dans un igloo',
+        date: '9 novembre',
+        text: 'Dedans, il fait zéro degré. Dehors, moins vingt. On appelle ça du confort.',
+      },
+    ],
+    back: 'Tous les récits',
+    landingTitle: 'Une lettre par mois, un voyage par lettre.',
+    landingText: 'Une adresse à retenir, une photo et une bonne raison de partir.',
+    landingAction: 'Je m’abonne',
+    landingDone: 'C’est noté. À bientôt\u00a0!',
+  },
+  en: {
+    docs: 'Guide',
+    blog: 'Blog',
+    landing: 'Newsletter',
+    search: 'Search',
+    noResult: 'No result',
+    hero: 'The far north, one step at a time.',
+    intro: 'Travel notes, advice and photos for crossing the snow without rushing.',
+    read: 'Plan my trip',
+    latest: 'Latest stories',
+    next: 'Next page',
+    chapters: [
+      {
+        title: 'Packing your bag',
+        text: 'Three layers, two pairs of gloves and nothing else. You can rent the rest there.',
+      },
+      {
+        title: 'Reading the weather',
+        text: 'Look at the wind before the temperature. The wind decides how your day goes.',
+      },
+      { title: 'Sleeping warm', text: 'Book early and ask for a room near the stove. Nobody will judge you.' },
+    ],
+    posts: [
+      {
+        title: 'Three days on a snowbound train',
+        date: 'December 12',
+        text: 'We were due to leave at eight. By nine the platform was gone and the stationmaster was serving coffee.',
+      },
+      {
+        title: 'Learning to ski at thirty',
+        date: 'November 28',
+        text: 'The first run took forty minutes. So did the second, but standing up.',
+      },
+      {
+        title: 'A night in an igloo',
+        date: 'November 9',
+        text: 'Inside it is freezing point. Outside, twenty below. They call that comfort.',
+      },
+    ],
+    back: 'All stories',
+    landingTitle: 'One letter a month, one trip per letter.',
+    landingText: 'One address to remember, one photo and one good reason to go.',
+    landingAction: 'Subscribe',
+    landingDone: 'Got it. See you soon!',
+  },
+} as const;
+
 /**
- * Builds localized playground presets using the active locale's sample site names and language defaults.
+ * The choices shown first.
  *
- * @param locale - Active page locale (`'fr'` or `'en'`).
- * @param sampleNames - Localized sample site names (`[blog, docs, full, ...]`).
- * @returns Localized preset list.
+ * @param locale - The page's language.
+ * @param siteName - A sample name.
+ * @returns A site with a blog, in the reader's language.
  */
-export function localizedPlaygroundPresets(
-  locale: 'en' | 'fr',
-  sampleNames: readonly [string, ...string[]],
-): readonly { readonly id: 'blog' | 'docs' | 'full'; readonly config: PlaygroundConfig }[] {
-  return PLAYGROUND_PRESETS.map((preset, index) => ({
-    id: preset.id,
-    config: {
-      ...preset.config,
-      siteName: sampleNames[index] ?? preset.config.siteName,
-      locales: preset.id === 'blog' ? locale : preset.config.locales,
-    },
-  }));
+export function initialPlaygroundConfig(locale: 'en' | 'fr', siteName: string): PlaygroundConfig {
+  return {
+    siteName,
+    sections: ['blog'],
+    features: PLAYGROUND_FEATURES,
+    locales: [locale],
+    layout: 'centered',
+    palette: 'maquis',
+  };
 }
 
 /**
- * Looks up the trimmed sprite frame for a selected playground mascot.
+ * Adds a choice to those made, or removes it.
  *
- * @param mascot - Selected mascot key or `'none'`.
- * @returns `[width, height]` frame or `null` when `'none'`.
+ * @param chosen - The choices made.
+ * @param option - The one pressed.
+ * @returns The choices, a new one last.
+ *
+ * @example
+ * toggle(['blog'], 'landing'); // ['blog', 'landing']
  */
-export function playgroundMascotFrame(mascot: PlaygroundMascot): readonly [number, number] | null {
-  if (mascot === 'none') return null;
-
-  const who: CorsicamonName = mascot;
-
-  return STROLLERS[who].frame;
+export function toggle<T>(chosen: readonly T[], option: T): readonly T[] {
+  return chosen.includes(option) ? chosen.filter((item) => item !== option) : [...chosen, option];
 }
 
 /**
- * Sanitizes a user-typed site name into a safe kebab-case project directory slug.
+ * The page the preview shows: a page of a section just removed gives way to the home page.
+ *
+ * @param wanted - The page the reader last opened.
+ * @param sections - The sections chosen.
+ * @returns A page the site has.
+ */
+export function previewPage(wanted: PreviewPage, sections: readonly PlaygroundSection[]): PreviewPage {
+  const section = wanted === 'post' ? 'blog' : wanted;
+
+  return section === 'home' || section === 'docs' || sections.includes(section) ? wanted : 'home';
+}
+
+/**
+ * Sanitizes a user-typed site name into a safe kebab-case folder name.
  *
  * @param name - Raw site name input.
  * @returns Lowercase ASCII slug, falling back to `'my-site'`.
@@ -128,103 +222,112 @@ export function slugifySiteName(name: string): string {
 }
 
 /**
- * Computes the three playful percentage meters for a playground configuration.
+ * The command that creates the chosen site and asks nothing: `-y` answers npm, the options and `--yes` answer the rest.
  *
- * @param config - Active playground configuration.
- * @returns Bounded integer percentages in `[0, 100]`.
+ * @param config - The reader's choices.
+ * @returns One line for a terminal.
  */
-export function playgroundMeters(config: PlaygroundConfig): PlaygroundMeters {
-  const speed = config.shape === 'both' ? 95 : 99;
-
-  const personality =
-    (config.mascot === 'none' ? 68 : 94) + (config.palette === 'scandola' ? 6 : config.palette === 'calanque' ? 4 : 2);
-
-  const peace = (config.locales === 'both' ? 98 : 94) + (config.shape === 'both' ? 2 : 0);
-
-  return {
-    speed: Math.min(100, speed),
-    personality: Math.min(100, personality),
-    peace: Math.min(100, peace),
-  };
+export function renderCreateCommand(config: PlaygroundConfig): string {
+  return [
+    `npm create -y figatellultimate@latest ${slugifySiteName(config.siteName)} --`,
+    `--sections=${config.sections.join(',')}`,
+    `--locales ${config.locales.join(',')}`,
+    `--theme ${config.layout}`,
+    `--palette ${config.palette}`,
+    ...PLAYGROUND_FEATURES.filter((feature) => !config.features.includes(feature)).map((feature) => `--no-${feature}`),
+    '--yes',
+  ].join(' ');
 }
 
 /**
- * Picks a valid randomized playground configuration distinct from `current` whenever possible.
+ * Fills a prompt with the reader's choices.
  *
- * @param current - Current configuration.
- * @param sampleNames - Non-empty localized site names pool.
- * @param random - Random draw generator in `[0, 1)`.
- * @returns Fresh valid `PlaygroundConfig`.
+ * @param template - Text holding `{command}`, `{folder}` and `{name}`.
+ * @param config - The reader's choices.
+ * @param fallbackName - The name used when none is typed.
+ * @returns The prompt, the typed name kept on one line.
+ */
+export function renderPlaygroundPrompt(template: string, config: PlaygroundConfig, fallbackName: string): string {
+  const values: Readonly<Record<string, string>> = {
+    command: renderCreateCommand(config),
+    folder: slugifySiteName(config.siteName),
+    name: config.siteName.replace(/\s+/g, ' ').trim() || fallbackName,
+  };
+
+  return template.replace(/\{(command|folder|name)\}/g, (_, key: string) => values[key] ?? '');
+}
+
+/**
+ * Draws another set of choices.
+ *
+ * @param current - The current choices.
+ * @param sampleNames - Names to draw from.
+ * @param random - Draw in `[0, 1)`.
+ * @returns Choices whose name and palette differ from the current ones.
  */
 export function randomizePlaygroundConfig(
   current: PlaygroundConfig,
   sampleNames: readonly [string, ...string[]],
   random: () => number,
 ): PlaygroundConfig {
-  const pick = <T>(items: readonly T[], fallback: T): T =>
-    items[Math.min(items.length - 1, Math.floor(random() * items.length))] ?? fallback;
+  const pick = <T>(items: readonly T[], fallback: T): T => items[Math.floor(random() * items.length)] ?? fallback;
 
-  const otherNames = sampleNames.filter((name) => name !== current.siteName);
-  const siteName = otherNames.length > 0 ? pick(otherNames, sampleNames[0]) : sampleNames[0];
-  const otherPalettes = PLAYGROUND_PALETTES.filter((palette) => palette !== current.palette);
-  const palette = otherPalettes.length > 0 ? pick(otherPalettes, PLAYGROUND_PALETTES[0]) : PLAYGROUND_PALETTES[0];
-  const shape = pick(PLAYGROUND_SHAPES, PLAYGROUND_SHAPES[0]);
-  const locales = pick(PLAYGROUND_LOCALES, PLAYGROUND_LOCALES[0]);
-  const mascot = pick(PLAYGROUND_MASCOTS, PLAYGROUND_MASCOTS[0]);
+  return {
+    siteName: pick(
+      sampleNames.filter((name) => name !== current.siteName),
+      sampleNames[0],
+    ),
+    sections: PLAYGROUND_SECTIONS.filter(() => random() < 0.6),
+    features: PLAYGROUND_FEATURES.filter(() => random() < 0.7),
+    locales: pick([['fr'], ['en'], ['fr', 'en']] as const, ['fr', 'en']),
+    layout: pick(PLAYGROUND_LAYOUTS, 'centered'),
+    palette: pick(
+      PLAYGROUND_PALETTES.filter((palette) => palette !== current.palette),
+      'maquis',
+    ),
+  };
+}
 
-  return { siteName, palette, shape, locales, mascot };
+/** Steps of a spin; the last one shows the draw. */
+export const SPIN_STEPS = 17;
+
+/** The step at which each choice stops turning. */
+const SETTLES_AT = { siteName: 6, sections: 9, features: 9, locales: 12, layout: 14, palette: SPIN_STEPS } as const;
+
+/**
+ * What a spin shows: the choices settle one after the other, like a slot machine's reels.
+ *
+ * @param drawn - The choices the spin ends on.
+ * @param step - From 1 to `SPIN_STEPS`.
+ * @param sampleNames - Names to turn through.
+ * @param random - Draw in `[0, 1)`.
+ * @returns The choices of this step.
+ */
+export function spinFrame(
+  drawn: PlaygroundConfig,
+  step: number,
+  sampleNames: readonly [string, ...string[]],
+  random: () => number,
+): PlaygroundConfig {
+  const turning = randomizePlaygroundConfig(drawn, sampleNames, random);
+  const settled = (choice: keyof typeof SETTLES_AT): boolean => step >= SETTLES_AT[choice];
+
+  return {
+    siteName: (settled('siteName') ? drawn : turning).siteName,
+    sections: (settled('sections') ? drawn : turning).sections,
+    features: (settled('features') ? drawn : turning).features,
+    locales: (settled('locales') ? drawn : turning).locales,
+    layout: (settled('layout') ? drawn : turning).layout,
+    palette: (settled('palette') ? drawn : turning).palette,
+  };
 }
 
 /**
- * Generates the ready-to-copy starter command and minimal `figatellultimate.config.ts` snippet matching `config`.
+ * How long a step stays, in milliseconds: the reels slow down.
  *
- * @param config - Active playground configuration.
- * @returns Plain-text snippet safe against untrusted site-name characters.
+ * @param step - From 1 to `SPIN_STEPS`.
+ * @returns The delay before the next step.
  */
-export function renderPlaygroundStarter(config: PlaygroundConfig): string {
-  const cleanName = config.siteName.trim().slice(0, 48) || 'My Site';
-  const safeCommentName = JSON.stringify(cleanName).replaceAll('\u2028', '\\u2028').replaceAll('\u2029', '\\u2029');
-  const slug = slugifySiteName(cleanName);
-  const defaultLocale = config.locales === 'en' ? 'en' : 'fr';
-
-  const localeList =
-    config.locales === 'both'
-      ? "{ fr: { label: 'Français' }, en: { label: 'English' } }"
-      : config.locales === 'en'
-        ? "{ en: { label: 'English' } }"
-        : "{ fr: { label: 'Français' } }";
-
-  const imports = ['defineConfig', 'defineLocales'];
-  const collectionLines: string[] = [];
-
-  if (config.shape === 'docs' || config.shape === 'both') {
-    imports.push('pagesCollection');
-    collectionLines.push('    pages: pagesCollection(),');
-  }
-
-  if (config.shape === 'blog' || config.shape === 'both') {
-    imports.push('blogPreset');
-    collectionLines.push('    ...blogPreset().collections,');
-  }
-
-  return [
-    `pnpm create figatellultimate ${slug}`,
-    '',
-    `// figatellultimate.config.ts (${safeCommentName}, palette: ${config.palette})`,
-    "import { join } from 'node:path';",
-    "import { createContentCollectionsSource } from '@figatellultimate/content-collections';",
-    `import { ${imports.join(', ')} } from '@figatellultimate/core';`,
-    '',
-    'export default defineConfig({',
-    `  locales: defineLocales({ list: ${localeList}, default: ${JSON.stringify(defaultLocale)} }),`,
-    '  splitRoutes: true,',
-    '  collections: {',
-    ...collectionLines,
-    '  },',
-    '  source: createContentCollectionsSource({',
-    "    configPath: join(import.meta.dirname, 'content-collections.ts'),",
-    '    projectRoot: import.meta.dirname,',
-    '  }),',
-    '});',
-  ].join('\n');
+export function spinDelay(step: number): number {
+  return 45 + step * step * 0.9;
 }

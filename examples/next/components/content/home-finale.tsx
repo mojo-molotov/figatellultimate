@@ -2,8 +2,9 @@
 
 /**
  * Example-only closing finale band on the home page: full-viewport desktop two-column split with Napoleon's close-up
- * portrait fading into near-black on the left and the localized closing line, signature slogan, one-shot confetti
- * burst, primary CTA and compact links on the right. Mobile renders a compact stacked block with zero confetti.
+ * portrait on plain black, as tall as the band, on the left and the localized closing line, signature slogan,
+ * one-shot confetti burst, primary CTA and compact links on the right. Mobile renders a compact stacked block with
+ * zero confetti.
  */
 import { REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
 import Image from 'next/image';
@@ -28,7 +29,6 @@ export interface HomeFinaleCopy {
   readonly blogLink: string;
   readonly sourceLink: string;
   readonly copyright: string;
-  readonly disclaimer: string;
 }
 
 function FinaleConfettiBurst(): ReactNode {
@@ -122,7 +122,7 @@ export function HomeFinale({
           alt=""
           width={NAPOLEON_PORTRAIT.width}
           height={NAPOLEON_PORTRAIT.height}
-          sizes="(min-width: 1024px) 30rem, 14rem"
+          sizes="(min-width: 1024px) 51vw, 14rem"
         />
       </div>
       <div data-slot="home-finale-content">
@@ -144,9 +144,7 @@ export function HomeFinale({
           <Link href={blogHref}>{copy.blogLink}</Link>
           <a href={REPOSITORY_URL}>{copy.sourceLink}</a>
         </div>
-        <p data-slot="home-finale-meta">
-          <span>{formatFinaleLine(copy.copyright, year)}</span> · <span>{copy.disclaimer}</span>
-        </p>
+        <p data-slot="home-finale-meta">{formatFinaleLine(copy.copyright, year)}</p>
       </div>
     </div>
   );
