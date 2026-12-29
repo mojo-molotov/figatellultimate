@@ -1,5 +1,12 @@
 # Platform facts
 
+## A GitHub Actions retry can repeat an old success with a new job ID
+- date: 2026-12-29
+- evidence: in macOS run 51435742295, the Node 24 success had job IDs 158939959350 and 158952461886 on attempts 1 and 2. Both completed at 2026-12-23T21:11:59Z. Node 26 failed on attempt 6 after five zero-step cancellations.
+- redo: gh api --paginate 'repos/{owner}/{repo}/actions/runs/51435742295/jobs?filter=all&per_page=10' --jq '.jobs[] | [.id,.name,.run_attempt,.conclusion,.completed_at]'
+- consequence: a higher job ID alone cannot establish that the job passed after a failure.
+- stale when: GitHub changes how the jobs endpoint reports retries.
+
 ## GitHub: a pull request in conflict gets no CI run
 - date: 2026-12
 - evidence: met on this repository's own pull requests, checks back once the conflict was resolved.
@@ -83,10 +90,3 @@
 - evidence: on GitHub Actions `windows-latest`, `tooling/__tests__/agent-guard.test.ts` hit 90 s `ETIMEDOUT` with `0/24` packages cached (run `51728478757`: `90,167 ms` Node 24, `90,230 ms` Node 26). Per-phase timing (run `51730727761`) measured `292–327 ms` launch, `46,401–48,732 ms` `Add-Type -AssemblyName` (`System.Runtime.WindowsRuntime` + `System.Windows.Forms`), `134–152 ms` WinRT types, `64–65 ms` `QueryInterface` (`hr=0`), and `137–154 ms` `CheckAvailabilityAsync()` (`DeviceNotPresent`). Using `Assembly::Load`, `foreach`, and `Thread::Sleep(25)` dropped it to `1,070 ms` (Node 24) and `1,078 ms` (Node 26) (run `51731416899`).
 - consequence: `tooling/agent-guard.ts` avoids `Add-Type` and `Microsoft.PowerShell.Utility` cmdlet auto-loading before the interactive prompt; `Add-Type -TypeDefinition` runs only once availability returns `'Available'` and mode is `'ask'`.
 - stale when: GitHub `windows-latest` runners load `Add-Type -AssemblyName` in under 1 s under parallel Vitest load.
-
-## A GitHub Actions retry can repeat an old success with a new job ID
-- date: 2026-12-29
-- evidence: in macOS run 51435742295, the Node 24 success had job IDs 158939959350 and 158952461886 on attempts 1 and 2. Both completed at 2026-12-23T21:11:59Z. Node 26 failed on attempt 6 after five zero-step cancellations.
-- redo: gh api --paginate 'repos/{owner}/{repo}/actions/runs/51435742295/jobs?filter=all&per_page=10' --jq '.jobs[] | [.id,.name,.run_attempt,.conclusion,.completed_at]'
-- consequence: a higher job ID alone cannot establish that the job passed after a failure.
-- stale when: GitHub changes how the jobs endpoint reports retries.
