@@ -58,7 +58,7 @@ Each default route exercises a distinct layout and loading pattern of `examples/
 ## Guardrails
 
 - Never run Lighthouse against `next dev`: dev bundles, unminified React, and HMR invalidate every metric.
-- Keep `imageSizes` and `deviceSizes` disjoint in `FIGATELLULTIMATE_IMAGES` (`packages/next16/src/config.ts`): Next.js concatenates both into `srcset` without deduplicating. Every site using the package gets a change made there.
+- Keep `imageSizes` and `deviceSizes` disjoint in `FIGATELLULTIMATE_IMAGES` (`packages/next16/src/config.ts`): Next.js concatenates both into `srcset` without deduplicating. Every site using the package gets a change made there, except the example: it sets its own two lists in `examples/next/next.config.ts`, disjoint as well.
 - Never strip `'unsafe-inline'` from the CSP of `createSecurityHeaders` (same file) without verifying 100 % SSG compatibility with Next.js 16 inline RSC payload scripts.
 - Keep the HTML and JSON reports in a temporary directory locally or in the GitHub Actions artifact.
 
