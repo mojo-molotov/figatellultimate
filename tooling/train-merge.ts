@@ -576,32 +576,115 @@ function prose(text: string): string {
   return lines.join('\n');
 }
 
+const EMPTY_FOLLOW_UP = /^(?:none|nothing|0)(?:\s+(?:left|remaining|findings?|fixes?|points?))?\.?$/i;
+
+const FOLLOW_UP_TRIGGER =
+  /^(?!(?:no|zero|0)\b)(?:(?:\w+ )?(?:fix(?:es)?|findings?|points?) left(?: before (?:the )?merge)?|to fix|remaining (?:fixes|findings)|changes requested)(?:[:.]?$|:\s+(.+))$/i;
+
 function pointsLeft(text: string): number {
   let total = 0;
-  let items: number | undefined;
+
+  let section:
+    | {
+        readonly depth: number;
+        items: number;
+        ordered: boolean | undefined;
+        subDepth: number | undefined;
+        pendingSlot: boolean;
+      }
+    | undefined;
 
   for (const block of fromMarkdown(text).children) {
-    if (block.type === 'list' && items !== undefined) {
-      // The first item fills the slot reserved for an unnumbered request.
-      total += block.children.length - (items === 0 ? 1 : 0);
-      items += block.children.length;
+    if (block.type === 'list' && section !== undefined && section.subDepth === undefined) {
+      const ordered = Boolean(block.ordered);
+
+      if (section.items === 0) {
+        // The first item fills the slot reserved for an unnumbered request.
+        total += block.children.length - (section.pendingSlot ? 1 : 0);
+        section.items = block.children.length;
+        section.ordered = ordered;
+        section.pendingSlot = false;
+        continue;
+      }
+
+      if (section.ordered === true && ordered) {
+        total += block.children.length;
+        section.items += block.children.length;
+        continue;
+      }
+
+      section = undefined;
       continue;
     }
 
-    if (block.type === 'heading' || (items !== undefined && items > 0)) items = undefined;
-    else if (block.type !== 'paragraph') continue;
+    if (block.type === 'heading') {
+      if (section !== undefined && section.depth > 0 && block.depth > section.depth && section.items === 0) {
+        if (section.subDepth === undefined) {
+          section.subDepth = block.depth;
+
+          if (!section.pendingSlot) total += 1;
+
+          section.pendingSlot = false;
+          continue;
+        }
+
+        if (block.depth === section.subDepth) {
+          total += 1;
+          continue;
+        }
+
+        if (block.depth > section.subDepth) continue;
+      }
+
+      section = undefined;
+    } else if (block.type === 'paragraph') {
+      if (section !== undefined) {
+        const trimmed = markdownText(block).trim();
+
+        if (
+          section.pendingSlot &&
+          section.items === 0 &&
+          section.subDepth === undefined &&
+          EMPTY_FOLLOW_UP.test(trimmed)
+        ) {
+          total -= 1;
+          section = undefined;
+          continue;
+        }
+
+        if (section.items > 0 && section.ordered !== true) section = undefined;
+      }
+    } else {
+      continue;
+    }
 
     for (const line of markdownText(block).split('\n')) {
       const title = line.trim();
+      const match = FOLLOW_UP_TRIGGER.exec(title);
 
-      if (
-        /^(?!(?:no|zero|0)\b)(?:(?:\w+ )?(?:fix(?:es)?|findings?|points?) left(?: before (?:the )?merge)?|to fix|remaining (?:fixes|findings)|changes requested)(?:[:.]?$|: +\S)/i.test(
-          title,
-        )
-      ) {
-        items = 0;
+      if (!match) continue;
+
+      const inline = match[1]?.trim();
+
+      if (inline !== undefined) {
+        if (EMPTY_FOLLOW_UP.test(inline)) {
+          section = undefined;
+          continue;
+        }
+
         total += 1;
+        section = undefined;
+        continue;
       }
+
+      section = {
+        depth: block.type === 'heading' ? block.depth : 0,
+        items: 0,
+        ordered: undefined,
+        subDepth: undefined,
+        pendingSlot: true,
+      };
+      total += 1;
     }
   }
 
