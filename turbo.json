@@ -143,6 +143,7 @@
         "tsconfig*.json",
         "*.ts",
         ".claude/skills/*/scripts/*.mts",
+        ".claude/skills/gitflow/references/train.md",
         "examples/next/**/*.ts",
         "!examples/next/{.next,.figatellultimate,node_modules}/**",
         ".github/**",
