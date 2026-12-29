@@ -1,7 +1,7 @@
 /**
  * Pure state helpers and asset metadata for the home page's closing finale band (`home-finale.tsx`).
  *
- *     current date ──> finaleYear ──> year displayed in the closing line and copyright
+ *     NEXT_PUBLIC_BUILD_YEAR ──> resolveFinaleYear ──> year displayed in the closing line and copyright
  *     viewport, motion, intersection, fired ──> shouldTriggerFinaleBurst ──> one-shot confetti gate
  *
  * Key design decision: keeping the year calculation and one-shot burst gate pure makes them deterministic in unit
@@ -25,19 +25,6 @@ export interface FinaleBurstGate {
 
 /** Fallback calendar year when no build-time year environment value is provided. */
 export const DEFAULT_FINALE_YEAR = 2026;
-
-/**
- * Computes the year displayed in the closing finale headline and footer notice.
- *
- * @param now - Reference date (defaults to the current date).
- * @returns The four-digit calendar year.
- *
- * @example
- * finaleYear(new Date('2026-12-28T00:00:00Z')); // 2026
- */
-export function finaleYear(now: Date = new Date()): number {
-  return now.getUTCFullYear();
-}
 
 /**
  * Resolves the prerender-safe build year without calling `new Date()` during server rendering

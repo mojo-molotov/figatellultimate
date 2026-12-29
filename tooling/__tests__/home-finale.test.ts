@@ -9,7 +9,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   DEFAULT_FINALE_YEAR,
-  finaleYear,
   formatFinaleLine,
   NAPOLEON_PORTRAIT,
   resolveFinaleYear,
@@ -19,9 +18,7 @@ import {
 const EXAMPLE_DIR = join(import.meta.dirname, '..', '..', 'examples', 'next');
 
 describe('home closing finale helpers', () => {
-  it('computes and formats the dynamic year cleanly', () => {
-    expect(finaleYear(new Date('2026-12-28T20:00:00Z'))).toBe(2026);
-    expect(finaleYear(new Date('2027-01-02T00:00:00Z'))).toBe(2027);
+  it('resolves and formats the build year cleanly', () => {
     expect(resolveFinaleYear('2027')).toBe(2027);
     expect(resolveFinaleYear(' 2028 ')).toBe(2028);
     expect(resolveFinaleYear(undefined)).toBe(DEFAULT_FINALE_YEAR);

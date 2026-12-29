@@ -1024,9 +1024,9 @@ main:has([data-slot='journey-bar']) {
 }
 [data-slot='dialogue-card-meta'] {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.2rem;
   min-width: 0;
-  overflow-wrap: break-word;
 }
 [data-slot='dialogue-frame'] {
   position: relative;
