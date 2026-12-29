@@ -47,7 +47,7 @@ jobs:
         env:
           npm_config_yes: 'true'
         run: |
-          node tooling/release/local-registry.mts "$RUNNER_TEMP/pack" --verdaccio 7.1.3 -- bash -ec '
+          node tooling/release/local-registry.mts "$RUNNER_TEMP/pack" --scaffold --verdaccio 7.1.3 -- bash -ec '
             cd "$RUNNER_TEMP"
             npm create figatellultimate@latest site -- --yes
           '

@@ -947,6 +947,17 @@ describe('GitHub Actions', () => {
     expect(catalog?.run).toContain('catalog.test.ts');
     expect(pack?.run).toContain('pnpm pack');
     expect(create?.run).toContain('node tooling/release/local-registry.mts');
+    expect(create?.run).toContain('--scaffold --verdaccio');
+    // A public version with the same number would block the local publish or mask a missing tarball.
+    const local = { access: '$all', publish: '$authenticated' };
+    const registry: unknown = parseYaml(read('.github/verdaccio.yaml'));
+
+    expect(read('tooling/release/local-registry.mts')).toContain('../../.github/verdaccio.yaml');
+    expect(registry).toMatchObject({
+      packages: { '@figatellultimate/*': local, 'create-figatellultimate': local, '**': { proxy: 'npmjs' } },
+    });
+    expect(registry).not.toHaveProperty(['packages', '@figatellultimate/*', 'proxy']);
+    expect(registry).not.toHaveProperty(['packages', 'create-figatellultimate', 'proxy']);
     expect(create?.run).toContain('npm create figatellultimate@latest site -- --yes');
     expect(build).toEqual({
       'working-directory': '${{ runner.temp }}/site',

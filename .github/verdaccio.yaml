@@ -11,10 +11,10 @@ uplinks:
 packages:
   '@figatellultimate/*':
     access: $all
-    publish: $all
+    publish: $authenticated
   'create-figatellultimate':
     access: $all
-    publish: $all
+    publish: $authenticated
   '**':
     access: $all
     proxy: npmjs
