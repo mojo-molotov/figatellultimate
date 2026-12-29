@@ -24,6 +24,8 @@
  * Invariants, checked by `__tests__/main-merge.test.ts`:
  *     - Nothing is written on GitHub while a reason to wait remains.
  *     - The head that joins `main` is the one that was read.
+ *     - A hotfix carries matching immutable SHA-pinned `review-record/v1` comments for every non-proof pass and has no
+ *       unanswered follow-up points posted after its last pass.
  *     - A version pull request changes versions, changelogs and changesets, however many files it has.
  *     - A lesson kept by a train is in a skill, or said to teach nothing, before `main` holds that train.
  *     - A workflow counts by its last run on the very commit that joins `main`.
@@ -44,11 +46,15 @@ import { gitflowProblem, isTrain } from './gitflow.ts';
 import { MACOS_PROOF_STEPS, MACOS_RECEIPT_DIR, parseNotGreenProofLine, validateReceipt } from './macos-local-proof.ts';
 import {
   commitsBetween,
+  discussionOf,
+  discussionRecords,
+  followUps,
   isLearned,
   keptIn,
   markAndMerge,
   ownCommits,
   pullRequestOf,
+  remoteHasFile,
   reviewProblems,
   reviewTable,
   runMerge,
@@ -444,6 +450,25 @@ function versionProblems(gh: Gh, number: string): readonly string[] {
     : [`It changes more than versions and changelogs (${others.join(', ')}): the rest joins dev first.`];
 }
 
+function hotfixProblems(
+  gh: Gh,
+  number: string,
+  body: string,
+  headRefOid: string,
+  skills: readonly string[],
+): readonly string[] {
+  const discussion = discussionOf(gh, number);
+  const records = discussionRecords(discussion);
+
+  return [
+    ...reviewProblems(body, headRefOid, skills, (last) => ownCommits(gh, 'main', last, headRefOid), 'main', {
+      records,
+      hasFile: remoteHasFile(gh, headRefOid),
+    }),
+    ...followUps(gh, body, headRefOid, discussion, 'main'),
+  ];
+}
+
 /**
  * Merges a batch, a hotfix or a version pull request into `main`.
  *
@@ -486,7 +511,7 @@ export function mergeToMain(
     ...(headRefName.startsWith('batch/')
       ? batchProblems(gh, body, headRefOid, skills, local)
       : headRefName.startsWith('hotfix/')
-        ? reviewProblems(body, headRefOid, skills, (last) => ownCommits(gh, 'main', last, headRefOid), 'main')
+        ? hotfixProblems(gh, number, body, headRefOid, skills)
         : versionProblems(gh, number)),
     ...checkProblems(checksOf(gh, number)),
   ];
