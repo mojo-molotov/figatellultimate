@@ -38,8 +38,17 @@ let bare = PLAIN;
 
 for (let depth = 0; depth < 32; depth += 1) bare = String.raw`${PLAIN}|\((?:${bare})*\)`;
 
+const OPTIONAL_TITLE = String.raw`(?:\s+(?:"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|\((?:\\[\s\S]|[^()\\])*\)))?`;
+
 /** An address after its opening parenthesis, and its closing one: Markdown wants its own parentheses in pairs. */
-export const ADDRESS: string = String.raw`\s*(?:(?:<(?<angle>[^<>\n]*)>|(?<bare>(?:${bare})+))(?:\s+(?:"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|\((?:\\[\s\S]|[^()\\])*\)))?\s*)?\)`;
+export const ADDRESS: string = String.raw`\s*(?:(?:<(?<angle>[^<>\n]*)>|(?<bare>(?:${bare})+))${OPTIONAL_TITLE}\s*)?\)`;
+
+// Only the diagnostic reader accepts extra words. Stop as soon as the rest is a title.
+const word = String.raw`(?:(?!\!\[|[<>])(?:${bare}))`;
+const spaced = String.raw`\s*(?<spaced>\/(?!\/)${word}*(?: +${word}+)+?)${OPTIONAL_TITLE}\s*\)`;
+
+/** Prefer a valid destination, then recover local paths with bare spaces for the CLI. */
+export const CHECKED_IMAGE: RegExp = new RegExp(IMAGE + `(?:${ADDRESS}|${spaced})`, 'g');
 
 /** A whole image, including any brackets in its alternative text, can stand inside a link's label. */
 export const MARKDOWN_IMAGE: RegExp = new RegExp(IMAGE + ADDRESS, 'g');

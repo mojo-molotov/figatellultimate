@@ -54,6 +54,30 @@ describe('localImageReferences', () => {
     ]);
   });
 
+  it('flags only bare spaces even when the same path also appears in a valid image', () => {
+    const body =
+      '![Map](</a b.png>) ![Map](/a b.png) ![Map](/a.png "a b") ![Other](/gone photo.png) ![City](/World Map_(1).png) ![Map](/maps/[draft] Map.png) ![Map](/Map copy.png "Atlas")';
+
+    const found = localImageReferences({ pages }, [entry('pages', 'about.mdx', {}, body)]);
+
+    expect(found.map(({ image, bareSpace }) => [image, bareSpace])).toEqual([
+      ['/a b.png', undefined],
+      ['/a b.png', true],
+      ['/a.png', undefined],
+      ['/gone photo.png', true],
+      ['/World Map_(1).png', true],
+      ['/maps/[draft] Map.png', true],
+      ['/Map copy.png', true],
+    ]);
+  });
+
+  it('stops recovering a spaced path at the next image', () => {
+    const body = '![Broken](/lost file ![Map](/maps/real.png)';
+    const found = localImageReferences({ pages }, [entry('pages', 'about.mdx', {}, body)]);
+
+    expect(found.map(({ image }) => image)).toEqual(['/maps/real.png']);
+  });
+
   it('keeps paired parentheses in the path of a linked image', () => {
     const body = '[![Map](/img/a_(1).png "Map")](/guide) ![Next](/b_(c_(d)).svg#icon) ![Other](/c\\(2\\).png)';
     const found = localImageReferences({ pages }, [entry('pages', 'about.mdx', {}, body)]);

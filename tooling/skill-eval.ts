@@ -7,6 +7,7 @@
  *     - Missing, extra and incorrect answers fail. Unreadable input is reported separately.
  */
 import { readFileSync } from 'node:fs';
+import { isatty } from 'node:tty';
 import { isDeepStrictEqual } from 'node:util';
 
 import { addTestTags } from './allure.ts';
@@ -68,7 +69,7 @@ if (import.meta.main) {
 
   if (args.length === 0) {
     process.stdout.write(JSON.stringify(tasks, null, 2) + '\n');
-  } else if (args.length === 1 && args[0] === '--grade' && !process.stdin.isTTY) {
+  } else if (args.length === 1 && args[0] === '--grade' && !isatty(0)) {
     try {
       const submitted: unknown = JSON.parse(readFileSync(0, 'utf8'));
       const expected = answers();

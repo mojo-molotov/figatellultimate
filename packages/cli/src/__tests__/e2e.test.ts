@@ -289,7 +289,25 @@ export async function rejected(): Promise<void> {
       expect(missing.output).toContain('/maps/world.png');
       expect(await project.exists('.figatellultimate/pages/entries/fr/atlas.js')).toBe(false);
 
-      await project.create('content/pages/atlas.mdx', '---\ntitle: Atlas\n---\n![The world](/maps/world.png)\n');
+      await project.create('public/maps/World Map.png', 'png');
+      await project.create(
+        'content/pages/atlas.mdx',
+        '---\ntitle: Atlas\n---\n![Map](/maps/World Map.png "Atlas") ![Other](/gone map.png)\n',
+      );
+
+      const spaced = await run('build');
+
+      expect(spaced.code).toBe(EXIT.content);
+      expect(spaced.output).toContain('missing-image');
+      expect(spaced.output).toContain('/maps/World Map.png');
+      expect(spaced.output).toContain('/gone map.png');
+      expect(spaced.output).toContain('/maps/World%20Map.png');
+      expect(spaced.output).not.toContain('Atlas"');
+
+      await project.create(
+        'content/pages/atlas.mdx',
+        '---\ntitle: Atlas\n---\n![The world](/maps/world.png "Map") ![Map](</maps/World Map.png>)\n',
+      );
 
       const found = await run('build');
 

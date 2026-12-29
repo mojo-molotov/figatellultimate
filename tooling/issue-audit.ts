@@ -4,6 +4,7 @@
  * The output covers only the supplied records, in input order. No network calls or writes.
  */
 import { readFileSync } from 'node:fs';
+import { isatty } from 'node:tty';
 
 import * as v from 'valibot';
 
@@ -18,7 +19,7 @@ const snapshot = v.array(
 );
 
 if (import.meta.main) {
-  if (process.argv.length > 2 || process.stdin.isTTY) {
+  if (process.argv.length > 2 || isatty(0)) {
     process.stderr.write(
       'Usage: gh issue list --state closed --limit 300 --json number,state,body | pnpm issue:audit\n',
     );
@@ -33,7 +34,9 @@ if (import.meta.main) {
         .filter(({ unchecked }) => unchecked.length > 0);
 
       process.stdout.write(JSON.stringify(report, null, 2) + '\n');
-    } catch {
+    } catch (error) {
+      if (!(error instanceof SyntaxError) && !v.isValiError(error)) throw error;
+
       process.stderr.write('Cannot audit snapshot. Expected an array of issues with number, state and body.\n');
       process.exitCode = 2;
     }

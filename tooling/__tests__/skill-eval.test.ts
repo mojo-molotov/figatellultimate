@@ -1,5 +1,7 @@
 /** Grade saved answers through the same command a reviewer uses, without invoking an agent. */
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import { text } from 'node:stream/consumers';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -62,4 +64,37 @@ describe('offline workflow decisions', () => {
     expect(usage.status).toBe(2);
     expect(usage.stderr).toContain('Usage');
   });
+});
+
+const issue = {
+  number: 1,
+  title: 'Check the report',
+  state: 'open',
+  body: '## Scope\nCheck it.\n## Done when\n- It reports errors.',
+  labels: [{ name: 'effort:S' }],
+  milestone: { title: 'CLI' },
+  issue_dependencies_summary: { blocked_by: 0 },
+};
+
+it.each([
+  ['issue-readiness', [], issue, '"ready": true'],
+  ['issue-audit', [], [], '[]'],
+  ['skill-eval', ['--grade'], reference, 'All six decisions match.'],
+] as const)('reads a late pipe in %s', async (name, args, input, expected) => {
+  const consumer = spawn(process.execPath, [join(import.meta.dirname, '..', name + '.ts'), ...args]);
+  const closed = once(consumer, 'close');
+
+  // Model a slow producer. The assertion waits for process exit, never for a timer.
+  const producer = spawn(process.execPath, [
+    '-e',
+    'setTimeout(() => process.stdout.write(process.argv[1]), 1000)',
+    JSON.stringify(input),
+  ]);
+
+  producer.stdout.pipe(consumer.stdin);
+  const [out, err] = await Promise.all([text(consumer.stdout), text(consumer.stderr), closed]);
+
+  expect(err).toBe('');
+  expect(consumer.exitCode).toBe(0);
+  expect(out).toContain(expected);
 });
