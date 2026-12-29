@@ -1,6 +1,12 @@
-import { expect, it } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
-import { announcementOf } from '../announce.mts';
+import { FileSystem } from '@japa/file-system';
+import { expect, it, onTestFinished } from 'vitest';
+
+import { announcementOf, releaseTrailers } from '../announce.mts';
 
 const released = (name: string, version: string, ...sections: readonly string[]) => ({
   name: `@figatellultimate/${name}`,
@@ -86,4 +92,45 @@ it('stops a change before a list or a block of code, which one line would garble
   );
 
   expect(body.split('\n').filter((line) => line.startsWith('- '))).toEqual(['- Adds two options.', '- Reads it.']);
+});
+
+it.each([
+  ['', ''],
+  ['Reviewed-by: @Ada', 'Thanks to @Ada.'],
+  ['Suggested-by: @Ada\nReported-by: @Ben\nReviewed-by: @ada', 'Thanks to @Ada, @Ben.'],
+  ['Reviewed-by: @Mojo-Molotov\nReported-by: @helper[bot]\nOther: @user', ''],
+  ['Reported-by: @invalid/team\nSuggested-by: @user extra text', ''],
+])('credits only distinct external contributors from %j', (trailers, thanks) => {
+  const packages = [released('core', '1.0.0')];
+  const plain = announcementOf(packages, true);
+
+  expect(plain.body).not.toContain('Thanks to');
+  expect(announcementOf(packages, true, trailers)).toEqual({
+    title: plain.title,
+    body: [plain.body, thanks].filter(Boolean).join('\n\n'),
+  });
+});
+
+it('collects trailers after the previous package tag, including the current release commit', async () => {
+  const project = new FileSystem(join(tmpdir(), randomUUID()));
+
+  onTestFinished(() => project.cleanup());
+  await project.create('readme', '');
+
+  const git = (...args: string[]) =>
+    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: project.basePath });
+
+  git('init', '-q');
+  git('commit', '--allow-empty', '-qm', 'First\n\nReported-by: @Past');
+  expect(releaseTrailers(project.basePath)).toBe('Reported-by: @Past');
+  git('tag', '@figatellultimate/core@1.0.0');
+  git('commit', '--allow-empty', '-qm', 'Fix\n\nReviewed-by: @Ada');
+  git('tag', 'unrelated');
+  git('commit', '--allow-empty', '-qm', 'Release\n\nSuggested-by: @Ben');
+  git('tag', 'create-figatellultimate@2.0.0');
+
+  expect(releaseTrailers(project.basePath).split(/\r?\n/).filter(Boolean)).toEqual([
+    'Suggested-by: @Ben',
+    'Reviewed-by: @Ada',
+  ]);
 });
