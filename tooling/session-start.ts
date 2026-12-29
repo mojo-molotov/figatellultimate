@@ -6,7 +6,8 @@
  *     git + gh + local guard/TODO metadata ──> collectSessionStart ──> formatSessionStart (~10 lines or --json)
  *
  * Key design decisions:
- *     - Never prints `TODO.md` contents (only its first-line timestamp when present), respecting the local-state rule.
+ *     - Never prints `TODO.md` task contents (reads only its first-line timestamp and periodic skill-review due dates
+ *       when present), respecting the local-state rule.
  *     - Read-only and bounded: caps displayed open PRs to 5 with an explicit overflow count so session startup stays
  *       compact.
  *     - Deterministic exit codes: `0` when collected cleanly on an attached branch with valid hooks; `1` when detached
@@ -76,12 +77,28 @@ const openPullsSchema = v.array(
   }),
 );
 
-const WEEKLY_DUE = /(?:Next weekly review of the skills|Next tech-watch)\s*:[^\n]*?(\d{4}-\d{2}-\d{2})/i;
-
-const MONTHLY_DUE =
-  /(?:Next monthly(?: one| review(?: of the skills)?)?|Monthly review of the skills)\s*:[^\n]*?(\d{4}-\d{2}-\d{2})/i;
-
+const WEEKLY_DUE = /(?:Next weekly review of the skills|Next tech-watch)\s*:[^(\n.;]*?(\d{4}-\d{2}-\d{2})/i;
+const MONTHLY_DUE = /Next monthly(?: one| review(?: of the skills)?)?\s*:[^(\n.;]*?(\d{4}-\d{2}-\d{2})/i;
+const LEGACY_MONTHLY_LINE = /Monthly review of the skills\s*:([^\n.;]*)/i;
+const LEGACY_MONTHLY_NEXT = /\bnext\b[^(\n.;]*?(\d{4}-\d{2}-\d{2})/i;
 const CHANGELOG_DATE = /^###\s+(\d{4}-\d{2}-\d{2})\b/m;
+
+function parseMonthlyDue(todoText: string): string | undefined {
+  const direct = MONTHLY_DUE.exec(todoText)?.[1];
+
+  if (direct !== undefined) return direct;
+
+  const legacySegment = LEGACY_MONTHLY_LINE.exec(todoText)?.[1];
+
+  if (legacySegment === undefined) return undefined;
+
+  const beforeParen = legacySegment.split('(')[0] ?? '';
+  const explicitNext = LEGACY_MONTHLY_NEXT.exec(beforeParen)?.[1];
+
+  if (explicitNext !== undefined) return explicitNext;
+
+  return [...beforeParen.matchAll(/\d{4}-\d{2}-\d{2}/g)].at(-1)?.[0];
+}
 
 function addOneMonth(isoDate: string): string | undefined {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
@@ -109,7 +126,7 @@ function collectDueSkillReviews(
 
   if (weeklyDue !== undefined && todayIso >= weeklyDue) due.push({ kind: 'weekly', dueDate: weeklyDue });
 
-  const todoMonthly = todoText === null ? undefined : MONTHLY_DUE.exec(todoText)?.[1];
+  const todoMonthly = todoText === null ? undefined : parseMonthlyDue(todoText);
   const lastChangelog = changelogText === null ? undefined : CHANGELOG_DATE.exec(changelogText)?.[1];
   const monthlyDue = todoMonthly ?? (lastChangelog === undefined ? undefined : addOneMonth(lastChangelog));
 

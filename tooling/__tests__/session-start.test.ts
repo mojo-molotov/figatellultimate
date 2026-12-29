@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 
 import { collectSessionStart, formatSessionStart, type SessionStartDeps } from '../session-start.ts';
 
+const ROOT = join(import.meta.dirname, '..', '..');
+
 describe('collectSessionStart and formatSessionStart', () => {
   function fakeDeps(overrides: Partial<SessionStartDeps> = {}): SessionStartDeps {
     return {
@@ -156,7 +158,33 @@ describe('collectSessionStart and formatSessionStart', () => {
     expect(afterFallback.snapshot?.dueSkillReviews).toEqual([{ kind: 'monthly', dueDate: '2027-01-22' }]);
     expect(afterFallback.message).toContain('Skill reviews due: monthly (due 2027-01-22)');
 
-    const skillText = readFileSync(join(import.meta.dirname, '../../.claude/skills/skill-review/SKILL.md'), 'utf8');
+    const techWatchAndLegacy = [
+      '2026-12-27 10:00 CET',
+      'Next tech-watch: Monday 2026-12-28 (last: 2026-12-23).',
+      'Monthly review of the skills: 2026-12-22, next 2027-01-22.',
+    ].join('\n');
+
+    const techWatchDue = collectSessionStart(
+      fakeDeps({
+        now: () => new Date('2026-12-29T08:00:00Z'),
+        readText: () => techWatchAndLegacy,
+      }),
+    );
+
+    expect(techWatchDue.snapshot?.dueSkillReviews).toEqual([{ kind: 'weekly', dueDate: '2026-12-28' }]);
+
+    const inProgressWeekly = collectSessionStart(
+      fakeDeps({
+        now: () => new Date('2026-12-29T08:00:00Z'),
+        readText: () =>
+          '2026-12-29 08:00 CET\nNext weekly review of the skills: in progress (last: 2026-12-23). Next monthly one: 2027-01-22.\n',
+      }),
+    );
+
+    expect(inProgressWeekly.snapshot?.dueSkillReviews).toEqual([]);
+    expect(inProgressWeekly.message).not.toContain('Skill reviews due');
+
+    const skillText = readFileSync(join(ROOT, '.claude', 'skills', 'skill-review', 'SKILL.md'), 'utf8');
 
     expect(skillText).toContain('pnpm session:start');
   });
