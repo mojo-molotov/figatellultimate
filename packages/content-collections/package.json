@@ -92,7 +92,7 @@
     "@figatellultimate/core": "workspace:*",
     "@figatellultimate/toc": "workspace:*",
     "github-slugger": "^2.0.0",
-    "image-size": "^2.3.0",
+    "image-size": "^2.4.0",
     "isolated-vm": "^7.0.3",
     "picomatch": "^4.0.7",
     "remark-gfm": "^4.0.1",
