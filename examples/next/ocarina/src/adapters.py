@@ -1,6 +1,6 @@
 """Ocarina's adapters: the verb, the suite and the campaign, set for this site."""
 
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, Final, final
 
 from ocarina.custom_errors.test_framework.driver_died import DriverDiedError
 from ocarina.dsl.testing.oc_test_campaign import TestCampaign as OriginalTestCampaign
@@ -10,6 +10,7 @@ from ocarina.infra.playwright.create_screenshotter import create_playwright_scre
 from ocarina.infra.playwright.driver import PlaywrightDriver
 from ocarina.opinionated.cli.playwright.cli_store_singleton import PlaywrightCliStoreSingleton
 from ocarina.opinionated.loggers.create_matching_logger import create_matching_logger
+from ocarina.opinionated.loggers.event_logger import EventLogger, EventsLog
 
 from site_under_test import REPORT_DIR
 
@@ -23,6 +24,10 @@ if TYPE_CHECKING:
     from ocarina.ports.ilogger import ILogger
 
 
+# What the loggers of the run say, and the pictures they name: the dashboard tells each test's story from it.
+EVENTS: Final = EventsLog()
+
+
 def cli(name: str):
     """Read an option of the command line."""
     return PlaywrightCliStoreSingleton().get(name)
@@ -33,10 +38,11 @@ def act(pom: TPOM, action: Callable[[TPOM], TPOM]) -> ActionStart[TPOM]:
     return create_act(pom, action)
 
 
-def _take_screenshot(driver: PlaywrightDriver, logger: ILogger, prefix: str) -> None:
-    create_playwright_screenshotter(driver, logger, output_dir=REPORT_DIR / "screenshots").take_screenshot(
-        prefix=prefix
-    )
+def take_picture(driver: PlaywrightDriver, logger: ILogger, prefix: str = "") -> None:
+    """Take a picture of what the window shows, as its visitor sees it."""
+    create_playwright_screenshotter(
+        driver, logger, output_dir=REPORT_DIR / "screenshots", enable_full_page=False
+    ).take_screenshot(prefix=prefix)
 
 
 @final
@@ -55,8 +61,8 @@ class TestSuite(OriginalTestSuite[PlaywrightDriver]):
             name=name,
             tests=tests,
             drivers_pool=drivers_pool,
-            create_logger=lambda: create_matching_logger(cli("logger")),
-            take_screenshot=_take_screenshot,
+            create_logger=lambda: EventLogger(create_matching_logger(cli("logger")), events=EVENTS),
+            take_screenshot=take_picture,
             autoscreen_on_fail=True,
             transient_errors=(DriverDiedError,),
             max_retries_per_test=2,

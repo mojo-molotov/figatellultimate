@@ -11,6 +11,8 @@ from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from site_under_test import BASE_URL
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from ocarina.infra.playwright.driver import PlaywrightDriver
     from playwright.sync_api import Page
 
@@ -87,10 +89,17 @@ class SitePage(PlaywrightTitleMixin, POMBase):
         self._path = path
         self._look = look
 
+    @property
+    def driver(self) -> PlaywrightDriver:
+        """The browser showing the page."""
+        return self._driver
+
     def on_phone(self, screen: Screen) -> SitePage:
         """Turn the window into a phone's: its size, its viewport and its touch screen."""
 
         def emulate(page: Page) -> None:
+            # Playwright's own size too: it puts the window back to it for a picture, and leaves it so.
+            page.set_viewport_size({"width": screen.width, "height": screen.height})
             session = page.context.new_cdp_session(page)
             session.send(
                 "Emulation.setDeviceMetricsOverride",
@@ -229,11 +238,11 @@ class SitePage(PlaywrightTitleMixin, POMBase):
             raise AssertionError(msg)
         return self
 
-    def verify_no_sideways_scroll(self) -> SitePage:
-        """Verify every width from a small phone to a large screen, not only the breakpoints' sides."""
+    def verify_no_sideways_scroll(self, widths: Sequence[int]) -> SitePage:
+        """Verify that the page fits a window of each of these widths, left at the last one."""
 
         def first_wide(page: Page) -> int | None:
-            for width in range(320, 1921, 40):
+            for width in widths:
                 page.set_viewport_size({"width": width, "height": 900})
                 try:
                     page.wait_for_function(f"() => ({_OVERFLOW})() <= 0")

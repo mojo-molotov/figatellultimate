@@ -6,7 +6,7 @@ from typing import Final, NamedTuple
 
 BASE_URL: Final = os.environ.get("SITE_URL", "http://localhost:3198")
 
-# The results, and a picture of each page that failed.
+# The results, the run's manifest and the pictures of every test.
 REPORT_DIR: Final = Path(os.environ.get("EXAMPLE_OCARINA_REPORT", Path(__file__).parents[1] / ".reports"))
 
 

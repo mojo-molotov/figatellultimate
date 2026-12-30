@@ -353,9 +353,12 @@ if (import.meta.main) {
     routes: { mounted, prerendered: routes.length, static: routes.length - other.length, other },
     verify: readAcceptance(join(reportDir, 'verify.json')),
     browse: readAcceptance(join(reportDir, 'browse.json')),
-    // Ocarina names its file at random: the job's folder holds one.
+    // Ocarina names its file at random: the folder holds one, the run's.
     ocarina: ocarinaResults(
-      read(filesUnder(join(reportDir, 'ocarina'), (path) => path.endsWith('.json'))[0] ?? join(reportDir, 'ocarina')),
+      read(
+        filesUnder(join(reportDir, 'ocarina', 'results'), (path) => path.endsWith('.json'))[0] ??
+          join(reportDir, 'ocarina'),
+      ),
     ),
     artifacts: [
       measure(

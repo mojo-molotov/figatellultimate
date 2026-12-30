@@ -7,7 +7,7 @@ from ocarina.dsl.testing.playwright.create_test import create_playwright_test
 from ocarina.opinionated.dsl.drive_page import drive_page
 
 from pages.site_page import SitePage
-from scenarios.steps import step
+from scenarios.steps import scene, step
 from site_under_test import LOOKS, PHONE_PAGES, PHONES
 
 if TYPE_CHECKING:
@@ -21,7 +21,7 @@ def _fits(look: Look, screen: Screen) -> PlaywrightTestScenario:
         setup=lambda: SitePage(driver=driver, path="/", look=look).on_phone(screen).with_look() and None,
         test_chain=[
             drive_page(
-                step(logger, page, f"{path} opens", lambda on: on.open().verify()),
+                scene(logger, page, f"{path} opens", lambda on: on.open().verify()),
                 step(logger, page, f"{path} fits the phone", SitePage.verify_phone_layout),
             )
             for path in PHONE_PAGES

@@ -7,7 +7,7 @@ from ocarina.dsl.testing.playwright.create_test import create_playwright_test
 from ocarina.opinionated.dsl.drive_page import drive_page
 
 from pages.site_page import SitePage
-from scenarios.steps import step
+from scenarios.steps import scene, step
 from site_under_test import LOOKS, POLICY_PAGES, Look
 
 if TYPE_CHECKING:
@@ -32,10 +32,10 @@ def _policy(look: Look) -> PlaywrightTestScenario:
             setup=lambda: pages[0].on_desktop().with_look().recording_violations() and None,
             test_chain=[
                 drive_page(
-                    step(logger, page, f"{path} opens", lambda on: on.open().verify()),
+                    scene(logger, page, f"{path} opens", lambda on: on.open().verify()),
                     # The search too: its index is read by WebAssembly, which a policy can refuse.
                     *(
-                        [step(logger, page, "The search answers", lambda on: on.search("registre"))]
+                        [scene(logger, page, "The search answers", lambda on: on.search("registre"))]
                         if path == "/"
                         else []
                     ),
@@ -56,7 +56,7 @@ def _dialog(look: Look) -> PlaywrightTestScenario:
             setup=lambda: page.with_look() and None,
             test_chain=[
                 drive_page(
-                    step(
+                    scene(
                         logger,
                         page,
                         f"The dialog opens, {scheme}",
@@ -79,7 +79,7 @@ def _tailwind(look: Look) -> PlaywrightTestScenario:
             setup=lambda: page.with_look() and None,
             test_chain=[
                 drive_page(
-                    step(
+                    scene(
                         logger,
                         page,
                         f"Opens, system {system}, forced {forced or 'none'}",
