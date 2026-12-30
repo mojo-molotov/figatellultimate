@@ -223,7 +223,13 @@ function github(
         return ok(
           (change.comments ?? defaultComments)
             .map((entry, index) =>
-              JSON.stringify({ ref: 'issuecomment-' + String(index + 1), at: '2026-01-01T00:00:00Z', ...entry }),
+              JSON.stringify({
+                id: index + 1,
+                association: 'OWNER',
+                ref: 'issuecomment-' + String(index + 1),
+                at: '2026-01-01T00:00:00Z',
+                ...entry,
+              }),
             )
             .join('\n'),
         );

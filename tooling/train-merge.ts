@@ -30,6 +30,7 @@
  *     - The fixes that any pass asked for are aboard, and those of a first pass are read by a second.
  *     - Each pass that found something names a skill, `rule: <name>`, `test: <path>`, `none: <reason>`, or (within the
  *       3-train debt cap on a train) `later: <lesson>`.
+ *     - A train that another session claimed (`work-claims.ts`) is that session's to merge.
  *     - Nothing is written on GitHub while a reason to wait remains, and `--check` never writes to GitHub.
  *
  *     - After the last pinned pass, report every PR comment and submitted review. A heading such as "Two fixes
@@ -53,6 +54,7 @@ import * as v from 'valibot';
 import { isTrain } from './gitflow.ts';
 import { ARRIVAL } from './train-notice.ts';
 import { checkProblems, checksOf, read, runGh, type Check, type Gh } from './train.ts';
+import { claimProblems, sessionOf } from './work-claims.ts';
 
 /** The status of a head whose review is answered. */
 export const REVIEWED = 'Review answered';
@@ -1103,6 +1105,7 @@ export function checkTrainReview(
  * @param skills - The names of the repository's skills.
  * @param gh - Runs GitHub's command line: a seam for the tests.
  * @param context - Optional rule names, file-existence seam, and precomputed `laterDebtTrains`.
+ * @param session - This session, as `sessionOf` names it.
  * @returns Why it did not merge; nothing once it is in `dev`.
  * @throws When GitHub cannot be read, or refuses the status.
  *
@@ -1114,6 +1117,7 @@ export function mergeTrain(
   skills: readonly string[],
   gh: Gh = runGh,
   context: LessonContext & { readonly laterDebtTrains?: number | undefined } = {},
+  session: string | undefined = sessionOf(process.env),
 ): readonly string[] {
   const { state, baseRefName, headRefName, headRefOid, isCrossRepository, body, assignees } = pullRequestOf(gh, number);
 
@@ -1132,6 +1136,7 @@ export function mergeTrain(
   const hasFile = context.hasFile ?? remoteHasFile(gh, headRefOid);
 
   const problems = [
+    ...claimProblems((args) => read(gh, args), number, session),
     ...assignmentProblems(number, headRefName, assignees),
     ...(headRefName === 'main'
       ? []

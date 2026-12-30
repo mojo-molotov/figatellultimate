@@ -88,6 +88,7 @@ export const TOOLING_SUITES: Readonly<Record<string, readonly string[]>> = {
     'tooling/__tests__/todo-reconcile.test.ts',
     'tooling/__tests__/translations-report.test.ts',
     'tooling/__tests__/vercel-leftovers.test.ts',
+    'tooling/__tests__/work-claims.test.ts',
     'tooling/__tests__/zoom-dialog.test.ts',
     'tooling/boundaries/__tests__/browser-tests.test.ts',
     'tooling/boundaries/__tests__/environment.test.ts',

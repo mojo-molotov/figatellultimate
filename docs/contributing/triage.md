@@ -146,10 +146,27 @@ Assignment is a **time-bounded lease** on active work, not a permanent deed. Kee
 | State | Assignee rule | Notes |
 | --- | --- | --- |
 | `Todo` (unstarted backlog) | **Unassigned** | Filing an issue does not silently claim it. |
-| `In Progress` (active lease) | Active developer/session (`--assign-me`) | Claim with `pnpm project:move <n> --status "In Progress" --assign-me`; record agent/tool, branch/worktree, and timestamp so parallel sessions sharing `@mojo-molotov` do not collide. |
+| `In Progress` (active lease) | Active developer/session (`--assign-me`) | An agent claims with [`pnpm claim <n>`](#claims-of-agent-sessions), which also moves the card. |
 | Waiting on train or human | Keep current assignee | An open linked PR keeps the lease alive. Exempt `state:blocked` and `user-testing` from stale-claim release. |
 | Stale claim (no open PR, inactive) | Warn, then release to `Todo` | Surfaced by `tooling/project-health.ts` (default threshold: 14 days, excluding `state:blocked` and `user-testing`). |
 | Closed as `completed` | Retain or backfill assignee | Ensures auditability for issues closed directly or via a train’s `Closes` / `Resolves #n`. (`not planned` / duplicate closures do not require one.) |
+
+### Claims of agent sessions
+
+Every session signs in as `@mojo-molotov`, so the assignee does not say which one works. `pnpm claim <n>` records the session in a comment, on an issue or on a pull request, a train included.
+
+| Command | Effect |
+| --- | --- |
+| `pnpm claim <n>` | Holds the work for 2 hours, or renews it. `--hours` takes 1 to 24. |
+| `pnpm claim <n> --status` | Says who holds it. Writes nothing. |
+| `pnpm claim <n> --release` | Frees it. Only the holder can. |
+
+- The first claim wins. The others exit 1, and so does the claim of an issue that an open pull request closes.
+- `tooling/train.ts` and `tooling/train-merge.ts` refuse a pull request that another session holds. One that nobody claimed goes through.
+- An issue labeled `help wanted` is refused for its first 7 days with the label: it is [kept for people from outside](good-first-issues.md#kept-for-people-from-outside).
+- A claim ends by itself. To free the work of a lost session sooner, a maintainer deletes its claim comment. An agent never does.
+- Codex and Claude Code identify their sessions. For another tool, set `WORK_CLAIM_SESSION` to a name of its own. Only a hash of it is published.
+- Nothing prevents a session that never runs the command from editing files.
 
 ### Pull request classes, Draft/Ready, and reviewers
 

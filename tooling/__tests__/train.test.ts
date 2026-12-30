@@ -171,7 +171,7 @@ describe('board', () => {
         return merge.startsWith('merges') && !merge.includes('fails') ? ok() : { status: 1, stdout: '', stderr: 'no' };
       }
 
-      return ok('a.ts\n');
+      return ok(args.some((arg) => arg.includes('/comments')) ? '' : 'a.ts\n');
     };
 
     return { pull, gh, merges };
@@ -280,6 +280,8 @@ describe('board', () => {
 
         return ok('new-1.ts\nnew-2.ts\n');
       }
+
+      if (args[0] === 'api' && args.some((arg) => arg.includes('/issues/7/comments'))) return ok();
 
       if (args[0] === 'api' && args.some((arg) => arg.includes('/pulls/7/files'))) return ok(staleFiles);
 
