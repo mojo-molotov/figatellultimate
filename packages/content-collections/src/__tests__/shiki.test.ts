@@ -52,18 +52,26 @@ const PAGES = {
 describe('rehypeHighlight', () => {
   it('labels the file and marks only the requested one-based lines while preserving site transformers', async () => {
     const meta = JSON.stringify({ filename: 'my file.ts', highlight: [2, 0, 9, '1'] });
-    const page = pageOf(['ts', 'const a = 1;\nconst b = 2;', meta]);
+    const code = 'const a = 1;\nconst b = 2;';
+    const secondLines: string[] = [];
 
-    const html = await colored(page, 'auto-optimized', {
+    const site: Partial<RehypeHighlightOptions> = {
       transformers: [
         {
           pre(node) {
             node.properties['data-site'] = 'kept';
+            secondLines.push(JSON.stringify(this.lines[1]?.children));
           },
         },
       ],
-    });
+    };
 
+    await colored(pageOf(['ts', code]), 'auto-optimized', site);
+    const html = await colored(pageOf(['ts', code, meta]), 'auto-optimized', site);
+
+    expect(secondLines).toHaveLength(2);
+    expect(secondLines[0]).toContain('--shiki-dark');
+    expect(secondLines[1]).toBe(secondLines[0]);
     expect(html).toContain('"data-filename":"my file.ts"');
     expect(html).toContain('"data-site":"kept"');
     expect(html.match(/"role":"mark"/g)).toHaveLength(1);
