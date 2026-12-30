@@ -33,7 +33,7 @@
  *     - `dev` is the repository's default branch: GitHub takes Dependabot's configuration and the weekly workflows
  *       from that branch, and would read them in the last batch's state on `main`.
  *
- * Invariants, checked by `__tests__/gitflow.test.ts`:
+ * Invariants, checked by `__tests__/gitflow.test.ts`, for this repository's own branches unless a fork is named:
  *     - Only `batch/*`, `release/*`, `changeset-release/*` and `hotfix/*` reach `main`; `dev` never joins directly.
  *     - Only `feature/*`, `fix/*`, `dependabot/*`, `train/*` and `main` reach `dev`; any other branch is refused.
  *     - A train takes `feature/*`, `fix/*` and `wagon/*` alone, a Dependabot train `dependabot/*` and `wagon/*` alone,
