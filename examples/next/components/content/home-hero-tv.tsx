@@ -5,10 +5,10 @@
  * play cue), occasionally runs a short video with CRT snow, then broadcasts Figatellu explaining the essentials with
  * TV-style dialogues and emotion sways.
  *
- * Scrolled out of view, it goes back to standby: the presenter at once; the clip like a VHS tape that slows down, its
- * sound and its picture with it (`home-tv-state.ts`, `home-tv-picture.ts`), then a burst of soft snow. The clip muted
- * by the reader ends the same way, still heard until the TV is back on standby. Nothing stops a tape that slows down,
- * not even coming back to it.
+ * Scrolled out of view, it goes back to standby: the presenter at once; the clip breaks down via one of three
+ * randomly drawn analog CRT/VHS audio+picture malfunction pairs (`home-tv-state.ts`, `home-tv-picture.ts`,
+ * `home-tv-audio.ts`), then a burst of soft snow. The clip muted by the reader ends the same way, still heard until
+ * the TV is back on standby. Nothing stops a malfunction in progress, not even coming back to it.
  *
  * In a hidden tab, the clip, its tape and the snow's sound wait for the reader, as the music does.
  */
@@ -37,9 +37,10 @@ import {
 } from './home-dialogue-state';
 import { HomeLogo } from './home-logo';
 import { useHomeSound } from './home-sound-context';
-import { tapePainter, type DrawTape } from './home-tv-picture';
+import { createTapeAudio } from './home-tv-audio';
 import { letTapeDie } from './home-tv-farewell';
-import { TAPE_MS, tapeAt } from './home-tv-state';
+import { tapePainter, type DrawTape } from './home-tv-picture';
+import { pickTapeVariant, TAPE_MS, tapeSoundAt, type TapeVariant } from './home-tv-state';
 
 const STATIC_MS = 380;
 /** The snow after a clip cut short: longer, since it is only heard. */
@@ -156,6 +157,8 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
   const [slowing, setSlowing] = useState(false);
   /** The snow ends on standby, not on the presenter. */
   const cutRef = useRef(false);
+  /** The active malfunction variant while slowing, shared with `letTapeDie` on unmount. */
+  const variantRef = useRef<TapeVariant | undefined>(undefined);
   const [lineIndex, setLineIndex] = useState(0);
   const [beat, setBeat] = useState(0);
   const [revealedCount, setRevealedCount] = useState(Number.POSITIVE_INFINITY);
@@ -247,7 +250,7 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
     const video = videoRef.current;
 
     return () => {
-      if (video !== null) letTapeDie(video);
+      if (video !== null) letTapeDie(video, variantRef.current);
     };
   }, []);
 
@@ -368,7 +371,7 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
     };
   }, [mode]);
 
-  // The tape slows down, its sound getting lower and lower, then the snow takes over.
+  // One of three paired analog malfunctions runs its course, then soft CRT snow takes over.
   useEffect(() => {
     const video = videoRef.current;
 
@@ -376,10 +379,22 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
 
     cutRef.current = true;
 
+    const variant = pickTapeVariant();
+    const audio = createTapeAudio(variant);
+    const root = rootRef.current;
+
+    variantRef.current = variant;
+
+    if (root !== null) root.dataset['tapeVariant'] = variant;
+
     let last = performance.now();
     let played = 0;
     let frame = 0;
     let draw: DrawTape | null = null;
+
+    const onVisibility = (): void => {
+      audio?.setPaused(document.hidden);
+    };
 
     const slow = (now: number): void => {
       // Some browsers still draw a hidden tab now and then.
@@ -388,25 +403,35 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
       last = now;
 
       const progress = played / TAPE_MS;
-      const { rate, volume } = tapeAt(progress);
+      const sound = tapeSoundAt(progress, variant);
 
-      video.playbackRate = rate;
-      video.volume = volume;
+      video.playbackRate = sound.rate;
+      video.volume = sound.volume;
 
-      // Cut before its first frame, the clip has no picture yet.
-      if (tapeRef.current !== null) draw ??= tapePainter(tapeRef.current, video);
+      if (!document.hidden) {
+        audio?.update(sound);
 
-      draw?.(progress, now / 1000);
+        // Cut before its first frame, the clip has no picture yet.
+        if (tapeRef.current !== null) draw ??= tapePainter(tapeRef.current, video, variant);
+
+        draw?.(progress, now / 1000);
+      }
 
       if (progress >= 1) finishIntro();
       else frame = window.requestAnimationFrame(slow);
     };
 
+    document.addEventListener('visibilitychange', onVisibility);
     video.preservesPitch = false;
     frame = window.requestAnimationFrame(slow);
 
     return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
       window.cancelAnimationFrame(frame);
+      audio?.stop();
+      variantRef.current = undefined;
+
+      if (root !== null) delete root.dataset['tapeVariant'];
 
       // Out of the page, `letTapeDie` has it.
       if (!video.isConnected) return;

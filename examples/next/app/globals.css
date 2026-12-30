@@ -461,7 +461,7 @@ main:has([data-slot='journey-bar']) {
 [data-slot='home-hero-tv'][data-mode='intro'] [data-slot='hero-tv-static'] {
   animation: hero-tv-tune 420ms ease-out both;
 }
-/* Scrolled away or muted, the clip slows down like a tape: its picture, redrawn over it with waves, pales and slips. */
+/* Scrolled away or muted, the clip breaks down via one of three CRT/VHS canvas painters over the video. */
 [data-slot='hero-tv-tape'] {
   position: absolute;
   inset: 0;
@@ -470,17 +470,6 @@ main:has([data-slot='journey-bar']) {
   height: 100%;
   object-fit: cover;
   pointer-events: none;
-}
-@keyframes hero-tv-tape {
-  to {
-    filter: saturate(0.35) contrast(1.25) brightness(0.8);
-    transform: translateY(5%) skewX(-3deg) scale(1.12);
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  [data-slot='hero-tv-tape'] {
-    animation: hero-tv-tape 4.5s steps(54) both;
-  }
 }
 [data-slot='hero-tv-static'] {
   position: absolute;
