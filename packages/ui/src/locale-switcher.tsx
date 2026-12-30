@@ -27,7 +27,7 @@
  */
 import { usePopupState } from '@figatellultimate/dismiss/react';
 import { VisuallyHidden } from 'radix-ui';
-import { useEffect, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 
 import { Link } from './link.js';
 import type * as Menu from './locale-switcher-menu.js';
@@ -78,6 +78,8 @@ export function LocaleSwitcher({
 }: LocaleSwitcherProps): ReactNode {
   const current = links.find((link) => link.current)?.locale ?? locale ?? links[0]?.locale ?? '';
 
+  const trigger = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLSpanElement>(null);
   const popup = usePopupState(props);
   const { open, onOpenChange } = popup;
   const [menu, setMenu] = useState<MenuModule>();
@@ -104,6 +106,26 @@ export function LocaleSwitcher({
       setFailed(false);
     };
   }, [open, menu]);
+
+  // Radix takes over dismissal once loaded. Until then a late import must not move focus back here.
+  useEffect(() => {
+    if (!open || menu !== undefined) return;
+
+    const dismissOutside = (event: Event): void => {
+      const target = event.target;
+
+      if (target instanceof Node && !trigger.current?.contains(target) && !list.current?.contains(target))
+        onOpenChange(false);
+    };
+
+    document.addEventListener('pointerdown', dismissOutside, true);
+    document.addEventListener('focusin', dismissOutside, true);
+
+    return () => {
+      document.removeEventListener('pointerdown', dismissOutside, true);
+      document.removeEventListener('focusin', dismissOutside, true);
+    };
+  }, [menu, open, onOpenChange]);
 
   const label = (
     <>
@@ -148,6 +170,7 @@ export function LocaleSwitcher({
   return (
     <>
       <button
+        ref={trigger}
         type="button"
         data-slot="locale-switcher"
         data-state={open ? 'open' : 'closed'}
@@ -156,6 +179,9 @@ export function LocaleSwitcher({
         aria-expanded={open}
         onPointerEnter={preload}
         onFocus={preload}
+        onBlur={() => {
+          if (open && !failed) onOpenChange(false);
+        }}
         onPointerDown={(event: PointerEvent) => {
           if (event.button !== 0 || event.ctrlKey) return;
 
@@ -168,17 +194,28 @@ export function LocaleSwitcher({
 
           // Neither the click that a key makes, nor the page's scroll.
           event.preventDefault();
-          openWith(true);
+
+          if (!event.repeat && !(open && event.key === 'ArrowDown')) openWith(true);
         }}
       >
         {label}
       </button>
       {!open || !failed ? null : (
-        <span data-slot="locale-switcher-links">
+        <span ref={list} data-slot="locale-switcher-links">
           {links.map((link) => (
             <Link
               key={link.locale}
               href={link.url}
+              onClick={() => {
+                onOpenChange(false);
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== 'Escape') return;
+
+                event.preventDefault();
+                onOpenChange(false);
+                trigger.current?.focus({ preventScroll: true });
+              }}
               hrefLang={link.locale}
               lang={link.locale}
               aria-current={link.current ? 'page' : undefined}

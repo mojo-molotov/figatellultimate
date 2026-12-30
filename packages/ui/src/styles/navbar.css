@@ -312,6 +312,9 @@
   inset-block-start: 100%;
   inset-inline-end: 0;
   display: grid;
+  max-block-size: min(24rem, 50dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 [data-slot='locale-switcher-item'][data-current] {
