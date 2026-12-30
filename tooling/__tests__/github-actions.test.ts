@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
 
 import { FULL_MATRIX, isPlatformSensitive, LIGHT_MATRIX, selectCiMatrix } from '../ci-matrix.ts';
+import { diagnostics, verifyInstalled } from '../release/candidate-site.mts';
 import { TOOLING_SUITE_NAMES, TOOLING_SUITES } from '../tooling-suites.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..');
@@ -995,6 +996,39 @@ describe('GitHub Actions', () => {
     });
   });
 
+  it('holds a successful candidate install or build for unexpected output', () => {
+    expect(diagnostics('added 2 packages in 340ms\n', '', true)).toEqual([]);
+    expect(
+      diagnostics(
+        'added 1 package in 1s\n> dep@1 install\nunexpected text',
+        'npm warn deprecated old\r\nnpm warn install-scripts',
+        true,
+      ),
+    ).toEqual(['npm warn deprecated old', 'npm warn install-scripts', '> dep@1 install', 'unexpected text']);
+    expect(
+      diagnostics(
+        'Compiled successfully\n\u001b[33m⚠ New diagnostic\u001b[0m\nERROR in page',
+        'unclassified stderr',
+        false,
+      ),
+    ).toEqual(['unclassified stderr', '⚠ New diagnostic', 'ERROR in page']);
+  });
+
+  it('checks nested and direct candidate bytes while allowing unchanged packages from npm', () => {
+    const candidate = { name: '@example/site', version: '1.2.3', integrity: 'sha512-candidate' };
+    const installed = { 'node_modules/@example/site': candidate, 'node_modules/other': { version: '1.0.0' } };
+
+    expect(() => {
+      verifyInstalled(installed, [candidate]);
+    }).not.toThrow();
+
+    for (const entry of [{ ...candidate, integrity: 'sha512-other' }, { ...candidate, version: '1.2.2' }, {}]) {
+      expect(() => {
+        verifyInstalled({ ...installed, 'node_modules/other/node_modules/@example/site': entry }, [candidate]);
+      }).toThrow('Expected the packed @example/site@1.2.3');
+    }
+  });
+
   it('publishes to npm by hand only, what was verified, the right to publish given to one job @allure.label.tag:security', async () => {
     const release = readFileSync(join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
     const [head = '', ...jobs] = release.split(/^(?= {2}\w+:\n {4}name: )/m);
@@ -1045,8 +1079,20 @@ describe('GitHub Actions', () => {
     // What npm serves is read back after the publish, by a job that holds no right to publish.
     expect(published).toContain('needs: [publish]');
     const step = v.object({ run: v.optional(v.string()), 'working-directory': v.optional(v.string()) });
-    const schema = v.object({ jobs: v.object({ published: v.object({ steps: v.array(step) }) }) });
-    const { steps } = v.parse(schema, parseYaml(release)).jobs.published;
+
+    const schema = v.object({
+      jobs: v.object({
+        verify: v.object({ steps: v.array(step) }),
+        published: v.object({ steps: v.array(step) }),
+      }),
+    });
+
+    const { verify, published: after } = v.parse(schema, parseYaml(release)).jobs;
+
+    expect(verify.steps.at(-1)?.run).toContain(
+      'node tooling/release/local-registry.mts "$RUNNER_TEMP/pack" -- node tooling/release/smoke-consumer.mts "$RUNNER_TEMP/pack" --bins --build-site',
+    );
+    const { steps } = after;
     const [install, verifyStep, create, build, browse] = steps.slice(-5);
 
     expect(install?.run).toContain('pnpm exec playwright install --with-deps chromium');
