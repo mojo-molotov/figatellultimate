@@ -7,25 +7,27 @@
  * reduced-motion views stay light and static with concise highlight chips.
  *
  * Key design decisions:
- *     - The spiral is CSS alone (`home-cta-spiral` + `home-cta-pop`): no timer to clear. The bubbles, mounted anew at
- *       each visit, start from the first one.
- *     - Each bubble pops in at a golden-angle offset (137.5 deg apart) around the button at layered outer radii, then
- *       glides smoothly inward along a soft, overlapping 300-degree hypnotic spiral arc.
- *     - Each bubble exists three times, staggered smoothly around the cycle, so the swirl stays continuous and dreamy.
+ *     - The four benefit labels spawn from the four corners around the button and curve gently inward along their own
+ *       corner arm, sliding under the button in a readable four-arm spiral instead of orbiting across each other.
+ *     - Leaving the button fades the bubbles out slowly while their motion continues, matching the sunburst; hovering
+ *       back before the fade finishes cancels unmount and fades them right back in from where they were.
  *     - The stage draws no sunburst. The button already has its own, and a second one, with other rays around another
  *       center, crossed it. `globals.css` cuts Napoleon's silhouette out of the button's rays instead.
  */
 import { DESKTOP_MEDIA, REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
 import Image from 'next/image';
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 
 import { CallToAction } from './call-to-action';
 import { BUBBLE_LOOK } from './corsicamon';
 import { HERO_MASCOT, shouldRunHeroChoreography } from './home-cta-stage-state';
 
 const DESKTOP_WIDTH_MEDIA = '(min-width: 1024px)';
+/** Matches the CSS leave fade-out (`950ms`) with a small margin before unmounting idle bubbles. */
+const BUBBLE_UNMOUNT_MS = 1050;
 
 interface BubbleStyle extends CSSProperties {
+  readonly '--bubble-wave': number;
   readonly '--bubble-index': number;
 }
 
@@ -40,15 +42,26 @@ function InteractiveHeroCta({
 }): ReactNode {
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const [visit, setVisit] = useState(0);
+  const [mounted, setMounted] = useState(false);
   const active = hovered || focused;
   const [frameWidth, frameHeight] = HERO_MASCOT.frame;
 
   const enter = (setActive: (next: boolean) => void): void => {
-    if (!active) setVisit((count) => count + 1);
-
+    setMounted(true);
     setActive(true);
   };
+
+  useEffect(() => {
+    if (active || !mounted) return undefined;
+
+    const timer = window.setTimeout(() => {
+      setMounted(false);
+    }, BUBBLE_UNMOUNT_MS);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [active, mounted]);
 
   return (
     <div data-slot="home-cta-stage" data-active={active ? 'true' : 'false'}>
@@ -80,10 +93,13 @@ function InteractiveHeroCta({
         >
           <CallToAction href={href}>{action}</CallToAction>
         </div>
-        {visit > 0 ? (
-          <div key={visit} data-slot="home-cta-bubbles" aria-hidden="true">
-            {[...bubbles, ...bubbles, ...bubbles].map((text, index) => {
-              const style: BubbleStyle = { '--bubble-index': index };
+        {mounted ? (
+          <div data-slot="home-cta-bubbles" aria-hidden="true">
+            {[...bubbles, ...bubbles].map((text, index) => {
+              const style: BubbleStyle = {
+                '--bubble-wave': Math.floor(index / 4),
+                '--bubble-index': index,
+              };
 
               return (
                 <span key={index} data-slot="home-cta-bubble" className={BUBBLE_LOOK} style={style}>

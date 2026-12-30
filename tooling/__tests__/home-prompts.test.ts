@@ -45,10 +45,10 @@ describe('the home page’s prompts', () => {
     ['Élan Çà et là', 'elan-ca-et-la'],
     ['Cœur Æther Straße Łódź Ørsted', 'coeur-aether-strasse-lodz-orsted'],
     ['a/b\\c:d*e?f"g<h>i|j', 'a-b-c-d-e-f-g-h-i-j'],
-    ['..', 'ton-site'],
+    ['..', 'votre-site'],
     ['.env.', 'env'],
     ['$(whoami) `id` && ls', 'whoami-id-ls'],
-    ['日本語 🎿', 'ton-site'],
+    ['日本語 🎿', 'votre-site'],
     ['CON', 'con-site'],
     ['nul', 'nul-site'],
     ['Com1', 'com1-site'],
@@ -62,7 +62,7 @@ describe('the home page’s prompts', () => {
   });
 
   describe.each([
-    ['fr', fr, 'ton-site'],
+    ['fr', fr, 'votre-site'],
     ['en', en, 'your-site'],
   ] as const)('in %s', (locale, { items, siteNamePlaceholder: fallbackName }, folder) => {
     it('gives a command the scaffolder accepts and that asks nothing', () => {

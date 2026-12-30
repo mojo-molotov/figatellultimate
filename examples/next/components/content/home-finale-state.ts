@@ -44,6 +44,28 @@ export function resolveFinaleYear(raw: string | undefined, fallback = DEFAULT_FI
 }
 
 /**
+ * Resolves the forward-looking launch year shown in the finale headline: in December (`'12'`), rolls over to the
+ * upcoming year while copyright notices keep the calendar year from `resolveFinaleYear`.
+ *
+ * @param rawYear - Build-time year string (e.g. `process.env.NEXT_PUBLIC_BUILD_YEAR`).
+ * @param rawMonth - Build-time 1-indexed UTC month string (`'1'`..`'12'`).
+ * @param fallbackYear - Static fallback year when `rawYear` is absent or invalid.
+ * @returns The launch year to feature in the closing callout.
+ *
+ * @example
+ * resolveLaunchYear('2026', '12'); // 2027
+ */
+export function resolveLaunchYear(
+  rawYear: string | undefined,
+  rawMonth?: string,
+  fallbackYear = DEFAULT_FINALE_YEAR,
+): number {
+  const year = resolveFinaleYear(rawYear, fallbackYear);
+
+  return rawMonth?.trim() === '12' ? year + 1 : year;
+}
+
+/**
  * Formats a localized template containing `{year}` with the computed year.
  *
  * @param template - Localized string with `{year}` placeholder.

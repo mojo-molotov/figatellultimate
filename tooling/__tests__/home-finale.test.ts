@@ -12,6 +12,7 @@ import {
   formatFinaleLine,
   NAPOLEON_PORTRAIT,
   resolveFinaleYear,
+  resolveLaunchYear,
   shouldTriggerFinaleBurst,
 } from '../../examples/next/components/content/home-finale-state.ts';
 
@@ -23,6 +24,9 @@ describe('home closing finale helpers', () => {
     expect(resolveFinaleYear(' 2028 ')).toBe(2028);
     expect(resolveFinaleYear(undefined)).toBe(DEFAULT_FINALE_YEAR);
     expect(resolveFinaleYear('not-a-year')).toBe(DEFAULT_FINALE_YEAR);
+    expect(resolveLaunchYear('2026', '12')).toBe(2027);
+    expect(resolveLaunchYear('2026', '11')).toBe(2026);
+    expect(resolveLaunchYear('2026', undefined)).toBe(2026);
     expect(formatFinaleLine('Your {year} site starts tonight.', 2027)).toBe('Your 2027 site starts tonight.');
   });
 

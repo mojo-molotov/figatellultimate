@@ -396,100 +396,183 @@ export const journey = {
   menu: 'Aller à une étape',
   action: 'Créer mon site',
   search: 'Rechercher',
-  hint: 'Une commande.\nTon site tourne chez toi en quelques minutes.',
+  appearance: 'Apparence',
+  hint: 'Une commande.\nVotre site tourne chez vous en quelques minutes.',
   music: {
     label: 'Musique',
     enable: 'Activer la musique',
     mute: 'Couper la musique',
   },
   intro: {
-    label: 'Un site que tu aimes créer',
-    title: 'Retrouve tes dimanches.',
-    promise: 'De l’idée à ton propre site',
-    solution:
-      'Avec figatellultimate, tu écris ton blog ou ta documentation dans de simples fichiers. Tu vois le résultat et tu repères les erreurs avant de publier.',
+    label: 'Un site que vous aimez créer',
+    title: 'Retrouvez vos dimanches.',
+    promise: 'De l’idée à votre propre site',
     bubbles: [
-      'Écris dans de simples fichiers',
+      'Écrivez dans de simples fichiers',
       'Chaque lien vérifié',
-      'Traduis à ton rythme',
-      'Retrouve tes dimanches',
+      'Traduisez à votre rythme',
+      'Retrouvez vos dimanches',
     ],
-  },
-  start: {
-    label: 'Ton premier aperçu en quelques minutes',
-    title: 'Ton site sur ton ordinateur, une page à la fois.',
-    text: 'Une commande crée un petit site sur ton ordinateur. Ouvre la page dans ton navigateur et remplace le premier titre par le tien.',
-    link: 'Prépare ton site',
-  },
-  write: {
-    label: 'Tes mots dans toutes les langues',
-    title: 'Écris aujourd’hui. Traduis à ton rythme.',
-    text: 'Range chaque langue dans son dossier. Ouvre une page en deux langues pour comparer le résultat. Une image manque\u00a0? La vérification t’indique le fichier à corriger.',
-    link: 'Écris ta première page',
+    tv: {
+      playLabel: 'Cliquez, on vous explique',
+      channel: 'CH 01 · EN DIRECT',
+      nextHint: 'Cliquez pour la réplique suivante',
+      closeLabel: 'Revenir au logo',
+      lines: [
+        {
+          mood: 'grinning',
+          text: 'Bienvenue sur Figatellu TV\u00a0! Vos dossiers deviennent un vrai site Next.js en une commande.',
+        },
+        {
+          mood: 'winking',
+          text: 'Écrivez en Markdown ou MDX, dans autant de langues que vous voulez, sans base de données.',
+        },
+        {
+          mood: 'smug',
+          text: 'Chaque lien et chaque image est vérifié avant publication, avec recherche intégrée.',
+        },
+        {
+          mood: 'surprised',
+          text: 'Thèmes, SEO, flux RSS et fichiers 100\u00a0% à vous dans Git. Prêt à lancer votre site\u00a0?',
+        },
+      ],
+    },
   },
   customize: {
-    label: 'Un style qui te ressemble',
-    title: 'Donne ta couleur à ton site.',
+    label: 'Un style qui vous ressemble',
+    title: 'Donnez votre couleur à votre site.',
   },
   dialogue: {
     title: 'La bande du maquis a son mot à dire.',
-    lead: 'Clique sur un Corsicamon pour l’écouter, puis clique encore pour faire défiler ses répliques.',
+    lead: 'Cliquez sur un Corsicamon pour l’écouter, puis cliquez encore pour faire défiler ses répliques.',
     cast: {
       figatellu: {
         name: 'Figatellu',
         lines: [
-          { mood: 'grinning', text: 'Ici on sert du HTML prêt à l’emploi, jamais de serveur qui transpire.' },
-          { mood: 'smug', text: 'Un lien cassé\u00a0? Je le grille avant qu’il sorte de la cuisine.' },
-          { mood: 'winking', text: 'Ton dernier CMS demandait douze extensions. Moi, un dossier suffit.' },
+          {
+            mood: 'grinning',
+            text: 'Une commande crée votre site sur votre ordinateur\u00a0: ouvrez-le et remplacez le premier titre par le vôtre.',
+          },
+          {
+            mood: 'winking',
+            text: 'Votre dernier CMS demandait douze extensions. Ici, un dossier suffit, une page à la fois.',
+          },
+          { mood: 'smug', text: 'Tout sort en HTML prêt à l’emploi, jamais de serveur qui transpire.' },
           { mood: 'furious', text: 'Qui a poussé sans lancer la vérification\u00a0? Qu’il se dénonce\u00a0!' },
+        ],
+      },
+      'donkey-sausage': {
+        name: 'Donkey Sausage',
+        lines: [
+          {
+            mood: 'smiling',
+            text: 'Pas besoin de connaître React pour écrire\u00a0: un simple fichier texte et j’avance tout seul.',
+          },
+          {
+            mood: 'thinking',
+            text: 'Vous avez déjà un ancien blog\u00a0? On le migre proprement sans réécrire vos phrases.',
+          },
+          { mood: 'winking', text: 'Vos séries d’articles s’enchaînent toutes seules, chapitre après chapitre.' },
+          {
+            mood: 'grinning',
+            text: 'Même votre assistant IA s’y retrouve\u00a0: la doc et les types lui montrent le chemin.',
+          },
         ],
       },
       castagna: {
         name: 'Castagna',
         lines: [
-          { mood: 'smiling', text: 'Range une page dans son dossier, elle trouve sa place toute seule.' },
-          { mood: 'surprised', text: 'Tu écris en français aujourd’hui et en anglais jeudi\u00a0? Aucun souci.' },
-          { mood: 'winking', text: 'Un sommaire propre, un fil d’Ariane net et personne ne se perd.' },
-          { mood: 'grinning', text: 'Ton guide reste lisible même avec mille articles en rayon.' },
+          {
+            mood: 'smiling',
+            text: 'Ajoutez une page dans son dossier et elle rejoint aussitôt le menu, le sommaire et le fil d’Ariane.',
+          },
+          {
+            mood: 'surprised',
+            text: 'Écrivez aujourd’hui, traduisez à votre rythme\u00a0: rangez chaque langue dans son dossier, aucun souci.',
+          },
+          { mood: 'winking', text: 'Ouvrez une même page en deux langues pour comparer le résultat côte à côte.' },
+          { mood: 'grinning', text: 'Votre guide reste clair et lisible même avec mille articles en rayon.' },
         ],
       },
       'casu-martzu': {
         name: 'Casu Martzu',
         lines: [
-          { mood: 'suspicious', text: 'J’ai flairé une image manquante à trois kilomètres. Corrige-la.' },
+          {
+            mood: 'suspicious',
+            text: 'Une image manque ou un lien est cassé\u00a0? Je vous indique le fichier exact à corriger.',
+          },
           { mood: 'mocking', text: 'Deux pages sur la même adresse\u00a0? Pas sous mon nez, merci.' },
-          { mood: 'smug', text: 'Quand mon build est vert, tu peux fermer l’ordinateur pour le week-end.' },
+          { mood: 'smug', text: 'Quand mon build est vert, vous pouvez fermer l’ordinateur pour le week-end.' },
           { mood: 'angry', text: 'Pas de champ mystère ni de date bancale dans mon registre.' },
         ],
       },
       pietra: {
         name: 'Pietra',
         lines: [
-          { mood: 'thinking', text: 'Tes lecteurs tapent trois lettres et tombent pile sur la bonne page.' },
-          { mood: 'smiling', text: 'L’index tourne dans le navigateur, sans abonnement mensuel caché.' },
-          { mood: 'winking', text: 'Un article ajouté, un build lancé, et la recherche est déjà à jour.' },
-          { mood: 'grinning', text: 'Même tes anciens billets retrouvent la lumière en un instant.' },
+          {
+            mood: 'thinking',
+            text: 'Cherchez «\u00a0installation\u00a0» en haut de cette page\u00a0: vos lecteurs auront la même recherche sur votre site.',
+          },
+          {
+            mood: 'smiling',
+            text: 'Trois lettres tapées et ils tombent pile sur la bonne page, sans abonnement mensuel caché.',
+          },
+          {
+            mood: 'winking',
+            text: 'Un article ajouté, un build lancé, et l’index dans le navigateur est déjà à jour.',
+          },
+          { mood: 'grinning', text: 'Même vos anciens billets retrouvent la lumière en un instant.' },
         ],
       },
       coppa: {
         name: 'Coppa',
         lines: [
-          { mood: 'smug', text: 'Clair, sombre, Maquis ou Scandola\u00a0: ton contenu ne bouge pas d’un poil.' },
-          { mood: 'smiling', text: 'Change la palette en haut de l’écran, le contraste reste carré.' },
+          { mood: 'smug', text: 'Clair, sombre, Maquis ou Scandola\u00a0: votre contenu ne bouge pas d’un poil.' },
+          { mood: 'smiling', text: 'Changez la palette en haut de l’écran, le contraste reste carré.' },
           { mood: 'mocking', text: 'Des styles qui se battent entre eux\u00a0? On a rangé ça en couches nettes.' },
-          { mood: 'winking', text: 'Garde ton propre CSS, ajoute tes composants et fais-en ton site.' },
+          { mood: 'winking', text: 'Gardez votre propre CSS, ajoutez vos composants et faites-en votre site.' },
+        ],
+      },
+      fiadone: {
+        name: 'Fiadone',
+        lines: [
+          {
+            mood: 'smiling',
+            text: 'Léger comme un brocciu frais\u00a0: vos pages s’affichent avant même que le café refroidisse.',
+          },
+          { mood: 'winking', text: 'Pas de serveur à réveiller ni de cache capricieux, tout est déjà cuit au build.' },
+          {
+            mood: 'surprised',
+            text: 'Mille billets en rayon et le navigateur ne bronche même pas\u00a0? Goûtez voir.',
+          },
+          { mood: 'grinning', text: 'Un zeste de MDX, deux dossiers propres, et votre site fond dans la bouche.' },
+        ],
+      },
+      prisuttu: {
+        name: 'Prisuttu',
+        lines: [
+          {
+            mood: 'grinning',
+            text: 'Affiné dans votre dépôt Git\u00a0: vos textes vieillissent bien et restent toujours à vous.',
+          },
+          {
+            mood: 'smug',
+            text: 'Flux RSS, plan du site et cartes de partage\u00a0? Servis d’office, sans supplément.',
+          },
+          { mood: 'furious', text: 'Un CMS qui prend vos articles en otage\u00a0? Hors de ma cave\u00a0!' },
+          { mood: 'winking', text: 'Licence MIT et zéro dépendance cachée\u00a0: vous gardez la clé du séchoir.' },
         ],
       },
     },
   },
   prompts: {
-    title: 'Confie la suite à ton assistant IA.',
-    siteNameLabel: 'Le nom de ton site',
-    siteNamePlaceholder: 'Ton site',
+    title: 'Confiez la suite à votre assistant IA.',
+    siteNameLabel: 'Le nom de votre site',
+    siteNamePlaceholder: 'Votre site',
     items: [
       {
         label: 'Créer le site',
-        hint: 'À coller dans ton assistant',
+        hint: 'À coller dans votre assistant',
         text: `Crée mon site avec figatellultimate. Lance cette commande telle quelle, elle ne pose aucune question\u00a0:
 
 {command}
@@ -501,7 +584,7 @@ Ensuite, dans le dossier {folder}\u00a0:
       },
       {
         label: 'Créer le site et écrire la première page',
-        hint: 'À coller dans ton assistant',
+        hint: 'À coller dans votre assistant',
         text: `Crée mon site avec figatellultimate, puis écris sa page d’accueil avec moi. Lance d’abord cette commande telle quelle, elle ne pose aucune question\u00a0:
 
 {command}
@@ -514,7 +597,7 @@ Ensuite, dans le dossier {folder}\u00a0:
       },
       {
         label: 'Reprendre mes articles existants',
-        hint: 'À coller dans ton assistant',
+        hint: 'À coller dans votre assistant',
         text: `Migre mon site actuel pour passer à figatellultimate, sans toucher aux fichiers d’origine. Il est dans le dossier ouvert\u00a0; sinon, demande-moi où il est.
 1. Lis https://figatellultimate.vercel.app/docs/migration.md et suis ses étapes.
 2. Montre-moi ton plan et attends mon accord.
@@ -528,22 +611,16 @@ Ensuite, dans le dossier {folder}\u00a0:
       },
       {
         label: 'Sans assistant, juste la commande',
-        hint: 'À coller dans ton terminal',
+        hint: 'À coller dans votre terminal',
         text: '{command}',
       },
     ],
     copy: 'Copier le texte',
     copied: 'Texte copié',
   },
-  explore: {
-    label: 'Un site où tout se retrouve',
-    title: 'Tes lecteurs trouvent la bonne page.',
-    text: 'Ajoute une page à ton guide et elle rejoint le menu. Cherche «\u00a0installation\u00a0» en haut de cette page. Tes lecteurs auront la même recherche sur ton site.',
-    link: 'Essaie tout ça chez toi',
-  },
   showcase: {
-    title: 'Tout est déjà dans ton site.',
-    lead: 'Rien à installer en plus, rien à relier toi-même.',
+    title: 'Tout est déjà dans votre site.',
+    lead: 'Rien à installer en plus, rien à relier vous-même.',
     items: [
       {
         title: 'Contenu MDX typé',
@@ -551,14 +628,14 @@ Ensuite, dans le dossier {folder}\u00a0:
         summary: 'Chaque article est vérifié avant le build\u00a0: date, auteur, résumé et étiquettes.',
       },
       {
-        title: 'Traductions à ton rythme',
+        title: 'Traductions à votre rythme',
         badge: 'FR · EN et plus',
-        summary: 'Range chaque langue dans son dossier et publie sans attendre que tout soit traduit.',
+        summary: 'Rangez chaque langue dans son dossier et publiez sans attendre que tout soit traduit.',
       },
       {
         title: 'Recherche dans le navigateur',
         badge: 'Sans abonnement',
-        summary: 'Tes lecteurs filtrent toute ta documentation en temps réel sans serveur externe.',
+        summary: 'Vos lecteurs filtrent toute votre documentation en temps réel sans serveur externe.',
       },
       {
         title: 'Liens et images vérifiés',
@@ -568,17 +645,17 @@ Ensuite, dans le dossier {folder}\u00a0:
       {
         title: 'Thèmes et palettes',
         badge: 'Clair · Sombre',
-        summary: 'Change de mise en page ou de couleurs sans réécrire un seul de tes articles.',
+        summary: 'Changez de mise en page ou de couleurs sans réécrire un seul de vos articles.',
       },
       {
         title: 'Séries et chapitres',
         badge: 'Navigation guidée',
-        summary: 'Relie plusieurs articles dans un ordre précis avec liens précédent et suivant.',
+        summary: 'Reliez plusieurs articles dans un ordre précis avec liens précédent et suivant.',
       },
       {
         title: 'Flux RSS et plan du site',
         badge: 'SEO prêt',
-        summary: 'Sitemap, flux RSS, flux JSON et cartes de partage suivent tes pages automatiquement.',
+        summary: 'Sitemap, flux RSS, flux JSON et cartes de partage suivent vos pages automatiquement.',
       },
       {
         title: 'Pages légères au chargement',
@@ -586,9 +663,9 @@ Ensuite, dans le dossier {folder}\u00a0:
         summary: 'Chaque liste ne charge que sa tranche de cartes, même avec mille articles.',
       },
       {
-        title: 'Fichiers 100\u00a0% à toi',
+        title: 'Fichiers 100\u00a0% à vous',
         badge: 'Licence MIT',
-        summary: 'Tes textes vivent dans ton dépôt Git, sans base de données ni abonnement bloquant.',
+        summary: 'Vos textes vivent dans votre dépôt Git, sans base de données ni abonnement bloquant.',
       },
     ],
   },
@@ -599,14 +676,14 @@ Ensuite, dans le dossier {folder}\u00a0:
     picture: 'xQc lève la main vers la caméra\u00a0: «\u00a0Be quiet, let Claude cook\u00a0».',
     chat: {
       label: 'Une discussion avec un assistant IA\u00a0: «\u00a0Okay, Claude, MEGACOOK my blog\u00a0».',
-      placeholder: 'Demande ce que tu veux',
+      placeholder: 'Demandez ce que vous voulez',
     },
   },
-  faq: { label: 'Tes derniers doutes', title: 'Qu’est-ce qui te retient encore\u00a0?' },
+  faq: { label: 'Vos derniers doutes', title: 'Qu’est-ce qui vous retient encore\u00a0?' },
   launch: {
-    label: 'Lance ton site ce soir',
-    lead: 'Prêt à lancer ton site en {year}\u00a0?',
+    label: 'Lancez votre site ce soir',
+    lead: 'Prêt à lancer votre site pour {year}\u00a0?',
     slogan: 'Approuvé par Napoléon.',
-    copyright: '© {year} figatellultimate · Licence MIT · Respecte l’Empire et l’Empire te respectera',
+    copyright: '© {year} figatellultimate · Licence MIT · Respectez l’Empire et l’Empire vous respectera',
   },
 } as const;

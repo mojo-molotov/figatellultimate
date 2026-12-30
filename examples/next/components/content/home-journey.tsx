@@ -7,14 +7,14 @@ import { HomeAiReady } from './home-ai-ready';
 import { HomeCtaStage } from './home-cta-stage';
 import { HomeDialogue } from './home-dialogue';
 import { HomeFinale } from './home-finale';
-import { resolveFinaleYear } from './home-finale-state';
-import { HomeLogo } from './home-logo';
+import { resolveFinaleYear, resolveLaunchYear } from './home-finale-state';
+import { HomeHeroTv } from './home-hero-tv';
 import { HomePrompts } from './home-prompts';
 import { HomeShowcase } from './home-showcase';
 import { JourneyTracker } from './journey-tracker';
 
 /**
- * Render the seven stages around the page's localized questions.
+ * Render the five stages around the page's localized questions.
  *
  * @param props - The page language and its MDX questions.
  * @returns The home navigation and its sections.
@@ -33,69 +33,76 @@ export function HomeJourney({
   // The page has one goal, the site installed on the reader's computer: all its links lead there.
   const href = locale === 'en' ? '/en/docs/installation' : '/docs/installation';
   const year = resolveFinaleYear(process.env['NEXT_PUBLIC_BUILD_YEAR']);
+  const launchYear = resolveLaunchYear(process.env['NEXT_PUBLIC_BUILD_YEAR'], process.env['NEXT_PUBLIC_BUILD_MONTH']);
 
-  // The skip link already owns #content.
-  const stages = (['start', 'write', 'customize', 'explore'] as const).map((id) => ({
-    id,
-    ...copy[id],
-    body:
-      id === 'customize' ? (
+  const steps = [
+    {
+      id: 'intro',
+      label: copy.intro.label,
+      body: (
+        <div data-slot="home-hero">
+          <HomeHeroTv copy={copy.intro.tv} />
+          <div data-slot="home-hero-copy">
+            <h1 data-slot="mdx-h1">{copy.intro.title}</h1>
+            <h2 data-slot="mdx-h2">{copy.intro.promise}</h2>
+            <HomeCtaStage href={href} action={copy.action} bubbles={copy.intro.bubbles} />
+            <small>{copy.hint}</small>
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: 'customize',
+      ...copy.customize,
+      body: (
         <>
           <HomeDialogue copy={copy.dialogue} />
-          <HomePrompts copy={copy.prompts} locale={locale} />
-        </>
-      ) : (
-        <>
-          <p data-slot="mdx-p">{copy[id].text}</p>
-          <a href={href}>{copy[id].link}</a>
-          {id === 'explore' ? (
-            <>
-              <HomeShowcase copy={copy.showcase} />
-              <HomeAiReady copy={copy.aiReady} />
-              <CallToAction href={href}>{copy.action}</CallToAction>
-            </>
-          ) : null}
+          <HomeShowcase copy={copy.showcase} />
         </>
       ),
-  }));
+    },
+    {
+      id: 'ai',
+      label: copy.aiReady.eyebrow,
+      body: (
+        <>
+          <HomeAiReady copy={copy.aiReady} />
+          <HomePrompts copy={copy.prompts} locale={locale} />
+          <CallToAction href={href}>{copy.action}</CallToAction>
+        </>
+      ),
+    },
+    {
+      id: 'faq',
+      ...copy.faq,
+      body: children,
+    },
+  ];
 
-  const finaleStepNumber = String(stages.length + 3).padStart(2, '0');
+  const finaleStepNumber = String(steps.length + 1).padStart(2, '0');
 
   return (
     <JourneyTracker
       menu={copy.menu}
       action={copy.action}
       search={copy.search}
+      appearance={copy.appearance}
       href={href}
       music={copy.music}
       steps={[
-        {
-          id: 'intro',
-          label: copy.intro.label,
-          body: (
-            <>
-              <HomeLogo />
-              <h1 data-slot="mdx-h1">{copy.intro.title}</h1>
-              <h2 data-slot="mdx-h2">{copy.intro.promise}</h2>
-              <p data-slot="mdx-p">
-                <strong>{copy.intro.solution}</strong>
-              </p>
-              <HomeCtaStage href={href} action={copy.action} bubbles={copy.intro.bubbles} />
-              <small>{copy.hint}</small>
-            </>
-          ),
-        },
-        ...stages,
-        {
-          id: 'faq',
-          ...copy.faq,
-          body: children,
-        },
+        ...steps,
         {
           id: 'launch',
           label: copy.launch.label,
           body: (
-            <HomeFinale stepNumber={finaleStepNumber} copy={copy.launch} action={copy.action} href={href} year={year} />
+            <HomeFinale
+              stepNumber={finaleStepNumber}
+              copy={copy.launch}
+              action={copy.action}
+              href={href}
+              year={year}
+              launchYear={launchYear}
+            />
           ),
         },
       ]}

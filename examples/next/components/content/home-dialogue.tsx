@@ -2,12 +2,12 @@
 
 /**
  * Example-only interactive Corsicamon dialogue strip on the home page:
- * - Desktop (`>= 1024px`): expanding flex accordion strip of 5 Corsicamons, each filling its panel. A comic's speech
- *   bubble overlaps the bottom of the open panel, its tail in the picture, and follows whoever is clicked. Emotion
- *   sprite swaps, word-by-word reveal, and a lazy bubble-open SFX gated by the shared home sound toggle.
- * - Both play like a game's skit: from the first press, the character goes from line to line by itself, in a loop,
- *   moving as each mood does; a press goes on at once. It waits out of view, stops with Escape, never starts by itself.
- * - Mobile (`< 1024px`): lightweight mini-avatar chip selector and single bust-cropped card with immediate full text.
+ * - Desktop (`>= 1024px`): expanding flex accordion strip of all 8 Corsicamons, starting with none open so all eight
+ *   stand side by side at equal width until clicked. Clicking opens a panel with a comic speech bubble underneath,
+ *   emotion sprite swaps, word-by-word reveal, and a lazy bubble-open SFX gated by the shared sound toggle.
+ * - Both play like a game's skit: from the first press, the character loops through its lines on its own, moving with
+ *   each mood; a press advances at once. It pauses out of view, closes with Escape, and never starts by itself.
+ * - Mobile (`< 1024px`): lightweight mini-avatar chip selector and single bust-cropped card revealed on tap.
  * - Without JS / in print: static readable roster with one sample line per character.
  */
 import { REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
@@ -162,23 +162,29 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
       'casu-martzu': copy.cast['casu-martzu'].lines.length,
       pietra: copy.cast.pietra.lines.length,
       coppa: copy.cast.coppa.lines.length,
+      fiadone: copy.cast.fiadone.lines.length,
+      prisuttu: copy.cast.prisuttu.lines.length,
+      'donkey-sausage': copy.cast['donkey-sausage'].lines.length,
     }),
     [copy.cast],
   );
 
-  const activeSpec = DIALOGUE_PANELS.find((panel) => panel.id === state.activeId) ?? DIALOGUE_PANELS[0]!;
-  const activeCast = copy.cast[state.activeId];
-  const activeLineIndex = state.lineIndex[state.activeId];
-  const activeBeat = activeCast.lines[activeLineIndex] ?? activeCast.lines[0];
+  const activeSpec =
+    state.activeId === null ? null : (DIALOGUE_PANELS.find((panel) => panel.id === state.activeId) ?? null);
 
-  const activeText = activeBeat.text;
+  const activeCast = state.activeId === null ? null : copy.cast[state.activeId];
+  const activeLineIndex = state.activeId === null ? 0 : state.lineIndex[state.activeId];
+  const activeBeat = activeCast === null ? null : (activeCast.lines[activeLineIndex] ?? activeCast.lines[0]);
+
+  const activeText = activeBeat?.text ?? '';
   const words = useMemo(() => splitDialogueWords(activeText), [activeText]);
 
-  const count = (
-    <span data-slot="dialogue-count">
-      {activeLineIndex + 1}/{activeCast.lines.length}
-    </span>
-  );
+  const count =
+    activeCast === null ? null : (
+      <span data-slot="dialogue-count">
+        {activeLineIndex + 1}/{activeCast.lines.length}
+      </span>
+    );
 
   const progressiveWords = desktop && !reducedMotion;
   const playing = started && inView && !reducedMotion;
@@ -277,11 +283,13 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
 
   // One timer per line: a press speaks another one, and the five seconds start again.
   useEffect(() => {
-    if (!playing) return undefined;
+    const speaker = state.activeId;
+
+    if (!playing || speaker === null) return undefined;
 
     const timer = window.setTimeout(() => {
       setAutomatic(true);
-      speak(state.activeId);
+      speak(speaker);
     }, LINE_MS);
 
     return () => {
@@ -306,10 +314,13 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
     triggerRefs.current[next]?.focus({ preventScroll: true });
   };
 
-  const activeAccentStyle: PanelAccentStyle = {
-    '--character-accent': activeSpec.accent,
-    '--speaker': DIALOGUE_PANELS.indexOf(activeSpec),
-  };
+  const activeAccentStyle: PanelAccentStyle | undefined =
+    activeSpec === null
+      ? undefined
+      : {
+          '--character-accent': activeSpec.accent,
+          '--speaker': DIALOGUE_PANELS.indexOf(activeSpec),
+        };
 
   return (
     <section data-slot="home-dialogue" aria-labelledby="home-dialogue-title">
@@ -327,11 +338,14 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
         ref={stageRef}
         data-slot="dialogue-interactive"
         onKeyDown={(event) => {
-          if (event.key === 'Escape') setStarted(false);
+          if (event.key === 'Escape') {
+            setStarted(false);
+            setState((current) => ({ ...current, activeId: null }));
+          }
         }}
       >
         {desktop ? (
-          <div data-slot="dialogue-strip">
+          <div data-slot="dialogue-strip" data-has-active={state.activeId !== null ? 'true' : 'false'}>
             {DIALOGUE_PANELS.map((panel, index) => {
               const info = copy.cast[panel.id];
               const isActive = panel.id === state.activeId;
@@ -406,63 +420,67 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
                 );
               })}
             </div>
-            <div data-slot="dialogue-card" style={activeAccentStyle}>
-              <div data-slot="dialogue-frame" aria-hidden="true">
-                <DialogueActor
-                  key={activeSpec.id}
-                  spec={activeSpec}
-                  lines={activeCast.lines}
-                  lineIndex={activeLineIndex}
-                  beat={bubbleTick}
-                  playing={playing}
-                  sizes="12rem"
-                />
-                {count}
+            {activeSpec !== null && activeCast !== null ? (
+              <div data-slot="dialogue-card" style={activeAccentStyle}>
+                <div data-slot="dialogue-frame" aria-hidden="true">
+                  <DialogueActor
+                    key={activeSpec.id}
+                    spec={activeSpec}
+                    lines={activeCast.lines}
+                    lineIndex={activeLineIndex}
+                    beat={bubbleTick}
+                    playing={playing}
+                    sizes="12rem"
+                  />
+                  {count}
+                </div>
+                <div data-slot="dialogue-card-meta">
+                  <strong>{activeCast.name}</strong>
+                </div>
               </div>
-              <div data-slot="dialogue-card-meta">
-                <strong>{activeCast.name}</strong>
-              </div>
-            </div>
+            ) : null}
           </div>
         )}
 
-        <div
-          data-slot="dialogue-bubble"
-          style={activeAccentStyle}
-          role="status"
-          aria-live={automatic ? 'off' : 'polite'}
-        >
+        {activeCast !== null ? (
           <div
-            key={bubbleTick}
-            data-slot="dialogue-bubble-inner"
-            data-animated={!reducedMotion && bubbleTick > 0 ? 'true' : 'false'}
-            data-playing={playing}
+            data-slot="dialogue-bubble"
+            style={activeAccentStyle}
+            role="status"
+            aria-live={automatic ? 'off' : 'polite'}
           >
-            <CorsicamonBubble tail="top">
-              <span className="sr-only">{activeCast.name}, </span>
-              {/* Room for the longest line: the page below does not move from one to the next. */}
-              {activeCast.lines.map(({ text }) => (
-                <span key={text} data-slot="dialogue-room" aria-hidden="true">
-                  {text}
-                </span>
-              ))}
-              <p data-slot="mdx-p">
-                {progressiveWords
-                  ? words.map((word, index) => (
-                      <span
-                        key={`${String(index)}-${word}`}
-                        data-slot="dialogue-word"
-                        data-revealed={index < revealedCount ? 'true' : 'false'}
-                      >
-                        {index > 0 ? ' ' : ''}
-                        {word}
-                      </span>
-                    ))
-                  : activeText}
-              </p>
-            </CorsicamonBubble>
+            <div
+              key={bubbleTick}
+              data-slot="dialogue-bubble-inner"
+              data-animated={!reducedMotion && bubbleTick > 0 ? 'true' : 'false'}
+              data-playing={playing}
+            >
+              <CorsicamonBubble tail="top">
+                <span className="sr-only">{activeCast.name}, </span>
+                {/* Room for the longest line: the page below does not move from one to the next. */}
+                {activeCast.lines.map(({ text }) => (
+                  <span key={text} data-slot="dialogue-room" aria-hidden="true">
+                    {text}
+                  </span>
+                ))}
+                <p data-slot="mdx-p">
+                  {progressiveWords
+                    ? words.map((word, index) => (
+                        <span
+                          key={`${String(index)}-${word}`}
+                          data-slot="dialogue-word"
+                          data-revealed={index < revealedCount ? 'true' : 'false'}
+                        >
+                          {index > 0 ? ' ' : ''}
+                          {word}
+                        </span>
+                      ))
+                    : activeText}
+                </p>
+              </CorsicamonBubble>
+            </div>
           </div>
-        </div>
+        ) : null}
       </div>
 
       <ul data-slot="dialogue-static-roster">

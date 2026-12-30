@@ -86,11 +86,23 @@ describe('home Corsicamon dialogue strip helpers', () => {
     'casu-martzu': 4,
     pietra: 4,
     coppa: 4,
+    fiadone: 4,
+    prisuttu: 4,
+    'donkey-sausage': 4,
   };
 
-  it('moves a character to its next line at each press, and finds it again where it was left', () => {
-    let state = selectOrAdvanceDialogue(initialDialogueState(), 'figatellu', counts);
+  it('starts with no character open, then opens and advances each character independently', () => {
+    const start = initialDialogueState();
 
+    expect(start.activeId).toBeNull();
+    expect(DIALOGUE_IDS).toHaveLength(8);
+
+    let state = selectOrAdvanceDialogue(start, 'figatellu', counts);
+
+    expect(state.activeId).toBe('figatellu');
+    expect(state.lineIndex.figatellu).toBe(0);
+
+    state = selectOrAdvanceDialogue(state, 'figatellu', counts);
     expect(state.lineIndex.figatellu).toBe(1);
 
     state = selectOrAdvanceDialogue(state, 'castagna', counts);

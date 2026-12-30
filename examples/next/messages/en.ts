@@ -404,6 +404,7 @@ export const journey = {
   menu: 'Jump to a step',
   action: 'Create my site',
   search: 'Search',
+  appearance: 'Appearance',
   hint: 'One command.\nRuns locally in minutes.',
   music: {
     label: 'Music',
@@ -414,21 +415,31 @@ export const journey = {
     label: 'A site you enjoy building',
     title: 'Get your weekends back.',
     promise: 'From idea to your own site',
-    solution:
-      'With figatellultimate, you write your blog or docs in simple files, preview every change and catch mistakes before you publish.',
     bubbles: ['Write in plain files', 'Every link checked', 'Translate at your pace', 'Keep your weekends'],
-  },
-  start: {
-    label: 'Your first preview in minutes',
-    title: 'Your site on your computer, one page at a time.',
-    text: 'Run one command to create a small starter site on your computer. Open it in your browser and replace the first heading with your own.',
-    link: 'Set up your first site',
-  },
-  write: {
-    label: 'Your words in every language',
-    title: 'Write once. Translate at your pace.',
-    text: 'Put each language in its own folder. Open a page in two languages to compare the results. A missing picture? Your checks point you to the file.',
-    link: 'Write your first page',
+    tv: {
+      playLabel: 'Click, we’ll explain',
+      channel: 'CH 01 · LIVE',
+      nextHint: 'Click for the next line',
+      closeLabel: 'Back to logo',
+      lines: [
+        {
+          mood: 'grinning',
+          text: 'Welcome to Figatellu TV! Your folders turn into a real Next.js site in one command.',
+        },
+        {
+          mood: 'winking',
+          text: 'Write in Markdown or MDX, in as many languages as you like, with no database or plugins.',
+        },
+        {
+          mood: 'smug',
+          text: 'Every link and picture is checked before publishing, with instant in-browser search built in.',
+        },
+        {
+          mood: 'surprised',
+          text: 'Themes, SEO, RSS feeds and files 100% yours in Git. Ready to launch your site?',
+        },
+      ],
+    },
   },
   customize: {
     label: 'A look that feels like you',
@@ -441,25 +452,52 @@ export const journey = {
       figatellu: {
         name: 'Figatellu',
         lines: [
-          { mood: 'grinning', text: 'We serve ready-made HTML straight off the grill, no sweating server required.' },
-          { mood: 'smug', text: 'A broken link? I roast it before it ever leaves the kitchen.' },
-          { mood: 'winking', text: 'Your last CMS begged for twelve plugins. Around here one folder does the job.' },
+          {
+            mood: 'grinning',
+            text: 'One command starts your site right on your computer: open it and replace the first heading with your own.',
+          },
+          {
+            mood: 'winking',
+            text: 'Your last CMS begged for twelve plugins. Around here one folder does it, a page at a time.',
+          },
+          { mood: 'smug', text: 'We serve ready-made HTML straight off the grill, no sweating server required.' },
           { mood: 'furious', text: 'Who pushed without running the check? Step forward right now!' },
+        ],
+      },
+      'donkey-sausage': {
+        name: 'Donkey Sausage',
+        lines: [
+          {
+            mood: 'smiling',
+            text: 'No need to learn React just to write: drop a plain text file and I handle the rest.',
+          },
+          { mood: 'thinking', text: 'Already have an older blog? We migrate it cleanly without rewriting your words.' },
+          { mood: 'winking', text: 'Your multi-part series wire themselves up automatically, chapter after chapter.' },
+          { mood: 'grinning', text: 'Even your AI assistant feels right at home: the docs and types point the way.' },
         ],
       },
       castagna: {
         name: 'Castagna',
         lines: [
-          { mood: 'smiling', text: 'Drop a page into its folder and it finds its own seat in the menu.' },
-          { mood: 'surprised', text: 'Writing in French today and English on Thursday? Nobody stops you.' },
-          { mood: 'winking', text: 'A tidy table of contents, crisp breadcrumbs, and nobody gets lost.' },
-          { mood: 'grinning', text: 'Your guide stays nimble even when a thousand posts line the shelf.' },
+          {
+            mood: 'smiling',
+            text: 'Add a page to its folder and it joins the menu, table of contents and breadcrumbs automatically.',
+          },
+          {
+            mood: 'surprised',
+            text: 'Write today, translate at your pace: give each language its own folder, zero hassle.',
+          },
+          { mood: 'winking', text: 'Open the same page in two languages side by side to compare every line.' },
+          { mood: 'grinning', text: 'Your guide stays clear and nimble even when a thousand posts line the shelf.' },
         ],
       },
       'casu-martzu': {
         name: 'Casu Martzu',
         lines: [
-          { mood: 'suspicious', text: 'I smelled a missing image from three kilometres away. Fix it first.' },
+          {
+            mood: 'suspicious',
+            text: 'Missing picture or broken link? My check points straight to the exact file to fix.',
+          },
           { mood: 'mocking', text: 'Two pages fighting over the same address? Not on my watch.' },
           { mood: 'smug', text: 'When my build turns green, you can close the laptop for the weekend.' },
           { mood: 'angry', text: 'No mystery fields and no crooked dates in my registry.' },
@@ -468,9 +506,15 @@ export const journey = {
       pietra: {
         name: 'Pietra',
         lines: [
-          { mood: 'thinking', text: 'Readers type three letters and land straight on the page they wanted.' },
-          { mood: 'smiling', text: 'The index runs right in the browser with zero monthly search bill.' },
-          { mood: 'winking', text: 'Add a post, run a build, and search already knows every heading.' },
+          {
+            mood: 'thinking',
+            text: 'Try searching “installation” at the top of this page: your readers get that same search built in.',
+          },
+          {
+            mood: 'smiling',
+            text: 'Three letters typed and they land straight on the right page, with zero monthly search bill.',
+          },
+          { mood: 'winking', text: 'Add a post, run a build, and the in-browser index already knows every heading.' },
           { mood: 'grinning', text: 'Even your oldest stories come back into the spotlight in a flash.' },
         ],
       },
@@ -481,6 +525,27 @@ export const journey = {
           { mood: 'smiling', text: 'Flip the palette at the top of the screen and contrast stays rock solid.' },
           { mood: 'mocking', text: 'Styles brawling in the alley? We sorted them into clean cascade layers.' },
           { mood: 'winking', text: 'Bring your own CSS, plug in your components, and make it unmistakably yours.' },
+        ],
+      },
+      fiadone: {
+        name: 'Fiadone',
+        lines: [
+          { mood: 'smiling', text: 'Light as fresh brocciu: your pages show up before the coffee even cools.' },
+          { mood: 'winking', text: 'No sleeping server and no fussy cache: everything is baked right at build time.' },
+          { mood: 'surprised', text: 'A thousand posts on the shelf and the browser barely blinks? Take a bite.' },
+          { mood: 'grinning', text: 'A zest of MDX, two tidy folders, and your site melts right into place.' },
+        ],
+      },
+      prisuttu: {
+        name: 'Prisuttu',
+        lines: [
+          {
+            mood: 'grinning',
+            text: 'Cured right inside your Git repo: your writing ages well and stays yours forever.',
+          },
+          { mood: 'smug', text: 'RSS feeds, sitemap and share cards? Served on the house, no extra plugin.' },
+          { mood: 'furious', text: 'A CMS holding your own articles hostage? Out of my cellar!' },
+          { mood: 'winking', text: 'MIT licensed with zero lock-in: you keep the key to the smokehouse.' },
         ],
       },
     },
@@ -537,12 +602,6 @@ Then, in the {folder} folder:
     ],
     copy: 'Copy the text',
     copied: 'Text copied',
-  },
-  explore: {
-    label: 'A site where nothing gets lost',
-    title: 'Your readers find the right page.',
-    text: 'Add a page to your guide and it joins the menu. Try searching for “installation” above. Your readers get that same search built in.',
-    link: 'Try it all at home',
   },
   showcase: {
     title: 'It all comes with your site.',

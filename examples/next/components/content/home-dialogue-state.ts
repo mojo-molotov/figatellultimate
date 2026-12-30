@@ -12,8 +12,17 @@ import { STROLLERS, type CorsicamonName } from '../strollers.ts';
 /** Speech-bubble open sound effect asset (`examples/next/public/audio/se/bubble.ogg`). */
 export const BUBBLE_SFX_SRC = '/audio/se/bubble.ogg';
 
-/** Panel identifiers in strip order. */
-export const DIALOGUE_IDS = ['figatellu', 'castagna', 'casu-martzu', 'pietra', 'coppa'] as const;
+/** Panel identifiers in strip order (chronological concept flow: start -> write -> organize -> verify -> search -> style -> speed -> own). */
+export const DIALOGUE_IDS = [
+  'figatellu',
+  'donkey-sausage',
+  'castagna',
+  'casu-martzu',
+  'pietra',
+  'coppa',
+  'fiadone',
+  'prisuttu',
+] as const;
 
 /** Identifier of one dialogue strip panel. */
 export type DialogueId = (typeof DIALOGUE_IDS)[number];
@@ -39,6 +48,13 @@ export const DIALOGUE_PANELS: readonly DialoguePanelSpec[] = [
     accent: '#c2410c',
     frame: STROLLERS.figatellu.frame,
     faces: { grinning: [50, 36], smug: [50, 36], winking: [50, 36], furious: [50, 37] },
+  },
+  {
+    id: 'donkey-sausage',
+    sprite: 'donkey-sausage',
+    accent: '#57534e',
+    frame: STROLLERS['donkey-sausage'].frame,
+    faces: { smiling: [50, 55], thinking: [50, 55], winking: [50, 55], grinning: [50, 55] },
   },
   {
     id: 'castagna',
@@ -68,6 +84,20 @@ export const DIALOGUE_PANELS: readonly DialoguePanelSpec[] = [
     frame: STROLLERS.coppa.frame,
     faces: { smug: [46, 50], smiling: [49.5, 50], mocking: [59.5, 50], winking: [55, 50] },
   },
+  {
+    id: 'fiadone',
+    sprite: 'fiadone',
+    accent: '#a16207',
+    frame: STROLLERS.fiadone.frame,
+    faces: { smiling: [50, 56], winking: [50, 56], surprised: [50, 56], grinning: [50, 56] },
+  },
+  {
+    id: 'prisuttu',
+    sprite: 'prisuttu',
+    accent: '#7f1d1d',
+    frame: STROLLERS.prisuttu.frame,
+    faces: { grinning: [49, 56], smug: [49, 56], furious: [49, 56], winking: [49, 56] },
+  },
 ] as const;
 
 /** One localized dialogue beat paired with a sprite mood. */
@@ -76,9 +106,9 @@ export interface DialogueBeat {
   readonly text: string;
 }
 
-/** Who speaks, and which line each character is at. */
+/** Who speaks (`null` while every panel rests closed), and which line each character is at. */
 export interface DialogueState {
-  readonly activeId: DialogueId;
+  readonly activeId: DialogueId | null;
   readonly lineIndex: Readonly<Record<DialogueId, number>>;
 }
 
@@ -166,7 +196,7 @@ export function swayOf(mood: string): DialogueSway {
 }
 
 /**
- * Builds the initial dialogue state with the first character at its opening line.
+ * Builds the initial dialogue state with every character resting closed at its opening line.
  *
  * @returns Initial `DialogueState`.
  */
@@ -177,10 +207,13 @@ export function initialDialogueState(): DialogueState {
     'casu-martzu': 0,
     pietra: 0,
     coppa: 0,
+    fiadone: 0,
+    prisuttu: 0,
+    'donkey-sausage': 0,
   };
 
   return {
-    activeId: 'figatellu',
+    activeId: null,
     lineIndex,
   };
 }

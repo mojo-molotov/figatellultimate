@@ -2091,25 +2091,16 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       const logo = document.querySelector('[data-slot="home-logo-image"]');
       const title = body?.querySelector('h1');
       const subtitle = body?.querySelector('h2');
-      const main = document.querySelector('main');
-      const logoBox = logo?.getBoundingClientRect();
-      const mainBox = main?.getBoundingClientRect();
 
       return {
         first:
           body !== null &&
-          body.querySelector(
-            ':scope > [data-slot="journey-bar"]:first-child + #intro > [data-slot="home-logo"]:first-child',
-          ) !== null,
+          body.querySelector(':scope > [data-slot="journey-bar"]:first-child + #intro [data-slot="home-hero-tv"]') !==
+            null,
         alt: logo?.getAttribute('alt'),
         loaded: logo instanceof HTMLImageElement && logo.complete && logo.naturalWidth > 0,
-        centered:
-          logoBox !== undefined && mainBox !== undefined
-            ? Math.abs(logoBox.left + logoBox.width / 2 - mainBox.left - mainBox.width / 2) <= 1
-            : false,
         title: title?.textContent,
-        subtitleCentered: subtitle instanceof HTMLElement && getComputedStyle(subtitle).textAlign === 'center',
-        titleCentered: title === undefined || title === null ? false : getComputedStyle(title).textAlign === 'center',
+        hasSubtitle: subtitle instanceof HTMLElement && (subtitle.textContent?.length ?? 0) > 0,
       };
     });
 
@@ -2117,11 +2108,9 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       branding.first &&
         branding.alt === 'figatellultimate' &&
         branding.loaded &&
-        branding.centered &&
-        branding.title === 'Retrouve tes dimanches.' &&
-        branding.titleCentered &&
-        branding.subtitleCentered,
-      `/: ${layout}: the home logo, title or subtitle is misplaced (${JSON.stringify(branding)})`,
+        branding.title === 'Retrouvez vos dimanches.' &&
+        branding.hasSubtitle,
+      `/: ${layout}: the home hero TV, logo, title or subtitle is misplaced (${JSON.stringify(branding)})`,
     );
 
     const navbar = await home.evaluate(() => {
@@ -2249,17 +2238,17 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       `${layout}: the step bar is off the navbar’s columns (${JSON.stringify(columns)})`,
     );
 
-    const jump = bar.locator('a[href="#write"]');
+    const jump = bar.locator('a[href="#ai"]');
 
     await jump.press('Enter');
-    await home.waitForSelector('[href="#write"][aria-current="step"]', { state: 'attached' });
+    await home.waitForSelector('[href="#ai"][aria-current="step"]', { state: 'attached' });
     check(
       (await settled(home, () => bar.boundingBox()))?.y === 0,
       layout + ': the step bar leaves a gap above it once the navbar has scrolled away',
     );
     check(
-      home.url().endsWith('#write') &&
-        (await home.evaluate(() => document.activeElement?.id === 'write')) &&
+      home.url().endsWith('#ai') &&
+        (await home.evaluate(() => document.activeElement?.id === 'ai')) &&
         (await bar.locator('a[href="/docs/installation"]').isVisible()) &&
         !(await jump.isVisible()),
       layout + ': keyboard jump lost focus, tracker or action',
@@ -2363,12 +2352,12 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       const bottom = await settled(home, () => home.locator('[data-slot="call-to-action"]').first().boundingBox());
 
       check(
-        (await home.locator('#explore > [data-slot="home-license"]').count()) === 0 &&
+        (await home.locator('[data-slot="home-license"]').count()) === 0 &&
           (await home.locator('main a[href]:not([href^="#"], [href="/docs/installation"])').count()) === 0,
         layout + ': unexpected license section or link destination at ' + String(width),
       );
 
-      const aiReady = home.locator('#explore > [data-slot="home-ai-ready"]');
+      const aiReady = home.locator('#ai > [data-slot="home-ai-ready"]');
 
       check(
         (await aiReady.locator('[data-slot="ai-ready-eyebrow"]').textContent()) === 'Prêt pour l’IA' &&
@@ -2384,12 +2373,13 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       const dialogue = home.locator('#customize > [data-slot="home-dialogue"]');
 
       check(
-        (await dialogue.locator('[data-slot="dialogue-panel"]').count()) === (width >= 1024 ? 5 : 0) &&
-          (await dialogue.locator('[data-slot="dialogue-chip"]').count()) === (width >= 1024 ? 0 : 5),
+        (await dialogue.locator('[data-slot="dialogue-panel"]').count()) === (width >= 1024 ? 8 : 0) &&
+          (await dialogue.locator('[data-slot="dialogue-panel"][data-active="true"]').count()) === 0 &&
+          (await dialogue.locator('[data-slot="dialogue-chip"]').count()) === (width >= 1024 ? 0 : 8),
         layout + ': Corsicamon dialogue mode at ' + String(width),
       );
 
-      const promptsSection = home.locator('#customize > [data-slot="home-prompts"]');
+      const promptsSection = home.locator('#ai > [data-slot="home-prompts"]');
 
       // The line above the text once wrapped for some prompts only: the text jumped from one to the next.
       const prompts = promptsSection.locator('[data-slot="prompts-option"]');
@@ -2416,7 +2406,7 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       );
 
       check(
-        (await home.locator('#explore > [data-slot="home-showcase"] li').count()) === 9,
+        (await home.locator('#customize > [data-slot="home-showcase"] li').count()) === 9,
         layout + ': a feature card is missing at ' + String(width),
       );
 
@@ -2600,8 +2590,8 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   await moving.waitForSelector('[data-slot="sunburst"][data-active]', { state: 'attached' });
   await moving.locator('[data-slot="home-cta-bubble"]').first().waitFor();
 
-  // Multi-origin hypnotic spiral: bubbles pop from distributed angles all around the button, spiral smoothly inward in
-  // the same rotation direction, and fade cleanly in and out with staggered overlapping delays.
+  // Four-corner curved spiral: each bubble starts in its own corner around the button, curves gently clockwise inward
+  // under the button without orbiting across the other labels, and stays staggered smoothly.
   const flights = await moving.evaluate(() => {
     const button = document.querySelector('#intro [data-slot="call-to-action-button"]');
 
@@ -2620,8 +2610,9 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
         for (const animation of animations) animation.currentTime = Number(delay) + (Number(duration) * index) / 48;
 
         const box = bubble.getBoundingClientRect();
+        const yScale = Number.parseFloat(getComputedStyle(bubble).getPropertyValue('--corner-y')) || 0.34;
         const x = box.x + box.width / 2 - middle.x - middle.width / 2;
-        const y = (box.y + box.height / 2 - middle.y - middle.height / 2) / 0.36;
+        const y = (box.y + box.height / 2 - middle.y - middle.height / 2) / yScale;
 
         return { angle: Math.atan2(y, x), radius: Math.hypot(x, y), opacity: Number(getComputedStyle(bubble).opacity) };
       });
@@ -2634,8 +2625,12 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
         const before = places[i - 1];
         const cur = places[i];
 
-        if (before !== undefined && cur !== undefined)
-          turned += (cur.angle - before.angle + 2 * Math.PI) % (2 * Math.PI);
+        if (before !== undefined && cur !== undefined && cur.radius > 24 && before.radius > 24) {
+          const delta =
+            ((((cur.angle - before.angle + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
+
+          turned += delta;
+        }
       }
 
       const startAngle = places[0]?.angle ?? 0;
@@ -2646,7 +2641,7 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
           quadrant: Math.floor(((startAngle + Math.PI) / (Math.PI / 2)) % 4),
           startRadius: Math.round(places[0]?.radius ?? 0),
           endRadius: Math.round(places.at(-1)?.radius ?? 0),
-          turns: Math.round((turned / 2 / Math.PI) * 10) / 10,
+          sweepDeg: Math.round((turned * 180) / Math.PI),
           seen: Math.max(...places.map(({ opacity }) => opacity)),
         },
       ];
@@ -2654,14 +2649,14 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   });
 
   check(
-    flights.length === 12 &&
+    flights.length === 8 &&
       flights.every(
-        ({ startRadius, endRadius, turns, seen }) =>
-          startRadius > 240 && endRadius < startRadius * 0.45 && turns >= 0.7 && seen === 1,
+        ({ startRadius, endRadius, sweepDeg, seen }) =>
+          startRadius > 260 && endRadius < 32 && sweepDeg >= 18 && sweepDeg <= 55 && seen === 1,
       ) &&
       new Set(flights.map(({ quadrant }) => quadrant)).size === 4 &&
       new Set(flights.map(({ delay }) => delay)).size === flights.length,
-    `/: the hero’s bubbles do not spiral inward from all around the button (${JSON.stringify(flights)})`,
+    `/: the hero’s bubbles do not curve inward from the four corners (${JSON.stringify(flights)})`,
   );
 
   // One sunburst, the button's own: a second one behind the page crossed its rays.
@@ -2687,6 +2682,8 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   const firstPanel = dialogueSection.locator('[data-slot="dialogue-panel"]').first();
   const secondPanel = dialogueSection.locator('[data-slot="dialogue-panel"]').nth(1);
   const line = dialogueSection.locator('[data-slot="dialogue-bubble"] p');
+
+  await firstPanel.click();
   const firstLine = await line.textContent();
 
   await firstPanel.click();
@@ -2734,13 +2731,13 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
     `/: the dialogue strip does not move to its next line, or a panel is not filled (${String(firstLine)} → ${String(nextLine)}, ${String(filled)})`,
   );
 
-  const promptsSection = moving.locator('#customize > [data-slot="home-prompts"]');
+  const promptsSection = moving.locator('#ai > [data-slot="home-prompts"]');
   const promptText = promptsSection.locator('[data-slot="code-block-pre"]');
 
   await promptsSection.scrollIntoViewIfNeeded();
   const unnamedPrompt = await promptText.textContent();
 
-  await promptsSection.getByLabel('Le nom de ton site').fill('Cœur Été');
+  await promptsSection.getByLabel('Le nom de votre site').fill('Cœur Été');
   const namedPrompt = await promptText.textContent();
 
   await promptsSection.getByRole('button', { name: 'Sans assistant, juste la commande' }).click();
@@ -2750,13 +2747,13 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   const copied = await moving.evaluate(async () => navigator.clipboard.readText());
 
   check(
-    unnamedPrompt?.includes('@latest ton-site -- ') === true &&
+    unnamedPrompt?.includes('@latest votre-site -- ') === true &&
       namedPrompt?.includes('«\u00a0Cœur Été\u00a0»') === true &&
       copied === 'npm create -y figatellultimate@latest coeur-ete -- --locales fr --yes',
     `/: the prompts do not take the site’s name, or the copied command is wrong (${String(namedPrompt)}, ${copied})`,
   );
 
-  await moving.locator('#explore > [data-slot="home-ai-ready"]').scrollIntoViewIfNeeded();
+  await moving.locator('#ai > [data-slot="home-ai-ready"]').scrollIntoViewIfNeeded();
 
   // The streamer's face, round in the chat's corner over nothing written, opens into the whole picture and goes back.
   const camera = moving.locator('[data-slot="ai-ready-camera"]');

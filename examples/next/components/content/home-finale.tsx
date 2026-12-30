@@ -58,12 +58,14 @@ export function HomeFinale({
   action,
   href,
   year,
+  launchYear = year,
 }: {
   readonly stepNumber: string;
   readonly copy: HomeFinaleCopy;
   readonly action: string;
   readonly href: string;
   readonly year: number;
+  readonly launchYear?: number;
 }): ReactNode {
   const bandRef = useRef<HTMLDivElement>(null);
   const firedRef = useRef(false);
@@ -139,7 +141,7 @@ export function HomeFinale({
         <div data-slot="home-finale-step">
           <b>{stepNumber}</b> {copy.label}
         </div>
-        <h2 data-slot="mdx-h2">{formatFinaleLine(copy.lead, year)}</h2>
+        <h2 data-slot="mdx-h2">{formatFinaleLine(copy.lead, launchYear)}</h2>
         <div data-slot="home-finale-action">
           <CallToAction href={href} sunburst={false}>
             {action}

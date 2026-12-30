@@ -7,6 +7,7 @@
  * Native fragment links work before hydration and without an observer.
  */
 import { DESKTOP_MEDIA, useMedia } from '@figatellultimate/facets/react';
+import { SwatchIcon } from '@heroicons/react/24/outline';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 import { HomeBgmToggle, type HomeBgmCopy } from './home-bgm';
@@ -37,6 +38,7 @@ export function JourneyTracker({
   menu,
   action,
   search,
+  appearance,
   href,
   music,
 }: {
@@ -45,6 +47,8 @@ export function JourneyTracker({
   readonly action: string;
   /** The button that opens the navbar's search once the navbar has scrolled away. */
   readonly search: string;
+  /** The button that opens the navbar's appearance dialog once the navbar has scrolled away. */
+  readonly appearance: string;
   readonly href: string;
   readonly music: HomeBgmCopy;
 }): ReactNode {
@@ -53,6 +57,7 @@ export function JourneyTracker({
   const disclosure = useRef<HTMLDetailsElement>(null);
   const summary = useRef<HTMLElement>(null);
   const searchButton = useRef<HTMLButtonElement>(null);
+  const appearanceButton = useRef<HTMLButtonElement>(null);
   const links = useRef<(HTMLAnchorElement | null)[]>([]);
   const wide = useMedia(DESKTOP_WIDTH_MEDIA, false);
   // PC / fine-pointer detection: music keeps playing even when a desktop window is resized narrow, and stays off on mobile.
@@ -134,6 +139,20 @@ export function JourneyTracker({
     trigger?.click();
   };
 
+  /** Opens the navbar's appearance picker once the header has scrolled away, restoring focus here on close. */
+  const openAppearance = (): void => {
+    const trigger = document.querySelector<HTMLElement>('header [data-slot="appearance-trigger"]');
+
+    trigger?.addEventListener(
+      'focus',
+      () => {
+        appearanceButton.current?.focus({ preventScroll: true });
+      },
+      { once: true },
+    );
+    trigger?.click();
+  };
+
   const handleMenuKeys = (event: KeyboardEvent<HTMLDetailsElement>): void => {
     const details = event.currentTarget;
 
@@ -207,6 +226,17 @@ export function JourneyTracker({
         <button ref={searchButton} type="button" data-slot="journey-search" data-hidden={!alone} onClick={openSearch}>
           <span data-slot="search-dialog-icon" aria-hidden="true" />
           {search}
+        </button>
+        <button
+          ref={appearanceButton}
+          type="button"
+          data-slot="journey-appearance"
+          data-hidden={!alone}
+          aria-label={appearance}
+          title={appearance}
+          onClick={openAppearance}
+        >
+          <SwatchIcon data-slot="journey-appearance-icon" aria-hidden="true" />
         </button>
         <HomeBgmToggle desktop={finePointer} copy={music} ctaTargetsRef={sections} onEnabledChange={setSoundEnabled} />
       </nav>

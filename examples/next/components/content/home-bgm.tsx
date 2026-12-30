@@ -67,11 +67,15 @@ export function HomeBgmToggle({
   const scrollProbedRef = useRef(false);
 
   const followScroll = useCallback((): void => {
-    const centers = ['intro', 'launch'].flatMap((id) => {
-      const rect = ctaTargetsRef.current.get(id)?.getBoundingClientRect();
+    const centers: number[] = [];
 
-      return rect === undefined ? [] : [rect.top + rect.height / 2];
-    });
+    for (const section of ctaTargetsRef.current.values()) {
+      for (const cta of section.querySelectorAll('[data-slot="call-to-action"]')) {
+        const rect = cta.getBoundingClientRect();
+
+        centers.push(rect.top + rect.height / 2);
+      }
+    }
 
     playerRef.current?.setProximity(ctaProximity(window.innerHeight, centers));
   }, [ctaTargetsRef]);
@@ -202,14 +206,13 @@ export function HomeBgmToggle({
   const playing = desktop && enabled && track !== null;
 
   useEffect(() => {
-    const logo = document.querySelector<HTMLElement>('[data-slot="home-logo"]');
-
-    if (!playing || reducedMotion || logo === null) return undefined;
+    if (!playing || reducedMotion) return undefined;
 
     const align = (): void => {
+      const logo = document.querySelector<HTMLElement>('[data-slot="home-logo"]');
       const beat = playerRef.current?.beat() ?? null;
 
-      if (beat === null) return;
+      if (beat === null || logo === null) return;
 
       logo.dataset['dancing'] = '';
 
@@ -230,9 +233,14 @@ export function HomeBgmToggle({
     align();
 
     return () => {
-      const { scale, rotate } = getComputedStyle(logo);
+      const logo = document.querySelector<HTMLElement>('[data-slot="home-logo"]');
 
       window.clearInterval(timer);
+
+      if (logo === null) return;
+
+      const { scale, rotate } = getComputedStyle(logo);
+
       delete logo.dataset['dancing'];
       // From wherever the dance leaves it, it settles rather than jumps.
       logo.animate(

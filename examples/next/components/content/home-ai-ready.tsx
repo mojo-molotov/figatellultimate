@@ -39,7 +39,6 @@ export function HomeAiReady({ copy }: { readonly copy: HomeAiReadyCopy }): React
   const reducedMotion = useMedia(REDUCED_MOTION_MEDIA, true);
   const [inView, setInView] = useState(false);
   const [visible, setVisible] = useState(true);
-  const [cameraOpen, setCameraOpen] = useState(false);
 
   const [state, setState] = useState<{ readonly active: number; readonly previous: number | null }>({
     active: 0,
@@ -133,17 +132,8 @@ export function HomeAiReady({ copy }: { readonly copy: HomeAiReadyCopy }): React
       </h3>
       <div data-slot="ai-ready-scene">
         <HomeAiChat copy={copy.chat} />
-        {/* A hover shows it whole, and so does the keyboard's focus. A finger has neither: it presses, and presses again. */}
-        <button
-          type="button"
-          data-slot="ai-ready-camera"
-          aria-expanded={cameraOpen}
-          onClick={() => setCameraOpen((open) => !open)}
-          onPointerLeave={(event) => {
-            if (event.pointerType === 'mouse') setCameraOpen(false);
-          }}
-          onBlur={() => setCameraOpen(false)}
-        >
+        {/* Pure pointer-hover visual detail: kept out of the keyboard Tab order. */}
+        <div data-slot="ai-ready-camera">
           {/* Already compressed, and animated: the image optimizer would only spend a conversion on it. */}
           <Image
             data-slot="ai-ready-picture"
@@ -153,7 +143,7 @@ export function HomeAiReady({ copy }: { readonly copy: HomeAiReadyCopy }): React
             height={428}
             unoptimized
           />
-        </button>
+        </div>
       </div>
     </section>
   );
