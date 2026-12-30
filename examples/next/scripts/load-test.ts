@@ -772,7 +772,7 @@ const budgets: [string, number, number][] = [
     (pages.get(url)?.scripts.gzip ?? Infinity) / KB,
     // The home page is rich by choice: a TV, music, dialogues and cards. Its scripts are its own (`home-lazy.tsx`), so its
     // budget is too: raise it alone. A list brings its filters, its sort and its pagination, in a script no other loads.
-    url === '/' ? 268 : LISTS.includes(url) ? 246 : 230,
+    url === '/' ? 260 : LISTS.includes(url) ? 244 : 228,
   ]),
   // The home page carries the texts of its five steps, dialogues and cards included.
   ['HTML gzip of / (kB)', (pages.get('/')?.html.gzip ?? Infinity) / KB, 31],
