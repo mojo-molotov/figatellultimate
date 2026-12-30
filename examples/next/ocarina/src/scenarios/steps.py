@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from pages.site_page import SitePage
 
 
-def step(logger: ILogger, page: SitePage, name: str, action: Callable[[SitePage], SitePage]):
+def step[P: SitePage](logger: ILogger, page: P, name: str, action: Callable[[P], P]):
     """Act on a page, its success and its failure logged under one name."""
     return (
         act(page, action)
@@ -21,7 +21,7 @@ def step(logger: ILogger, page: SitePage, name: str, action: Callable[[SitePage]
     )
 
 
-def scene(logger: ILogger, page: SitePage, name: str, action: Callable[[SitePage], SitePage]):
+def scene[P: SitePage](logger: ILogger, page: P, name: str, action: Callable[[P], P]):
     """Take a step that changes the screen, and a picture of it: one after the other, they tell the test's story."""
 
     def picture() -> None:

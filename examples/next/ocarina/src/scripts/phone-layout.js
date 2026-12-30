@@ -1,5 +1,5 @@
 // What does not fit a phone: the page's sideways scroll, what leaves the screen, targets under 24 pixels, a navbar on
-// two lines, uneven margins. Evaluated in the page by `SitePage.verify_phone_layout`.
+// two lines, uneven margins. Evaluated in the page by `PhonePage.verify_phone_layout`.
 () => {
   const width = document.documentElement.clientWidth;
   const issues = [];

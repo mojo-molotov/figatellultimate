@@ -6,7 +6,7 @@ from ocarina.custom_types.scenario import Scenario
 from ocarina.dsl.testing.playwright.create_test import create_playwright_test
 from ocarina.opinionated.dsl.drive_page import drive_page
 
-from pages.site_page import SitePage
+from pages.reader_page import ReaderPage
 from scenarios.steps import scene
 from site_under_test import LOOKS, READER_PAGES, Look, Screen
 
@@ -39,20 +39,20 @@ def _any_width(path: str) -> PlaywrightTestScenario:
                 ),
             )
             for look in (LOOKS["maquis"], Look("scandola", "scandola"))
-            for page in [SitePage(driver=driver, path=path, look=look)]
+            for page in [ReaderPage(driver=driver, path=path, look=look)]
         ]
     )
 
 
 def _larger_text(driver, logger):
-    pages = [SitePage(driver=driver, path=path, look=LOOKS["maquis"]) for path in READER_PAGES]
+    pages = [ReaderPage(driver=driver, path=path, look=LOOKS["maquis"]) for path in READER_PAGES]
 
     return Scenario(
         setup=lambda: pages[0].on_phone(Screen(390, 844)) and None,
         test_chain=[
             drive_page(
                 scene(logger, page, f"{path} opens", lambda on: on.open().verify()),
-                scene(logger, page, f"{path} fits with a larger text", SitePage.verify_larger_text),
+                scene(logger, page, f"{path} fits with a larger text", ReaderPage.verify_larger_text),
             )
             for path, page in zip(READER_PAGES, pages, strict=True)
         ],

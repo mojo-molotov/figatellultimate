@@ -1,4 +1,4 @@
-// The Tailwind demonstration block's painted colors beside the site's own tokens. Evaluated by `SitePage`.
+// The Tailwind demonstration block's painted colors beside the site's own tokens. Evaluated by `TailwindPage`.
 () => {
   const block = document.querySelector('[data-tailwind-demo]');
 

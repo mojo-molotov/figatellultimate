@@ -6,7 +6,9 @@ from ocarina.custom_types.scenario import Scenario
 from ocarina.dsl.testing.playwright.create_test import create_playwright_test
 from ocarina.opinionated.dsl.drive_page import drive_page
 
-from pages.site_page import SitePage
+from pages.appearance_page import AppearancePage
+from pages.policy_page import PolicyPage
+from pages.tailwind_page import TailwindPage
 from scenarios.steps import scene, step
 from site_under_test import LOOKS, POLICY_PAGES, Look
 
@@ -26,7 +28,7 @@ _BRIGHTNESSES: tuple[tuple[Literal["light", "dark"], str], ...] = (
 
 def _policy(look: Look) -> PlaywrightTestScenario:
     def scenario(driver, logger):
-        pages = [SitePage(driver=driver, path=path, look=look) for path in POLICY_PAGES]
+        pages = [PolicyPage(driver=driver, path=path, look=look) for path in POLICY_PAGES]
 
         return Scenario(
             setup=lambda: pages[0].on_desktop().with_look().recording_violations() and None,
@@ -39,7 +41,7 @@ def _policy(look: Look) -> PlaywrightTestScenario:
                         if path == "/"
                         else []
                     ),
-                    step(logger, page, f"{path}: nothing blocked", SitePage.verify_policy_blocks_nothing),
+                    step(logger, page, f"{path}: nothing blocked", PolicyPage.verify_policy_blocks_nothing),
                 )
                 for path, page in zip(POLICY_PAGES, pages, strict=True)
             ],
@@ -50,7 +52,7 @@ def _policy(look: Look) -> PlaywrightTestScenario:
 
 def _dialog(look: Look) -> PlaywrightTestScenario:
     def scenario(driver, logger):
-        page = SitePage(driver=driver, path="/docs", look=look)
+        page = AppearancePage(driver=driver, path="/docs", look=look)
 
         return Scenario(
             setup=lambda: page.with_look() and None,
@@ -62,7 +64,7 @@ def _dialog(look: Look) -> PlaywrightTestScenario:
                         f"The dialog opens, {scheme}",
                         lambda on, scheme=scheme: on.on_desktop(scheme=scheme).open().verify().open_appearance(),
                     ),
-                    step(logger, page, f"The dialog passes axe, {scheme}", SitePage.verify_appearance_passes_axe),
+                    step(logger, page, f"The dialog passes axe, {scheme}", AppearancePage.verify_appearance_passes_axe),
                 )
                 for scheme in _SCHEMES
             ],
@@ -73,7 +75,7 @@ def _dialog(look: Look) -> PlaywrightTestScenario:
 
 def _tailwind(look: Look) -> PlaywrightTestScenario:
     def scenario(driver, logger):
-        page = SitePage(driver=driver, path="/docs/tailwind", look=look)
+        page = TailwindPage(driver=driver, path="/docs/tailwind", look=look)
 
         return Scenario(
             setup=lambda: page.with_look() and None,
