@@ -7,12 +7,11 @@
  * reduced-motion views stay light and static with concise highlight chips.
  *
  * Key design decisions:
- *     - The spiral is CSS alone (`home-cta-spiral`): no timer to clear. The bubbles, mounted anew at each visit,
- *       always start from the first one.
- *     - It is a logarithmic spiral, r = a·e^(-bθ), as a whirlpool or a shell: each turn is a fixed share of the one
- *       before. All the bubbles are on the same arm, at different moments, so that the arm itself is seen. A curve of
- *       its own for each bubble never read as a spiral.
- *     - Each bubble exists three times, a third of a cycle apart, so that the arm is always full.
+ *     - The spiral is CSS alone (`home-cta-spiral` + `home-cta-pop`): no timer to clear. The bubbles, mounted anew at
+ *       each visit, start from the first one.
+ *     - Each bubble pops in at a golden-angle offset (137.5 deg apart) around the button at layered outer radii, then
+ *       glides smoothly inward along a soft, overlapping 300-degree hypnotic spiral arc.
+ *     - Each bubble exists three times, staggered smoothly around the cycle, so the swirl stays continuous and dreamy.
  *     - The stage draws no sunburst. The button already has its own, and a second one, with other rays around another
  *       center, crossed it. `globals.css` cuts Napoleon's silhouette out of the button's rays instead.
  */

@@ -4,8 +4,8 @@
  * Example-only desktop home background music toggle:
  * - Renders strictly on desktop (`>= 1024px`) inside `[data-slot="journey-bar"]`; renders nothing and downloads zero
  *   audio bytes on mobile or subpages.
- * - Muted by default. The player (`home-bgm-engine.ts`) loads and the audio is fetched only after a visitor's gesture;
- *   the preference is kept in `localStorage`, with a quiet fallback.
+ * - Starts on the earliest desktop interaction the browser allows (first click/key press, or wheel/scroll when autoplay
+ *   is permitted), unless the visitor explicitly muted it (`'off'` in `localStorage`, with a quiet fallback).
  * - While it plays, the home page's logo dances on its beat: same tempo, set to the same instant. It stops with it.
  * - The music clears near the CTA sections and gets muffled away from them.
  */
@@ -13,7 +13,14 @@ import { REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 
 import type { HomeBgmPlayer } from './home-bgm-engine';
-import { BEAT_SEC, ctaProximity, readSoundPreference, safeSoundStorage, writeSoundPreference } from './home-bgm-state';
+import {
+  BEAT_SEC,
+  ctaProximity,
+  readSoundPreference,
+  safeSoundStorage,
+  shouldAutoStartSound,
+  writeSoundPreference,
+} from './home-bgm-state';
 import { useHomeSound } from './home-sound-context';
 
 /** Beats after which every animation of the logo is back to its start. */
@@ -56,6 +63,8 @@ export function HomeBgmToggle({
   const playerRef = useRef<HomeBgmPlayer | null>(null);
   const wantedRef = useRef(false);
   const awaitsGestureRef = useRef(false);
+  const autoStartRef = useRef(false);
+  const scrollProbedRef = useRef(false);
 
   const followScroll = useCallback((): void => {
     const centers = ['intro', 'launch'].flatMap((id) => {
@@ -67,44 +76,57 @@ export function HomeBgmToggle({
     playerRef.current?.setProximity(ctaProximity(window.innerHeight, centers));
   }, [ctaTargetsRef]);
 
-  const play = useCallback(async (): Promise<void> => {
-    wantedRef.current = true;
+  const play = useCallback(
+    async (probe = false): Promise<boolean> => {
+      wantedRef.current = true;
 
-    try {
-      const { createHomeBgmPlayer } = await import('./home-bgm-engine');
+      try {
+        const { createHomeBgmPlayer } = await import('./home-bgm-engine');
 
-      // Muted, hidden or left while the player was loading.
-      if (!wantedRef.current || document.hidden) return;
+        // Muted, hidden or left while the player was loading.
+        if (!wantedRef.current || document.hidden) return false;
 
-      const player = (playerRef.current ??= createHomeBgmPlayer(setTrack));
+        const player = (playerRef.current ??= createHomeBgmPlayer(setTrack));
 
-      followScroll();
-      await player.play();
-    } catch {
-      // Quiet fallback when Web Audio is blocked or unsupported.
-    }
-  }, [followScroll]);
+        followScroll();
+
+        return await player.play(probe);
+      } catch {
+        // Quiet fallback when Web Audio is blocked or unsupported.
+        return false;
+      }
+    },
+    [followScroll],
+  );
 
   const pause = useCallback((): void => {
     wantedRef.current = false;
     playerRef.current?.pause();
   }, []);
 
-  // Hydrate persisted preference on desktop without triggering autoplay before a user gesture.
+  // Hydrate persisted preference on desktop and arm earliest-interaction start unless explicitly muted.
   useEffect(() => {
-    if (!desktop || !readSoundPreference(browserStorage())) return;
+    if (!desktop) return undefined;
 
-    awaitsGestureRef.current = true;
-    onEnabledChange(true);
-  }, [desktop, onEnabledChange]);
+    const storage = browserStorage();
 
-  // If preference was restored as enabled, start smoothly on the first non-toggle user gesture.
-  useEffect(() => {
-    if (!desktop || !enabled || !awaitsGestureRef.current) return undefined;
+    if (readSoundPreference(storage)) {
+      awaitsGestureRef.current = true;
+      autoStartRef.current = true;
+      onEnabledChange(true);
+    } else if (shouldAutoStartSound(storage)) {
+      autoStartRef.current = true;
+    } else {
+      autoStartRef.current = false;
+
+      return undefined;
+    }
 
     const stopWaiting = (): void => {
       window.removeEventListener('pointerdown', startOnGesture);
       window.removeEventListener('keydown', startOnGesture);
+      window.removeEventListener('wheel', startOnScroll);
+      window.removeEventListener('scroll', startOnScroll);
     };
 
     const startOnGesture = (event: Event): void => {
@@ -112,17 +134,38 @@ export function HomeBgmToggle({
 
       stopWaiting();
 
-      if (!awaitsGestureRef.current) return;
+      if (!autoStartRef.current) return;
 
+      autoStartRef.current = false;
       awaitsGestureRef.current = false;
-      void play();
+      onEnabledChange(true);
+      void play(false);
     };
 
-    window.addEventListener('pointerdown', startOnGesture);
+    const startOnScroll = (): void => {
+      if (!autoStartRef.current || scrollProbedRef.current) return;
+
+      scrollProbedRef.current = true;
+      window.removeEventListener('wheel', startOnScroll);
+      window.removeEventListener('scroll', startOnScroll);
+
+      void play(true).then((started) => {
+        if (!started || !autoStartRef.current) return;
+
+        autoStartRef.current = false;
+        awaitsGestureRef.current = false;
+        stopWaiting();
+        onEnabledChange(true);
+      });
+    };
+
+    window.addEventListener('pointerdown', startOnGesture, { passive: true });
     window.addEventListener('keydown', startOnGesture);
+    window.addEventListener('wheel', startOnScroll, { passive: true });
+    window.addEventListener('scroll', startOnScroll, { passive: true });
 
     return stopWaiting;
-  }, [desktop, enabled, play]);
+  }, [desktop, onEnabledChange, play]);
 
   useEffect(() => {
     if (!desktop || !enabled) return undefined;
@@ -219,6 +262,7 @@ export function HomeBgmToggle({
 
   const handleToggle = (): void => {
     awaitsGestureRef.current = false;
+    autoStartRef.current = false;
 
     const next = !enabled;
 

@@ -88,8 +88,11 @@ export interface Deck {
 
 /** The home page's music, as the toggle drives it. */
 export interface HomeBgmPlayer {
-  /** Starts the music, or goes on from where it was paused. Call it from a visitor's gesture. */
-  readonly play: () => Promise<void>;
+  /**
+   * Starts the music, or goes on from where it was paused. When `probe` is `true` (e.g. triggered from scroll), returns
+   * `false` without fetching audio if the browser keeps the `AudioContext` suspended.
+   */
+  readonly play: (probe?: boolean) => Promise<boolean>;
   readonly pause: () => void;
   /** Muffles the music far from a call to action (`1`), and clears it near one (`0`). */
   readonly setProximity: (proximity: number) => void;
@@ -854,16 +857,35 @@ export function createHomeBgmPlayer(onTrack: (src: string) => void): HomeBgmPlay
     }
   };
 
+  const isRunning = (): boolean => ctx.state === 'running';
+
   return {
-    play: async () => {
+    play: async (probe = false) => {
       wanted = true;
       window.clearTimeout(timer);
 
-      if (ctx.state !== 'running') await ctx.resume();
+      if (!isRunning()) {
+        if (probe) {
+          await Promise.race([
+            ctx.resume().catch(() => undefined),
+            new Promise<void>((resolve) => {
+              window.setTimeout(resolve, 60);
+            }),
+          ]);
+
+          if (!isRunning()) {
+            wanted = false;
+
+            return false;
+          }
+        } else {
+          await ctx.resume();
+        }
+      }
 
       await (loading ??= loadFirst());
 
-      if (!wanted || closed || firstDropAt === null) return;
+      if (!wanted || closed || firstDropAt === null) return false;
 
       const { gain } = mixer.master;
       const now = ctx.currentTime;
@@ -872,6 +894,8 @@ export function createHomeBgmPlayer(onTrack: (src: string) => void): HomeBgmPlay
       gain.setTargetAtTime(TARGET_GAIN, now, heard ? 0.14 : FIRST_FADE_IN_SEC / 3);
       heard = true;
       arm();
+
+      return true;
     },
     pause: () => {
       wanted = false;

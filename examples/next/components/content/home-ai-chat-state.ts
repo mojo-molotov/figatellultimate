@@ -109,7 +109,7 @@ export const CHAT_PROMPTS: readonly [ChatPrompt, ...ChatPrompt[]] = [
 ];
 
 /** How long a line stays the last one, in milliseconds. */
-const LINE_MS: Readonly<Record<ChatLine['kind'], number>> = { think: 1700, work: 1500, error: 1300, say: 1900 };
+const LINE_MS: Readonly<Record<ChatLine['kind'], number>> = { think: 1300, work: 1150, error: 1050, say: 1450 };
 
 /** One moment of the scene. */
 export interface ChatFrame {
@@ -123,13 +123,15 @@ export interface ChatFrame {
   readonly wait: number;
 }
 
-/** A pause of uneven length after a character, longer after a word and a comma, as fingers do. */
+/** A pause of uneven length after a character, slightly longer after a word or punctuation, snappy at the end. */
 function pauseAfter(text: string, index: number): number {
-  const uneven = (index * 37 + text.charCodeAt(index) * 13) % 60;
+  if (index === text.length - 1) return 75;
 
-  if (',.?'.includes(text.charAt(index))) return 320 + uneven * 4;
+  const uneven = (index * 37 + text.charCodeAt(index) * 13) % 52;
 
-  return (text.charAt(index) === ' ' ? 90 : 45) + uneven;
+  if (',.?'.includes(text.charAt(index))) return 170 + uneven * 2;
+
+  return (text.charAt(index) === ' ' ? 75 : 38) + uneven;
 }
 
 function typing(text: string, from: number): ChatFrame[] {
@@ -162,26 +164,26 @@ export function framesOf({ draft = '', text, reply }: ChatPrompt): readonly Chat
       ? []
       : [
           ...typing(draft, 0),
-          { ...still, typed: draft, wait: 850 },
+          { ...still, typed: draft, wait: 420 },
           ...Array.from({ length: draft.length - kept }, (_, erased) => ({
             ...still,
             typed: draft.slice(0, draft.length - erased - 1),
-            wait: erased < 3 ? 130 : 32,
+            wait: erased < 3 ? 95 : 30,
           })),
-          { ...still, typed: draft.slice(0, kept), wait: 420 },
+          { ...still, typed: draft.slice(0, kept), wait: 180 },
         ];
 
   return [
-    { ...still, typed: '', wait: 1300 },
+    { ...still, typed: '', wait: 450 },
     ...hesitation,
     ...typing(text, draft === '' ? 0 : kept),
-    { ...still, typed: text, wait: 750 },
-    { typed: '', sent: true, replied: 0, wait: 650 },
+    { ...still, typed: text, wait: 180 },
+    { typed: '', sent: true, replied: 0, wait: 180 },
     ...reply.map(({ kind }, index) => ({
       typed: '',
       sent: true,
       replied: index + 1,
-      wait: LINE_MS[kind] + (index === reply.length - 1 ? 1200 : 0),
+      wait: LINE_MS[kind] + (index === reply.length - 1 ? 850 : 0),
     })),
   ];
 }

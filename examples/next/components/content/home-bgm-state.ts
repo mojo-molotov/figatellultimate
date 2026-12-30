@@ -920,19 +920,41 @@ export function safeSoundStorage(getStorage: () => SoundStorage | null | undefin
 }
 
 /**
+ * Reads the persisted sound toggle preference: `'on'`, `'off'`, or `null` when unset or unavailable.
+ *
+ * @param storage - Optional storage implementation.
+ * @returns The stored preference, or `null`.
+ */
+export function readStoredSoundPreference(storage: SoundStorage | null | undefined): 'on' | 'off' | null {
+  if (storage === null || storage === undefined) return null;
+
+  try {
+    const value = storage.getItem(HOME_SOUND_STORAGE_KEY);
+
+    return value === 'on' || value === 'off' ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether desktop music should start automatically on the visitor's first interaction (`true` unless explicitly muted).
+ *
+ * @param storage - Optional storage implementation.
+ * @returns `false` only when `'off'` was explicitly saved; `true` otherwise.
+ */
+export function shouldAutoStartSound(storage: SoundStorage | null | undefined): boolean {
+  return readStoredSoundPreference(storage) !== 'off';
+}
+
+/**
  * Reads the persisted sound toggle preference, falling back quietly to `false` (muted) if unset or unavailable.
  *
  * @param storage - Optional storage implementation (defaults to unavailable).
  * @returns `true` only when `'on'` was persisted; `false` otherwise.
  */
 export function readSoundPreference(storage: SoundStorage | null | undefined): boolean {
-  if (storage === null || storage === undefined) return false;
-
-  try {
-    return storage.getItem(HOME_SOUND_STORAGE_KEY) === 'on';
-  } catch {
-    return false;
-  }
+  return readStoredSoundPreference(storage) === 'on';
 }
 
 /**

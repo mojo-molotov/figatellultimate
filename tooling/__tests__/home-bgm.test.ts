@@ -37,7 +37,9 @@ import {
   positionAt,
   positionIn,
   readSoundPreference,
+  readStoredSoundPreference,
   safeSoundStorage,
+  shouldAutoStartSound,
   TRANSITION_VARIANTS,
   TRANSITIONS,
   transitionsFor,
@@ -227,11 +229,15 @@ describe('home background music pure helpers', () => {
     ).toBeUndefined();
 
     expect(readSoundPreference(memoryStorage)).toBe(false);
+    expect(readStoredSoundPreference(memoryStorage)).toBeNull();
+    expect(shouldAutoStartSound(memoryStorage)).toBe(true);
     writeSoundPreference(memoryStorage, true);
     expect(store.get(HOME_SOUND_STORAGE_KEY)).toBe('on');
     expect(readSoundPreference(memoryStorage)).toBe(true);
+    expect(shouldAutoStartSound(memoryStorage)).toBe(true);
     writeSoundPreference(memoryStorage, false);
     expect(readSoundPreference(memoryStorage)).toBe(false);
+    expect(shouldAutoStartSound(memoryStorage)).toBe(false);
 
     const throwingStorage: SoundStorage = {
       getItem: () => {

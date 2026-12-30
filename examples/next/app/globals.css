@@ -231,10 +231,9 @@ main:has([data-slot='journey-bar']) {
   text-underline-offset: 0.25em;
 }
 
-/* Every way to the installation page carries the same arrow, chosen by its destination: none can be left without. */
+/* Plain links to the installation page carry the arrow; CTA buttons already carry the lightbulb badge. */
 :is([data-slot='journey-bar'], [data-slot='journey-step'])
-  a[href$='/docs/installation']:not([data-slot='call-to-action-button'])::after,
-[data-slot='journey-step'] a[href$='/docs/installation'] [data-slot='call-to-action-label']::after {
+  a[href$='/docs/installation']:not([data-slot='call-to-action-button'])::after {
   content: '\a0↗' / '';
 }
 
@@ -718,8 +717,7 @@ main:has([data-slot='journey-bar']) {
   border: 0;
   border-radius: 50%;
   background: none;
-  box-shadow: 0 0 0 3px var(--fig-accent);
-  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.3));
+  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.25));
   cursor: zoom-in;
 }
 /*
@@ -737,8 +735,9 @@ main:has([data-slot='journey-bar']) {
   height: auto;
   clip-path: inset(17.06% 21.88% 25.93% 33.27% round calc(var(--face) / 2));
 }
-[data-slot='ai-ready-camera']:is([aria-expanded='true'], :focus-visible) {
-  box-shadow: 0 0 0 3px transparent;
+[data-slot='ai-ready-camera']:focus-visible {
+  outline: 3px solid var(--fig-accent);
+  outline-offset: 3px;
 }
 :is([aria-expanded='true'], :focus-visible) > [data-slot='ai-ready-picture'] {
   right: 0;
@@ -747,9 +746,6 @@ main:has([data-slot='journey-bar']) {
   clip-path: inset(0% 0% 0% 0% round 1.25rem);
 }
 @media (hover: hover) and (pointer: fine) {
-  [data-slot='ai-ready-camera']:hover {
-    box-shadow: 0 0 0 3px transparent;
-  }
   [data-slot='ai-ready-camera']:hover > [data-slot='ai-ready-picture'] {
     right: 0;
     top: 0;
@@ -1221,31 +1217,47 @@ main:has([data-slot='journey-bar']) {
 [data-slot='home-finale-action'] [data-slot='call-to-action'] {
   margin-block: 0.5rem;
 }
-[data-slot='home-finale-meta'],
-[data-slot='home-finale-slogan'] {
+[data-slot='home-finale-footer'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.45rem 1.5rem;
+  width: 100%;
+  margin-block-start: 0.75rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid rgb(248 250 252 / 0.16);
+}
+[data-slot='home-finale-meta'] {
   margin: 0;
   font-size: 0.875rem;
   line-height: 1.5;
   color: #cbd5e1;
   text-wrap: balance;
 }
-/* The last word, close under the small print. */
 [data-slot='home-finale-slogan'] {
-  margin-block-start: -0.75rem;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.5;
+  color: #f5c84c;
+  white-space: nowrap;
 }
 @media (min-width: 1024px) {
   [data-slot='journey-step']#launch {
-    padding: 0 2rem;
+    padding: 0 clamp(1.25rem, 3vw, 3rem);
   }
   [data-slot='home-finale'] {
     /* The window less the step bar and the footer: the three fill it exactly at the page's end. */
     --finale-height: max(30rem, 100svh - 3.375rem - var(--footer-height, 10.625rem));
 
-    grid-template-columns: auto minmax(0, 32rem);
-    justify-content: center;
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-content: start;
     gap: clamp(1.5rem, 4vw, 4rem);
     min-height: var(--finale-height);
-    max-width: none;
+    max-width: 88rem;
+    margin-inline: auto;
     text-align: start;
   }
   /* Larger than the band, from the hat down: the head fills it. 68vw of height is 58vw of width: the words keep the rest. */
@@ -1266,7 +1278,11 @@ main:has([data-slot='journey-bar']) {
   }
   [data-slot='home-finale-content'] {
     justify-items: start;
+    width: 100%;
     padding-block: 2rem;
+  }
+  [data-slot='home-finale-footer'] {
+    justify-content: space-between;
   }
   [data-slot='home-finale-action'] [data-slot='call-to-action'] {
     margin-inline: 0;
@@ -1283,7 +1299,7 @@ main:has([data-slot='journey-bar']) {
     color: CanvasText;
   }
 }
-/* How far a bubble is on the spiral, from 0 to 1. */
+/* How far a bubble is on its inward spiral arc, from 0 to 1. */
 @property --along {
   syntax: '<number>';
   inherits: false;
@@ -1294,37 +1310,27 @@ main:has([data-slot='journey-bar']) {
     --along: 1;
   }
 }
-/* Three ways to go, so that they do not all vanish at the same place around the button. */
-@keyframes home-cta-fade-1 {
-  0%,
-  80%,
-  100% {
+/* Soft organic bubble pop-in, smooth hypnotic drift, then gentle fade before reaching the button's label. */
+@keyframes home-cta-pop {
+  0% {
     opacity: 0;
+    scale: 0.45;
   }
-  10%,
-  52% {
+  15% {
     opacity: 1;
+    scale: 1.04;
   }
-}
-@keyframes home-cta-fade-2 {
-  0%,
-  90%,
-  100% {
-    opacity: 0;
-  }
-  10%,
-  62% {
+  26% {
     opacity: 1;
+    scale: 1;
   }
-}
-@keyframes home-cta-fade-3 {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  10%,
   72% {
-    opacity: 1;
+    opacity: 0.92;
+    scale: 0.84;
+  }
+  100% {
+    opacity: 0;
+    scale: 0.42;
   }
 }
 [data-slot='home-cta-stage'] {
@@ -1402,10 +1408,10 @@ main:has([data-slot='journey-bar']) {
 }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   [data-slot='home-cta-bubbles'] {
-    /* On the button's center, 1.75rem above the presenter's bottom, and in front of everything it goes round. */
+    /* Centered over the mascot and button so bubbles stay comfortably inside the hero viewport. */
     display: block;
     position: absolute;
-    inset: auto auto 1.75rem 50%;
+    inset: auto auto 4.25rem 50%;
     z-index: 3;
     pointer-events: none;
     opacity: 0;
@@ -1424,26 +1430,20 @@ main:has([data-slot='journey-bar']) {
     line-height: 1.25;
     text-align: center;
     /*
-     * r = a·e^(-bθ). Two turns, each 0.3 times the one before (e^(-2πb) = 0.3): 27rem away, then 8, then 2.4. Seen
-     * tilted, as a whirlpool is: 0.45 as high as wide. It starts on the left and goes over the button first, since the
-     * window often ends just under it. A bubble shrinks with the turns.
+     * Golden-angle multi-origin spiral: each bubble pops from a fresh direction all around the button (137.5 deg apart)
+     * at layered outer distances, then glides inward along a soft, overlapping 300-degree hypnotic arc.
      */
-    --theta: calc(var(--along) * 720deg + 165deg);
-    --shrink: pow(0.3, var(--along) * 2);
-    --radius: calc(27rem * var(--shrink));
+    --start-angle: calc(var(--bubble-index) * 137.5deg + 15deg);
+    --ring: calc(19.5rem + mod(var(--bubble-index) * 5, 4) * 2.2rem);
+    --theta: calc(var(--start-angle) + var(--along) * 300deg);
+    --radius: calc(var(--ring) * (1 - var(--along) * 0.78));
 
-    translate: calc(cos(var(--theta)) * var(--radius) - 50%) calc(sin(var(--theta)) * var(--radius) * 0.45 - 50%);
-    scale: pow(var(--shrink), 0.45);
+    translate: calc(cos(var(--theta)) * var(--radius) - 50%)
+      calc(sin(var(--theta)) * var(--radius) * 0.36 - sin(var(--along) * 180deg) * 1.4rem - 50%);
     animation:
-      home-cta-spiral 6s cubic-bezier(0.4, 0.26, 0.75, 0.65) infinite backwards,
-      home-cta-fade-1 6s linear infinite backwards;
-    animation-delay: calc(var(--bubble-index) * 0.5s);
-  }
-  [data-slot='home-cta-bubble']:nth-child(3n + 2) {
-    animation-name: home-cta-spiral, home-cta-fade-2;
-  }
-  [data-slot='home-cta-bubble']:nth-child(3n) {
-    animation-name: home-cta-spiral, home-cta-fade-3;
+      home-cta-spiral 7.2s cubic-bezier(0.25, 0.1, 0.35, 1) infinite backwards,
+      home-cta-pop 7.2s ease-in-out infinite backwards;
+    animation-delay: calc(var(--bubble-index) * 0.6s);
   }
   [data-slot='home-cta-stage'][data-active='false'] [data-slot='home-cta-bubble'] {
     animation-play-state: paused;
@@ -1615,9 +1615,10 @@ main:has([data-slot='journey-bar']) {
   width: auto;
   max-width: none;
   height: var(--height);
+  scale: 1.12;
   transform: translateX(calc(var(--face-x) * -1%));
-  /* Under its face, low down: it rocks on its feet. */
-  transform-origin: 0 90%;
+  /* Directly under the character's face/feet so pendulum sways rock symmetrically left and right. */
+  transform-origin: calc(var(--face-x) * 1%) 90%;
   pointer-events: none;
 }
 /* The Corsicamons' bubble: it sits over the bottom of the speaker's picture, as in a comic, its tail toward their face. A
@@ -1668,29 +1669,26 @@ main:has([data-slot='journey-bar']) {
   }
 }
 /*
- * `rotate`, `scale` and `translate`: `transform` holds the picture on its face. A paper puppet: it leans, holds the pose,
- * hops over to the other side, holds it. The bubble goes up with each hop: both on one clock of 2.4 seconds. Two clocks
- * of their own, and no pose, looked like chance.
+ * Every pendulum sway starts and ends at neutral center (`scale: 1.12; rotate: 0deg; translate: 0 0`) with 0 s delay,
+ * matching the resting sprite and `dialogue-tremble` so switching between any two moods never freezes or snaps.
  */
 @keyframes dialogue-calm {
   0%,
   50%,
   100% {
-    scale: 1.1;
+    scale: 1.12;
     rotate: 0deg;
-    translate: 0 -2.5%;
+    translate: 0 0;
   }
-  14%,
-  36% {
-    scale: 1.1;
+  25% {
+    scale: 1.12;
     rotate: -3deg;
-    translate: 0 0;
+    translate: 0 -1.5%;
   }
-  64%,
-  86% {
-    scale: 1.1;
+  75% {
+    scale: 1.12;
     rotate: 3deg;
-    translate: 0 0;
+    translate: 0 -1.5%;
   }
 }
 @keyframes dialogue-brood {
@@ -1699,33 +1697,36 @@ main:has([data-slot='journey-bar']) {
   100% {
     scale: 1.12;
     rotate: 0deg;
+    translate: 0 0;
   }
-  14%,
-  36% {
-    scale: 1.18;
-    rotate: -5deg;
+  25% {
+    scale: 1.17;
+    rotate: -4.5deg;
+    translate: 0 0;
   }
-  64%,
-  86% {
-    scale: 1.18;
-    rotate: 5deg;
+  75% {
+    scale: 1.17;
+    rotate: 4.5deg;
+    translate: 0 0;
   }
 }
 @keyframes dialogue-rock {
   0%,
+  50%,
   100% {
-    scale: 1.1;
-    rotate: -11deg;
+    scale: 1.12;
+    rotate: 0deg;
     translate: 0 0;
   }
-  25%,
+  25% {
+    scale: 1.12;
+    rotate: -9deg;
+    translate: 0 -2.5%;
+  }
   75% {
-    translate: 0 -4%;
-  }
-  50% {
-    scale: 1.1;
-    rotate: 11deg;
-    translate: 0 0;
+    scale: 1.12;
+    rotate: 9deg;
+    translate: 0 -2.5%;
   }
 }
 @keyframes dialogue-tremble {
@@ -1747,6 +1748,13 @@ main:has([data-slot='journey-bar']) {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  [data-slot='dialogue-sprite'] {
+    transition:
+      opacity 160ms ease-out,
+      rotate 220ms ease-out,
+      translate 220ms ease-out,
+      scale 220ms ease-out;
+  }
   [data-slot='dialogue-bubble-inner'][data-animated='true'] {
     animation: dialogue-bubble-pop 0.34s cubic-bezier(0.2, 1.8, 0.4, 1);
   }
@@ -1756,13 +1764,13 @@ main:has([data-slot='journey-bar']) {
       dialogue-float 2.4s ease-in-out 0.34s infinite;
   }
   [data-sway='calm'] > [data-slot='dialogue-sprite']:not([data-waiting]) {
-    animation: dialogue-calm 2.4s ease-in-out 0.34s infinite;
+    animation: dialogue-calm 2.4s ease-in-out infinite;
   }
   [data-sway='brood'] > [data-slot='dialogue-sprite']:not([data-waiting]) {
-    animation: dialogue-brood 4.8s ease-in-out 0.34s infinite;
+    animation: dialogue-brood 3.8s ease-in-out infinite;
   }
   [data-sway='rock'] > [data-slot='dialogue-sprite']:not([data-waiting]) {
-    animation: dialogue-rock 1.2s ease-in-out 0.34s infinite;
+    animation: dialogue-rock 1.3s ease-in-out infinite;
   }
   [data-sway='tremble'] > [data-slot='dialogue-sprite']:not([data-waiting]) {
     animation: dialogue-tremble 0.16s linear infinite;

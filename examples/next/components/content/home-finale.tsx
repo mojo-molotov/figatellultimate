@@ -150,8 +150,10 @@ export function HomeFinale({
             </Suspense>
           ) : null}
         </div>
-        <p data-slot="home-finale-meta">{formatFinaleLine(copy.copyright, year)}</p>
-        <p data-slot="home-finale-slogan">{copy.slogan}</p>
+        <div data-slot="home-finale-footer">
+          <p data-slot="home-finale-meta">{formatFinaleLine(copy.copyright, year)}</p>
+          <p data-slot="home-finale-slogan">{copy.slogan}</p>
+        </div>
       </div>
     </div>
   );

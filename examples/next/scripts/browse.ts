@@ -2292,16 +2292,24 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       `${layout}: the step bar’s search opens wrong or loses the focus (${JSON.stringify(opened)})`,
     );
 
-    // Every way to the installation page shows the same arrow.
+    // Plain links to the installation page carry the arrow; CTA buttons carry the lightbulb badge instead.
     const bare = await home.evaluate(() =>
-      [...document.querySelectorAll('main a[href$="/docs/installation"]')].flatMap((link) => {
-        const drawn = link.querySelector('[data-slot="call-to-action-label"]') ?? link;
+      [
+        ...document.querySelectorAll('main a[href$="/docs/installation"]:not([data-slot="call-to-action-button"])'),
+      ].flatMap((link) => (getComputedStyle(link, '::after').content.includes('↗') ? [] : [link.textContent])),
+    );
 
-        return getComputedStyle(drawn, '::after').content.includes('↗') ? [] : [link.textContent];
-      }),
+    const ctaArrows = await home.evaluate(() =>
+      [
+        ...document.querySelectorAll('main a[data-slot="call-to-action-button"] [data-slot="call-to-action-label"]'),
+      ].flatMap((label) => (getComputedStyle(label, '::after').content.includes('↗') ? [label.textContent] : [])),
     );
 
     check(bare.length === 0, `${layout}: links to the installation page without the arrow (${bare.join(' | ')})`);
+    check(
+      ctaArrows.length === 0,
+      `${layout}: CTA button still shows an arrow beside the bulb (${ctaArrows.join(' | ')})`,
+    );
 
     const bgmToggle = bar.locator('[data-slot="home-bgm-toggle"]');
 
@@ -2309,29 +2317,31 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
     await bgmToggle.waitFor();
 
     if (layout === 'maquis') {
+      // Earlier interaction (keyboard jump / search click) starts desktop music automatically unless explicitly muted.
+      await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="true"][data-audio-loaded="true"]');
       check(
-        (await bgmToggle.getAttribute('aria-pressed')) === 'false' &&
-          (await bgmToggle.getAttribute('data-audio-loaded')) === 'false' &&
-          (await bgmToggle.getAttribute('aria-label')) === 'Musique' &&
+        (await bgmToggle.getAttribute('aria-label')) === 'Musique' &&
           (await bgmToggle.textContent()) === '' &&
-          desktopAudioRequests.length === 0,
-        layout + ': home music toggle should default muted, unloaded, named and without a visible label',
+          desktopAudioRequests.length >= 1,
+        layout + ': home music toggle should start on first desktop interaction without a visible label',
       );
       await bgmToggle.click();
-      await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="true"][data-audio-loaded="true"]');
-      check(desktopAudioRequests.length >= 1, layout + ': enabling music did not fetch a track');
+      await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="false"]');
       desktopAudioRequests.length = 0;
       await home.reload({ waitUntil: 'networkidle' });
-      await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="true"]');
-      check(
-        desktopAudioRequests.length === 0 &&
-          (await home.locator('[data-slot="home-bgm-toggle"]').getAttribute('data-audio-loaded')) === 'false',
-        layout + ': persisted music preference auto-fetched audio before user gesture',
-      );
       await home.evaluate(() => window.scrollTo(0, 400));
+      await home.locator('[data-slot="home-bgm-toggle"]').waitFor();
+      await home.locator('h1').click();
+      check(
+        (await home.locator('[data-slot="home-bgm-toggle"]').getAttribute('aria-pressed')) === 'false' &&
+          (await home.locator('[data-slot="home-bgm-toggle"]').getAttribute('data-audio-loaded')) === 'false' &&
+          desktopAudioRequests.length === 0,
+        layout + ': explicit mute preference did not stay muted after reload and click',
+      );
+      await home.locator('[data-slot="home-bgm-toggle"]').click();
+      await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="true"][data-audio-loaded="true"]');
       await home.locator('[data-slot="home-bgm-toggle"]').click();
       await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="false"]');
-      check(desktopAudioRequests.length === 0, layout + ': clicking Mute on persisted state still fetched audio');
     }
 
     // The button in the first screen, at the tracker breakpoint and on laptops and phones.
@@ -2596,8 +2606,8 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   await moving.waitForSelector('[data-slot="sunburst"][data-active]', { state: 'attached' });
   await moving.locator('[data-slot="home-cta-bubble"]').first().waitFor();
 
-  // One logarithmic spiral for all: always the same way round, each quarter of a turn a fixed share of the one before,
-  // down to the button. None starts with another.
+  // Multi-origin hypnotic spiral: bubbles pop from distributed angles all around the button, spiral smoothly inward in
+  // the same rotation direction, and fade cleanly in and out with staggered overlapping delays.
   const flights = await moving.evaluate(() => {
     const button = document.querySelector('#intro [data-slot="call-to-action-button"]');
 
@@ -2612,12 +2622,12 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
 
       for (const animation of animations) animation.pause();
 
-      const places = Array.from({ length: 60 }, (_, index) => {
-        for (const animation of animations) animation.currentTime = Number(delay) + (Number(duration) * index) / 60;
+      const places = Array.from({ length: 48 }, (_, index) => {
+        for (const animation of animations) animation.currentTime = Number(delay) + (Number(duration) * index) / 48;
 
         const box = bubble.getBoundingClientRect();
         const x = box.x + box.width / 2 - middle.x - middle.width / 2;
-        const y = (box.y + box.height / 2 - middle.y - middle.height / 2) / 0.45;
+        const y = (box.y + box.height / 2 - middle.y - middle.height / 2) / 0.36;
 
         return { angle: Math.atan2(y, x), radius: Math.hypot(x, y), opacity: Number(getComputedStyle(bubble).opacity) };
       });
@@ -2626,23 +2636,23 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
 
       let turned = 0;
 
-      // How much the radius shrinks for each radian turned: the same number everywhere on such a spiral.
-      const rates = places.slice(1).map(({ angle, radius }, index) => {
-        const before = places[index] ?? { angle, radius };
-        const step = (angle - before.angle + 2 * Math.PI) % (2 * Math.PI);
+      for (let i = 1; i < places.length; i += 1) {
+        const before = places[i - 1];
+        const cur = places[i];
 
-        turned += step;
+        if (before !== undefined && cur !== undefined)
+          turned += (cur.angle - before.angle + 2 * Math.PI) % (2 * Math.PI);
+      }
 
-        return Math.log(before.radius / radius) / step;
-      });
+      const startAngle = places[0]?.angle ?? 0;
 
       return [
         {
           delay: Number(delay),
-          away: Math.round(places[0]?.radius ?? 0),
+          quadrant: Math.floor(((startAngle + Math.PI) / (Math.PI / 2)) % 4),
+          startRadius: Math.round(places[0]?.radius ?? 0),
+          endRadius: Math.round(places.at(-1)?.radius ?? 0),
           turns: Math.round((turned / 2 / Math.PI) * 10) / 10,
-          rates: [Math.min(...rates), Math.max(...rates)].map((rate) => Math.round(rate * 100) / 100),
-          landing: places.findIndex(({ opacity }, index) => index > 10 && opacity === 0),
           seen: Math.max(...places.map(({ opacity }) => opacity)),
         },
       ];
@@ -2652,12 +2662,12 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   check(
     flights.length === 12 &&
       flights.every(
-        ({ away, turns, rates, seen }) =>
-          away > 300 && turns >= 1.9 && seen === 1 && rates.every((rate) => Math.abs(rate - 0.19) < 0.06),
+        ({ startRadius, endRadius, turns, seen }) =>
+          startRadius > 240 && endRadius < startRadius * 0.45 && turns >= 0.7 && seen === 1,
       ) &&
-      new Set(flights.map(({ landing }) => landing)).size >= 3 &&
+      new Set(flights.map(({ quadrant }) => quadrant)).size === 4 &&
       new Set(flights.map(({ delay }) => delay)).size === flights.length,
-    `/: the hero’s bubbles do not follow a logarithmic spiral into the button (${JSON.stringify(flights)})`,
+    `/: the hero’s bubbles do not spiral inward from all around the button (${JSON.stringify(flights)})`,
   );
 
   // One sunburst, the button's own: a second one behind the page crossed its rays.
