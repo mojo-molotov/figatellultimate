@@ -4,6 +4,7 @@
  *
  * Invariants, checked by `footnotes.test.ts`:
  *     - A source has one definition, distinct from handwritten notes. Only cited entries appear, as plain text.
+ *     - A source keeps its identifier from page to page: `llms-full.txt` joins them in one document.
  *     - Code, links and escaped brackets keep their literal markers. Any other marker is cited or fails the build,
  *       whatever its key holds: a reader never meets one that was left as it is.
  *
@@ -41,14 +42,73 @@ function text(value: string): Node {
   return { type: 'text', value };
 }
 
-/** Which `[@` of a text the author escaped (`\[@`): the tree no longer says so, only its source does. */
-function escapedOf(node: Node, source: string): readonly boolean[] {
-  const raw = source.slice(node.position?.start.offset ?? 0, node.position?.end.offset ?? 0);
-  const escaped = [...raw.matchAll(/(\\*)\[@/g)].map((match) => (match[1] ?? '').length % 2 === 1);
+/** A `[@` as an author may write it: its backslashes, its bracket or that one's entity, then its @, maybe escaped. */
+const WRITTEN = /(\\*)(\[|&(?:#0*91|#[xX]0*5[bB]|lbrack|lsqb);)(\\?(?:@|&(?:#0*64|#[xX]0*40|commat);))/g;
 
-  // An entity or an escaped @ makes the two differ: the marker is then read as a citation, and a wrong one is refused.
-  return escaped.length === (node.value ?? '').split('[@').length - 1 ? escaped : [];
+/** For each `[@` of a source, whether its author asked for it as it is, with a backslash or an entity. */
+function literalMarkers(source: string): readonly boolean[] {
+  return [...source.matchAll(WRITTEN)].flatMap(([, slashes = '', bracket, at]) => {
+    const escaped = slashes.length % 2 === 1;
+
+    if (bracket !== '[') return escaped ? [] : [true];
+
+    return [escaped || at !== '@'];
+  });
 }
+
+const markersIn = (node: Node): number =>
+  node.type === 'text'
+    ? (node.value ?? '').split('[@').length - 1
+    : (node.children ?? []).reduce((count, child) => count + markersIn(child), 0);
+
+/**
+ * Which markers to leave as they are, for each child: the tree no longer says it, only the source does. The addresses
+ * GFM links by itself cut a text into nodes without a position, read here together, between their neighbors.
+ */
+function literalsOf(parent: Node, source: string): ReadonlyMap<Node, readonly boolean[]> {
+  const literals = new Map<Node, readonly boolean[]>();
+  const children = parent.children ?? [];
+  let from = 0;
+
+  while (from < children.length) {
+    let to = from + 1;
+
+    if (children[from]?.position === undefined)
+      while (to < children.length && children[to]?.position === undefined) to++;
+
+    const run = children.slice(from, to);
+    const count = run.reduce((sum, node) => sum + markersIn(node), 0);
+
+    if (count > 0) {
+      const start =
+        run[0]?.position?.start.offset ?? children[from - 1]?.position?.end.offset ?? parent.position?.start.offset;
+
+      const end = run[0]?.position?.end.offset ?? children[to]?.position?.start.offset ?? parent.position?.end.offset;
+
+      // The last ones: a component's own tag, before its content, may hold others.
+      const markers = literalMarkers(source.slice(start ?? 0, end ?? 0)).slice(-count);
+      let read = 0;
+
+      for (const node of run) {
+        const next = read + markersIn(node);
+
+        literals.set(node, markers.slice(read, next));
+        read = next;
+      }
+    }
+
+    from = to;
+  }
+
+  return literals;
+}
+
+/**
+ * A note's identifier, made from its key alone: the same source has the same one on every page, and two sources never
+ * share one. GFM ignores the case and refuses spaces, so that any other character is written as its code.
+ */
+const identifierOf = (key: string): string =>
+  `citation-${key.replaceAll(/[^a-z0-9]/gu, (char) => `-${(char.codePointAt(0) ?? 0).toString(16)}-`)}`;
 
 /**
  * Turn citations in prose into references, leaving GFM to order and link them.
@@ -69,7 +129,6 @@ export function remarkCitations(bibliography: Readonly<Record<string, string>>) 
     const taken = new Set<string>();
     const citations = new Map<string, string>();
     const definitions: Node[] = [];
-    let next = 1;
 
     function reserve(node: Node): void {
       if (node.type === 'footnoteDefinition' && node.identifier) taken.add(node.identifier.toLowerCase());
@@ -88,9 +147,11 @@ export function remarkCitations(bibliography: Readonly<Record<string, string>>) 
             `Missing bibliography entry for [@${key}]. Add its text to the page’s bibliography, then save the Content Collections config if a watch is running. To show the marker as it is, write \\[@${key}].`,
           );
 
-        do {
-          identifier = `citation-${String(next++)}`;
-        } while (taken.has(identifier));
+        const base = identifierOf(key);
+
+        identifier = base;
+
+        for (let next = 2; taken.has(identifier); next++) identifier = `${base}-${String(next)}`;
 
         citations.set(key, identifier);
         definitions.push({
@@ -103,7 +164,7 @@ export function remarkCitations(bibliography: Readonly<Record<string, string>>) 
       return { type: 'footnoteReference', identifier };
     }
 
-    function expand(node: Node): Node[] {
+    function expand(node: Node, literals: readonly boolean[] = []): Node[] {
       if (
         node.type === 'link' ||
         node.type === 'linkReference' ||
@@ -115,17 +176,20 @@ export function remarkCitations(bibliography: Readonly<Record<string, string>>) 
       )
         return [node];
 
-      if (node.children) node.children = node.children.flatMap(expand);
+      if (node.children) {
+        const literalsIn = literalsOf(node, markdown);
+
+        node.children = node.children.flatMap((child) => expand(child, literalsIn.get(child)));
+      }
 
       if (node.type !== 'text' || !node.value?.includes('[@')) return [node];
 
       const parts: Node[] = [];
-      const escaped = escapedOf(node, markdown);
       let start = 0;
       let marker = 0;
 
       for (const match of node.value.matchAll(/\[@([^[\]]*)(\]?)/g)) {
-        if (escaped[marker++] === true) continue;
+        if (literals[marker++] === true) continue;
 
         if (match[2] === '')
           throw new Error(

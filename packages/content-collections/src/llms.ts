@@ -27,6 +27,7 @@
  *     - `<llm-exclude>`, ESM, failed expressions and comments are left out; code, tables and typography stay as
  *       written.
  *     - An unmapped component gives its content; a mapped one its Markdown, nested ones converted first.
+ *     - A note that only a removed passage cites goes with it; one that nothing ever cited stays as written.
  *     - A node that a page's plugin brings is written by that plugin, inside a mapped component too, and the options
  *       a page gives to `remark-gfm` are followed.
  *
@@ -65,6 +66,7 @@ export interface LlmsMarkdownOptions {
 interface MdNode {
   readonly type: string;
   readonly name?: string | null | undefined;
+  readonly identifier?: string | undefined;
   readonly value?: unknown;
   readonly data?: { readonly estree?: unknown } | undefined;
   readonly attributes?: readonly MdAttribute[] | undefined;
@@ -180,6 +182,45 @@ function stringifyChildren(processor: MdxProcessor, children: readonly MdNode[])
   return processor.stringify(tree).trimEnd();
 }
 
+/** The notes a tree cites, a component already written as Markdown included. */
+function citedBy(node: MdNode, cited = new Set<string>()): ReadonlySet<string> {
+  if (node.type === 'footnoteReference' && node.identifier !== undefined) cited.add(node.identifier.toLowerCase());
+
+  if (node.type === 'html' && typeof node.value === 'string')
+    for (const [, name = ''] of node.value.matchAll(/\[\^([^\]]+)\]/g)) cited.add(name.toLowerCase());
+
+  for (const child of node.children ?? []) citedBy(child, cited);
+
+  return cited;
+}
+
+/** The notes cited before a removal and no longer after it. */
+function orphansOf(root: MdNode, before: ReadonlySet<string>): ReadonlySet<string> {
+  const cited = citedBy(root);
+  const orphans = new Set<string>();
+
+  const visit = ({ type, identifier, children }: MdNode): void => {
+    const name = identifier?.toLowerCase();
+
+    if (type === 'footnoteDefinition' && name !== undefined && before.has(name) && !cited.has(name)) orphans.add(name);
+
+    children?.forEach(visit);
+  };
+
+  visit(root);
+
+  return orphans;
+}
+
+/** Takes these notes out of a tree. */
+function dropNotes(node: MdNode, names: ReadonlySet<string>): void {
+  node.children = node.children?.filter(
+    ({ type, identifier }) => type !== 'footnoteDefinition' || !names.has(identifier?.toLowerCase() ?? ''),
+  );
+
+  for (const child of node.children ?? []) dropNotes(child, names);
+}
+
 /**
  * Strips MDX-only constructs and replaces components with their Markdown (mapped) or content (unmapped).
  *
@@ -226,7 +267,15 @@ function forLlms(
     parent.children = joined(parent.children, parent.type === 'paragraph' || parent.type === 'heading');
   };
 
-  return visit;
+  return (tree) => {
+    const before = citedBy(tree);
+
+    visit(tree);
+
+    // A note taken out may have been the only one to cite another.
+    for (let orphans = orphansOf(tree, before); orphans.size > 0; orphans = orphansOf(tree, before))
+      dropNotes(tree, orphans);
+  };
 }
 
 /**

@@ -41,6 +41,7 @@ The callback receives page metadata and returns `label` for the heading of the n
 Each `[@key]` cites the plain text at that key. Keys are case-sensitive, and hold neither brackets nor Markdown. An unknown key fails the build. Write `\[@key]` to show a marker as it is. Without a bibliography, all of them stay literal.
 
 The Markdown for LLMs is made apart: pass `[remarkCitations, bibliography]`, from the `llms` entry, in the `remarkPlugins` of `llmsMarkdownOf`.
+It knows neither the language nor the collection of a page, so one bibliography serves them all: a source cited in two languages needs a key for each text.
 
 ## Entries
 
