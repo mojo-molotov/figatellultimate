@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
 
 import { FULL_MATRIX, isPlatformSensitive, LIGHT_MATRIX, selectCiMatrix } from '../ci-matrix.ts';
-import { diagnostics, verifyInstalled } from '../release/candidate-site.mts';
+import { diagnostics, verifyInstalled, withCandidates } from '../release/candidate-site.mts';
 import { TOOLING_SUITE_NAMES, TOOLING_SUITES } from '../tooling-suites.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..');
@@ -1001,10 +1001,10 @@ describe('GitHub Actions', () => {
     expect(
       diagnostics(
         'added 1 package in 1s\n> dep@1 install\nunexpected text',
-        'npm warn deprecated old\r\nnpm warn install-scripts',
+        'npm warn deprecated old\r\nnpm warn install-scripts new text',
         true,
       ),
-    ).toEqual(['npm warn deprecated old', 'npm warn install-scripts', '> dep@1 install', 'unexpected text']);
+    ).toEqual(['npm warn deprecated old', 'npm warn install-scripts new text', '> dep@1 install', 'unexpected text']);
     expect(
       diagnostics(
         'Compiled successfully\n\u001b[33m⚠ New diagnostic\u001b[0m\nERROR in page',
@@ -1012,6 +1012,50 @@ describe('GitHub Actions', () => {
         false,
       ),
     ).toEqual(['unclassified stderr', '⚠ New diagnostic', 'ERROR in page']);
+  });
+
+  it('lets a healthy candidate through, and holds a line that changed', () => {
+    const known = [
+      '⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache',
+      '0 errors, 0 warnings, 4 info in 4 files',
+    ];
+
+    const scripts = [
+      '> esbuild@0.25.12 postinstall',
+      '> node install.js',
+      'npm warn install-scripts   esbuild@0.99.1 (postinstall: node install.js)',
+      'npm warn install-scripts',
+    ];
+
+    expect(diagnostics(known.join('\n'), '', false)).toEqual([]);
+    expect(diagnostics(scripts.join('\r\n'), '', true)).toEqual([]);
+
+    const changed = [
+      '1 errors, 0 warnings, 4 info in 4 files',
+      '0 errors, 1 warnings, 4 info in 4 files',
+      '⚠ No build cache found. Something else.',
+    ];
+
+    const unknown = [
+      '> esbuild@0.25.12 preinstall',
+      '> node install.js --fetch',
+      'npm warn install-scripts   esbuild@0.25.12 (postinstall: node other.js)',
+      'npm warn install-scripts   other@1.0.0 (postinstall: node install.js)',
+      'npm warn install-scripts 5 packages have install scripts not yet covered by allowScripts:',
+      'npm warn deprecated uuid@8.0.0: uuid@10 and below is no longer supported.',
+    ];
+
+    expect(diagnostics(changed.join('\n'), '', false)).toEqual(changed);
+    expect(diagnostics('', unknown.join('\n'), true)).toEqual(unknown);
+  });
+
+  it('moves a site made by the published scaffolder to the packages being released', () => {
+    const site = { name: 'site', dependencies: { '@example/ui': '0.1.0', next: '16.0.0' }, devDependencies: {} };
+
+    expect(withCandidates(site, [{ name: '@example/ui', version: '0.1.1' }])).toEqual({
+      ...site,
+      dependencies: { '@example/ui': '0.1.1', next: '16.0.0' },
+    });
   });
 
   it('checks nested and direct candidate bytes while allowing unchanged packages from npm', () => {

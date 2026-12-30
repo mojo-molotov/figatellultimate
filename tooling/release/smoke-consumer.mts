@@ -13,6 +13,8 @@
 //      strict, with the shipped .d.ts files checked (skipLibCheck false unless --skip-lib-check); only errors in
 //      the packed packages' own files count, those inside third-party declarations are reported as a number;
 //   4. with --bins: runs every bin with --help and expects exit code 0.
+// --build-site then creates the default starter from the packed files, installs and builds it, and fails on any line
+// nobody has reviewed (candidate-site.mts). It needs local-registry.mts, and never keeps its folder, even with --keep.
 // --tarballs installs the .tgz files themselves, together in one folder, instead of name@version from a registry:
 // enough for a single package or packages without dependencies on each other, which then need no local registry.
 // --with <package> adds what a real consumer would have next to them: optional peers an entry needs (`@wrksz/themes`),
@@ -224,10 +226,18 @@ export type Modules = [${typed.map((_, index) => `typeof m${String(index)}`).joi
   }
 }
 
-if (flag('build-site')) buildCandidateSite(tarballs, manifests);
-
 if (flag('tarballs')) tryPackages(manifests, tarballs);
 else for (const manifest of manifests) tryPackages([manifest], [`${manifest.name}@${manifest.version}`]);
+
+// Last, and never thrown: a line it refuses must not hide what is wrong with a package.
+if (flag('build-site')) {
+  try {
+    buildCandidateSite(tarballs, manifests);
+    console.log('ok    a new site, built from the packed packages');
+  } catch (error) {
+    failures.push(`new site: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
 
 for (const failure of failures) console.error(`\nFAIL  ${failure}`);
 
