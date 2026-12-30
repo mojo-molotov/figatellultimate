@@ -2272,7 +2272,12 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
     const barSearch = bar.locator('[data-slot="journey-search"]');
 
     check(!(await barSearch.isVisible()), layout + ': the step bar repeats the search under the navbar');
-    await home.evaluate(() => window.scrollTo(0, 400));
+    await home.evaluate(() => window.scrollTo(0, 200));
+    await barSearch.waitFor({ state: 'visible' });
+    check(
+      !(await bar.locator('[data-slot="journey-action"]').isVisible()),
+      layout + ': the step bar action appeared before the hero CTA scrolled out of view',
+    );
     await barSearch.click();
     await home.locator('[data-slot="search-box-input"]').waitFor();
 
@@ -2357,23 +2362,10 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       await home.evaluate(() => window.scrollTo(0, 0));
       const bottom = await settled(home, () => home.locator('[data-slot="call-to-action"]').first().boundingBox());
 
-      const license = home.locator('#explore > [data-slot="home-license"]');
-      const card = license.locator('[data-slot="license-card"]');
-
-      const columns = await license.evaluate(
-        (element) => getComputedStyle(element).gridTemplateColumns.split(' ').length,
-      );
-
       check(
-        columns === (width >= 1024 ? 2 : 1) &&
-          (await license.locator('h3').textContent()) === 'Gratuit et open source.' &&
-          (await card.locator('strong').textContent()) === 'Gratuit · Licence MIT' &&
-          (await license.locator('ul').count()) === 2 &&
-          (await license.locator('ul').first().locator('li').count()) === 3 &&
-          (await card.locator('li').count()) === 4 &&
-          (await card.locator('a').getAttribute('href')) === '/docs/installation' &&
+        (await home.locator('#explore > [data-slot="home-license"]').count()) === 0 &&
           (await home.locator('main a[href]:not([href^="#"], [href="/docs/installation"])').count()) === 0,
-        layout + ': license layout, lists or destinations at ' + String(width),
+        layout + ': unexpected license section or link destination at ' + String(width),
       );
 
       const aiReady = home.locator('#explore > [data-slot="home-ai-ready"]');
@@ -2466,8 +2458,9 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
         );
       }
 
+      // Desktop pointer keeps the music toggle mounted even when the browser window is resized narrow.
       check(
-        (await bar.locator('[data-slot="home-bgm-toggle"]').count()) === (width >= 1024 ? 1 : 0) &&
+        (await bar.locator('[data-slot="home-bgm-toggle"]').count()) === 1 &&
           (await home.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)),
         layout + ': unexpected tracker, sound toggle or overflow at ' + String(width),
       );
@@ -2487,7 +2480,7 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
     await home.close();
   }
 
-  const compact = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const compact = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   const audioRequests: string[] = [];
 
@@ -6041,7 +6034,7 @@ scenario('Accessibility', 'Navbar keyboard navigation', async (browser, open) =>
   );
   await wide.close();
 
-  const compact = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const compact = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   await compact.goto(`${base}/`, { waitUntil: 'networkidle' });
   await compact.locator('[data-slot="navbar-toggle"]').click();

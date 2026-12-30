@@ -602,15 +602,6 @@ Ensuite, dans le dossier {folder}\u00a0:
       placeholder: 'Demande ce que tu veux',
     },
   },
-  license: {
-    title: 'Gratuit et open source.',
-    lead: 'Commence sur ton ordinateur sans compte ni carte bancaire. Tes fichiers restent à toi.',
-    needs: 'Ce qu’il te faut',
-    tools: ['Node.js 24 ou plus récent', 'Ton éditeur de texte', 'Un dossier pour ton site'],
-    badge: 'Gratuit · Licence MIT',
-    benefits: ['Modifie le code', 'Garde tes textes', 'Ajoute tes composants', 'Pars quand tu veux'],
-    start: 'Commencer',
-  },
   faq: { label: 'Tes derniers doutes', title: 'Qu’est-ce qui te retient encore\u00a0?' },
   launch: {
     label: 'Lance ton site ce soir',

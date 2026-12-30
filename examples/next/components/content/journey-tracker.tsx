@@ -6,7 +6,7 @@
  *
  * Native fragment links work before hydration and without an observer.
  */
-import { useMedia } from '@figatellultimate/facets/react';
+import { DESKTOP_MEDIA, useMedia } from '@figatellultimate/facets/react';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 import { HomeBgmToggle, type HomeBgmCopy } from './home-bgm';
@@ -54,24 +54,34 @@ export function JourneyTracker({
   const summary = useRef<HTMLElement>(null);
   const searchButton = useRef<HTMLButtonElement>(null);
   const links = useRef<(HTMLAnchorElement | null)[]>([]);
-  const desktop = useMedia(DESKTOP_WIDTH_MEDIA, false);
+  const wide = useMedia(DESKTOP_WIDTH_MEDIA, false);
+  // PC / fine-pointer detection: music keeps playing even when a desktop window is resized narrow, and stays off on mobile.
+  const finePointer = useMedia(DESKTOP_MEDIA, false);
   const [active, setActive] = useState<number | null>(null);
-  // Whether the bar has taken the navbar's place at the top of the window.
+  // Whether the bar has taken the navbar's place at the top of the window (reveals Search immediately).
   const [alone, setAlone] = useState(false);
+  // Whether the hero's own primary CTA has scrolled out of view (reveals "Create my site" later than Search).
+  const [pastHero, setPastHero] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
 
-  const soundValue = useMemo(() => ({ enabled: desktop && soundEnabled }), [desktop, soundEnabled]);
+  const soundValue = useMemo(() => ({ enabled: finePointer && soundEnabled }), [finePointer, soundEnabled]);
 
   useEffect(() => {
-    if (!desktop) return undefined;
+    if (!wide) return undefined;
 
     let frame = 0;
 
     const follow = (): void => {
       frame = 0;
       const tops = steps.map(({ id }) => sections.current.get(id)?.getBoundingClientRect().top ?? 0);
+      const barRect = bar.current?.getBoundingClientRect();
+      const stuck = window.scrollY > 0 && (barRect?.top ?? 1) <= 0;
+      const intro = sections.current.get('intro');
+      const heroCta = intro?.querySelector('[data-slot="call-to-action"]');
+      const heroBottom = heroCta?.getBoundingClientRect().bottom ?? intro?.getBoundingClientRect().bottom ?? 0;
 
-      setAlone(window.scrollY > 0 && (bar.current?.getBoundingClientRect().top ?? 1) <= 0);
+      setAlone(stuck);
+      setPastHero(stuck && heroBottom <= (barRect?.bottom ?? 0));
       setActive(stepAt(tops, (bar.current?.offsetHeight ?? 0) + 32, window.innerHeight * 0.6));
     };
 
@@ -88,7 +98,7 @@ export function JourneyTracker({
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
     };
-  }, [desktop, steps]);
+  }, [steps, wide]);
 
   // A press outside closes the menu. Watching the focus alone closed it too early: Safari gives none to a clicked link.
   useEffect(() => {
@@ -186,14 +196,14 @@ export function JourneyTracker({
             ))}
           </ol>
         </details>
-        <a href={href} data-slot="journey-action" data-hidden={!alone}>
+        <a href={href} data-slot="journey-action" data-hidden={!pastHero}>
           {action}
         </a>
         <button ref={searchButton} type="button" data-slot="journey-search" data-hidden={!alone} onClick={openSearch}>
           <span data-slot="search-dialog-icon" aria-hidden="true" />
           {search}
         </button>
-        <HomeBgmToggle desktop={desktop} copy={music} ctaTargetsRef={sections} onEnabledChange={setSoundEnabled} />
+        <HomeBgmToggle desktop={finePointer} copy={music} ctaTargetsRef={sections} onEnabledChange={setSoundEnabled} />
       </nav>
       {steps.map(({ id, label, title, body }, index) => (
         <section

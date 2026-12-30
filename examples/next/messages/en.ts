@@ -605,15 +605,6 @@ Then, in the {folder} folder:
       placeholder: 'Ask anything',
     },
   },
-  license: {
-    title: 'Free and open source.',
-    lead: 'Start on your computer without an account or a credit card. Your files stay yours.',
-    needs: 'What you need',
-    tools: ['Node.js 24 or later', 'Your text editor', 'A folder for your site'],
-    badge: 'Free · MIT License',
-    benefits: ['Edit the code', 'Keep your content', 'Add your components', 'Move at any time'],
-    start: 'Get started',
-  },
   faq: { label: 'Your last doubts', title: 'What’s still holding you back?' },
   launch: {
     label: 'Launch your site tonight',

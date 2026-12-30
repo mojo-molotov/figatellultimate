@@ -2,8 +2,8 @@
 
 /**
  * Example-only desktop home background music toggle:
- * - Renders strictly on desktop (`>= 1024px`) inside `[data-slot="journey-bar"]`; renders nothing and downloads zero
- *   audio bytes on mobile or subpages.
+ * - Enabled strictly on fine-pointer desktop devices (`(hover: hover) and (pointer: fine)`), so music keeps playing on
+ *   PC even when the browser window is resized narrow, while downloading zero audio bytes on touch/mobile devices.
  * - Starts on the earliest desktop interaction the browser allows (first click/key press, or wheel/scroll when autoplay
  *   is permitted), unless the visitor explicitly muted it (`'off'` in `localStorage`, with a quiet fallback).
  * - While it plays, the home page's logo dances on its beat: same tempo, set to the same instant. It stops with it.

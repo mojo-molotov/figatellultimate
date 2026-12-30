@@ -34,38 +34,6 @@ export function HomeJourney({
   const href = locale === 'en' ? '/en/docs/installation' : '/docs/installation';
   const year = resolveFinaleYear(process.env['NEXT_PUBLIC_BUILD_YEAR']);
 
-  const { license } = copy;
-
-  const terms = (
-    <section data-slot="home-license" aria-labelledby="license-title">
-      <div>
-        <h3 data-slot="mdx-h3" id="license-title">
-          {license.title}
-        </h3>
-        <p data-slot="mdx-p">{license.lead}</p>
-        <h4 data-slot="mdx-h4">{license.needs}</h4>
-        <ul data-slot="mdx-ul">
-          {license.tools.map((tool) => (
-            <li data-slot="mdx-li" key={tool}>
-              {tool}
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div data-slot="license-card">
-        <strong>{license.badge}</strong>
-        <ul data-slot="mdx-ul">
-          {license.benefits.map((benefit) => (
-            <li data-slot="mdx-li" key={benefit}>
-              {benefit}
-            </li>
-          ))}
-        </ul>
-        <a href={href}>{license.start}</a>
-      </div>
-    </section>
-  );
-
   // The skip link already owns #content.
   const stages = (['start', 'write', 'customize', 'explore'] as const).map((id) => ({
     id,
@@ -85,7 +53,6 @@ export function HomeJourney({
               <HomeShowcase copy={copy.showcase} />
               <HomeAiReady copy={copy.aiReady} />
               <CallToAction href={href}>{copy.action}</CallToAction>
-              {terms}
             </>
           ) : null}
         </>
