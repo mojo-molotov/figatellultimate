@@ -518,7 +518,7 @@ Then, in the {folder} folder:
       {
         label: 'Bring my existing posts',
         hint: 'Paste it into your assistant',
-        text: `Move my current site to figatellultimate, without touching the original files. It is in the open folder; if not, ask me where it is.
+        text: `Migrate my current site to figatellultimate, without touching the original files. It is in the open folder; if not, ask me where it is.
 1. Read https://figatellultimate.vercel.app/en/docs/migration.md and follow its steps.
 2. Show me your plan and wait for my approval.
 3. Create the new site with this command as it is, it asks no question:

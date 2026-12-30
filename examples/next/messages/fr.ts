@@ -515,7 +515,7 @@ Ensuite, dans le dossier {folder}\u00a0:
       {
         label: 'Reprendre mes articles existants',
         hint: 'À coller dans ton assistant',
-        text: `Déplace mon site actuel vers figatellultimate, sans toucher aux fichiers d’origine. Il est dans le dossier ouvert\u00a0; sinon, demande-moi où il est.
+        text: `Migre mon site actuel pour passer à figatellultimate, sans toucher aux fichiers d’origine. Il est dans le dossier ouvert\u00a0; sinon, demande-moi où il est.
 1. Lis https://figatellultimate.vercel.app/docs/migration.md et suis ses étapes.
 2. Montre-moi ton plan et attends mon accord.
 3. Crée le nouveau site avec cette commande telle quelle, elle ne pose aucune question\u00a0:

@@ -80,9 +80,14 @@ export function JourneyTracker({
       const heroCta = intro?.querySelector('[data-slot="call-to-action"]');
       const heroBottom = heroCta?.getBoundingClientRect().bottom ?? intro?.getBoundingClientRect().bottom ?? 0;
 
+      const atBottom =
+        window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+
       setAlone(stuck);
       setPastHero(stuck && heroBottom <= (barRect?.bottom ?? 0));
-      setActive(stepAt(tops, (bar.current?.offsetHeight ?? 0) + 32, window.innerHeight * 0.6));
+      setActive(
+        atBottom ? steps.length - 1 : stepAt(tops, (bar.current?.offsetHeight ?? 0) + 32, window.innerHeight * 0.6),
+      );
     };
 
     const schedule = (): void => {

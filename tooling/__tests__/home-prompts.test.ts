@@ -7,7 +7,11 @@ import { pathToFileURL } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { renderPrompt, slugifySiteName } from '../../examples/next/components/content/home-prompts-state.ts';
+import {
+  renderPrompt,
+  renderPromptParts,
+  slugifySiteName,
+} from '../../examples/next/components/content/home-prompts-state.ts';
 import { parseCreateArgs } from '../../packages/create-figatellultimate/src/args.ts';
 
 interface Prompts {
@@ -76,11 +80,26 @@ describe('the home page’s prompts', () => {
 
       for (const { text, label } of items) {
         const filled = renderPrompt(text, { name: 'A {command}\n$& B', fallbackName, locale });
+        const parts = renderPromptParts(text, { name: 'A {command}\n$& B', fallbackName, locale });
+        const highlighted = parts.filter(({ highlight }) => highlight).map(({ text: value }) => value);
 
         expect(filled, label).not.toMatch(/\{(?:folder|name)\}/);
         expect(filled, label).toContain('@latest a-command-b -- ');
         expect(filled.includes('A {command} $& B'), label).toBe(text.includes('{name}'));
+        expect(parts.map(({ text: value }) => value).join(''), label).toBe(filled);
+        expect(highlighted, label).toContain('a-command-b');
+        expect(highlighted.includes('A {command} $& B'), label).toBe(text.includes('{name}'));
       }
+    });
+
+    it('uses migration wording on the existing-site prompt', () => {
+      const migrationPrompt = items[2]?.text ?? '';
+
+      expect(migrationPrompt).toContain(
+        locale === 'fr'
+          ? 'Migre mon site actuel pour passer à figatellultimate'
+          : 'Migrate my current site to figatellultimate',
+      );
     });
 
     it('gives every prompt for an assistant the same title', () => {

@@ -2,7 +2,7 @@
  * Pure texts of the home page's prompts (`home-prompts.tsx`).
  *
  *     typed name ──> slugifySiteName ──> the site's folder, accepted by every system
- *     prompt template + typed name ──> renderPrompt ──> text for an AI assistant, the command in it
+ *     prompt template + typed name ──> renderPromptParts / renderPrompt ──> highlighted parts & plain text for AI
  *
  * Key design decision: the command carries `--yes`, so that an assistant without a keyboard can run it; a test
  * parses it with the scaffolder's own code.
@@ -53,6 +53,62 @@ export function slugifySiteName(name: string, fallbackName: string): string {
   return WINDOWS_DEVICE.test(folder) ? `${folder}-site` : folder;
 }
 
+/** One slice of a rendered prompt, flagging values derived from the user's site name. */
+export interface PromptPart {
+  readonly text: string;
+  readonly highlight: boolean;
+}
+
+/**
+ * Splits a prompt template into plain and site-name-derived parts so the UI can highlight every value filled from the
+ * user's site name while keeping copied plain text identical.
+ *
+ * @param template - Text holding `{command}`, `{folder}` and `{name}`.
+ * @param site - The name as typed, the one used when none is, and the site's language.
+ * @returns Ordered prompt segments with `highlight: true` on values tied to the site name.
+ */
+export function renderPromptParts(
+  template: string,
+  { name, fallbackName, locale }: { readonly name: string; readonly fallbackName: string; readonly locale: string },
+): readonly PromptPart[] {
+  const folder = slugifySiteName(name, fallbackName);
+  const displayName = name.replace(/[\s\p{C}]+/gu, ' ').trim() || fallbackName;
+  const parts: PromptPart[] = [];
+  const tokenPattern = /\{(command|folder|name)\}/g;
+  let cursor = 0;
+
+  for (const match of template.matchAll(tokenPattern)) {
+    const start = match.index;
+
+    if (start > cursor) {
+      parts.push({ text: template.slice(cursor, start), highlight: false });
+    }
+
+    const key = match[1];
+
+    if (key === 'command') {
+      // `-y` answers npm, `--yes` every question of the scaffolder.
+      parts.push(
+        { text: 'npm create -y figatellultimate@latest ', highlight: false },
+        { text: folder, highlight: true },
+        { text: ` -- --locales ${locale} --yes`, highlight: false },
+      );
+    } else if (key === 'folder') {
+      parts.push({ text: folder, highlight: true });
+    } else if (key === 'name') {
+      parts.push({ text: displayName, highlight: true });
+    }
+
+    cursor = start + match[0].length;
+  }
+
+  if (cursor < template.length) {
+    parts.push({ text: template.slice(cursor), highlight: false });
+  }
+
+  return parts;
+}
+
 /**
  * Fills a prompt with the site's name.
  *
@@ -66,16 +122,9 @@ export function slugifySiteName(name: string, fallbackName: string): string {
  */
 export function renderPrompt(
   template: string,
-  { name, fallbackName, locale }: { readonly name: string; readonly fallbackName: string; readonly locale: string },
+  site: { readonly name: string; readonly fallbackName: string; readonly locale: string },
 ): string {
-  const folder = slugifySiteName(name, fallbackName);
-
-  const values: Readonly<Record<string, string>> = {
-    // `-y` answers npm, `--yes` every question of the scaffolder.
-    command: `npm create -y figatellultimate@latest ${folder} -- --locales ${locale} --yes`,
-    folder,
-    name: name.replace(/[\s\p{C}]+/gu, ' ').trim() || fallbackName,
-  };
-
-  return template.replace(/\{(command|folder|name)\}/g, (_, key: string) => values[key] ?? '');
+  return renderPromptParts(template, site)
+    .map(({ text }) => text)
+    .join('');
 }

@@ -1096,11 +1096,11 @@ main:has([data-slot='journey-bar']) {
   background: #000;
   color: #f8fafc;
   border-block-end: none;
-  padding: 2.5rem 1.25rem 3rem;
+  padding: clamp(2.25rem, 5vw, 3.5rem) clamp(1.25rem, 4vw, 2.5rem);
 }
 [data-slot='home-finale'] {
   display: grid;
-  gap: 1.75rem;
+  gap: clamp(1.5rem, 3vw, 2.25rem);
   align-items: center;
   max-width: 72rem;
   margin-inline: auto;
@@ -1108,8 +1108,9 @@ main:has([data-slot='journey-bar']) {
 }
 [data-slot='home-finale-portrait'] {
   position: relative;
-  width: min(100%, 14rem);
+  width: clamp(13rem, 34vw, 21rem);
   margin-inline: auto;
+  mask: linear-gradient(#000 84%, transparent);
 }
 [data-slot='home-finale-portrait'] img {
   display: block;
@@ -1179,30 +1180,34 @@ main:has([data-slot='journey-bar']) {
 }
 @media (min-width: 1024px) {
   [data-slot='journey-step']#launch {
-    padding: 0 clamp(2rem, 5vw, 5rem) 0 0;
+    padding: 0 clamp(1.75rem, 4.5vw, 4.5rem) 0 0;
   }
   [data-slot='home-finale'] {
-    /* The window less the step bar and the footer: the three fill it exactly at the page's end. */
-    --finale-height: max(30rem, 100svh - 3.375rem - var(--footer-height, 10.625rem));
+    /*
+     * Scales smoothly with viewport width (44vw) and never exceeds the available viewport height above the footer, so
+     * the black band and portrait stay locked in proportion with zero dead space above Napoleon's hat at any resize.
+     */
+    --finale-viewport: calc(100svh - 3.375rem - var(--footer-height, 10.625rem));
+    --finale-height: clamp(27rem, min(var(--finale-viewport), 44vw), 41rem);
 
     grid-template-columns: auto minmax(0, 1fr);
     justify-content: start;
-    gap: clamp(1rem, 2.5vw, 2.5rem);
+    gap: clamp(1.25rem, 2.8vw, 3rem);
     min-height: var(--finale-height);
     max-width: 92rem;
     margin-inline: auto;
     text-align: start;
   }
-  /* Anchored left so the portrait stays imposing while giving the right-hand copy generous room to breathe. */
+  /* Anchored left and locked to --finale-height so the portrait fills the band edge-to-edge vertically at every width. */
   [data-slot='home-finale-portrait'] {
-    --portrait-height: min(var(--finale-height) * 1.18, 48vw);
+    --portrait-height: calc(var(--finale-height) * 1.12);
 
     align-self: end;
     width: auto;
-    height: min(var(--finale-height), var(--portrait-height));
+    height: var(--finale-height);
     margin: 0;
     overflow: clip;
-    mask: linear-gradient(#000 82%, transparent);
+    mask: linear-gradient(#000 80%, transparent);
   }
   [data-slot='home-finale-portrait'] img {
     width: auto;
@@ -1211,14 +1216,14 @@ main:has([data-slot='journey-bar']) {
   }
   [data-slot='home-finale-content'] {
     justify-items: start;
-    gap: 1.25rem;
+    gap: clamp(1rem, 1.4vw, 1.35rem);
     width: 100%;
     max-width: 46rem;
-    padding-block: 2rem;
+    padding-block: clamp(1.5rem, 2.5vw, 2.25rem);
   }
   [data-slot='home-finale-footer'] {
     justify-content: space-between;
-    margin-block-start: 1rem;
+    margin-block-start: clamp(0.5rem, 1vw, 1rem);
     padding-block-start: 1.1rem;
   }
   [data-slot='home-finale-action'] [data-slot='call-to-action'] {
@@ -1902,6 +1907,16 @@ main:has([data-slot='journey-bar']) {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+[data-slot='prompt-site-value'] {
+  padding: 0.08em 0.36em;
+  border: 1.5px solid color-mix(in srgb, var(--fig-accent) 55%, transparent);
+  border-radius: 0.35em;
+  background: color-mix(in srgb, var(--fig-accent) 22%, var(--fig-bg));
+  color: var(--fig-fg);
+  font-weight: 700;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
 [data-slot='home-prompts'] [data-slot='code-block-copy'] {
   opacity: 1;
 }
@@ -1929,6 +1944,11 @@ main:has([data-slot='journey-bar']) {
 @media (forced-colors: active) {
   [data-slot='prompts-option'][aria-pressed='true'] {
     outline: 2px solid Highlight;
+  }
+  [data-slot='prompt-site-value'] {
+    border-color: Mark;
+    background: Mark;
+    color: MarkText;
   }
 }
 

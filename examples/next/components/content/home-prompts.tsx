@@ -10,9 +10,9 @@
  *     - No other choice than the name: the scaffolder and the documentation offer the rest.
  */
 import { CodeBlock } from '@figatellultimate/ui';
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 
-import { renderPrompt } from './home-prompts-state';
+import { renderPromptParts } from './home-prompts-state';
 
 /** One text to copy: its situation, where it goes, and its template. */
 export interface HomePrompt {
@@ -47,6 +47,7 @@ export function HomePrompts({
   const [name, setName] = useState('');
   const [promptIndex, setPromptIndex] = useState(0);
   const prompt = copy.items[promptIndex] ?? copy.items[0];
+  const parts = renderPromptParts(prompt.text, { name, fallbackName: copy.siteNamePlaceholder, locale });
 
   return (
     <section data-slot="home-prompts" aria-labelledby="home-prompts-title">
@@ -81,7 +82,15 @@ export function HomePrompts({
         </div>
       </div>
       <CodeBlock filename={prompt.hint} labels={{ copy: copy.copy, copied: copy.copied }}>
-        {renderPrompt(prompt.text, { name, fallbackName: copy.siteNamePlaceholder, locale })}
+        {parts.map((part, index) =>
+          part.highlight ? (
+            <mark key={index} data-slot="prompt-site-value">
+              {part.text}
+            </mark>
+          ) : (
+            <Fragment key={index}>{part.text}</Fragment>
+          ),
+        )}
       </CodeBlock>
     </section>
   );

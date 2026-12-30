@@ -295,8 +295,12 @@ describe('home background music pure helpers', () => {
     // Rule of One: combos and phasers never stack conflicting overlap layers, and vocal-clash leads never exceed clean leads.
     for (const recipe of DJ_RECIPES) {
       expect(recipe.vocalLead, recipe.id).toBeLessThanOrEqual(recipe.cleanLead);
+      expect(recipe.cleanLead, recipe.id).toBeLessThanOrEqual(MAX_LEAD_BEATS);
     }
 
+    expect(DJ_RECIPES.some((recipe) => recipe.id === 'eq-fader-blend' && recipe.variant === 'fader')).toBe(true);
+    expect(TRANSITION_VARIANTS.phaser).toContain('fader');
+    expect(MAX_LEAD_BEATS).toBe(40);
     expect(
       DJ_RECIPES.filter((recipe) => recipe.transition === 'combo' || recipe.transition === 'phaser').every(
         (recipe) => recipe.layer === 'none',

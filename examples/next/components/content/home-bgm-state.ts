@@ -119,12 +119,12 @@ export const PHRASE_BEATS = 32;
 /** Beats of a full turn: a whole number of every track's loop. */
 export const TURN_BEATS = 128;
 
-/** Shortest and longest times a track keeps the bass before handing off, in beats (~17 s to ~34 s). */
-export const MIN_TURN_BEATS = 48;
-export const MAX_TURN_BEATS = 96;
+/** Shortest and longest times a track keeps the bass before handing off, in beats (~23 s to ~39 s). */
+export const MIN_TURN_BEATS = 64;
+export const MAX_TURN_BEATS = 112;
 
-/** Longest overlap before the drop, in beats, so the scheduler always prepares early enough. */
-export const MAX_LEAD_BEATS = 32;
+/** Longest overlap before the drop, in beats (~14.1 s, allowing up to ~15 s transition phases). */
+export const MAX_LEAD_BEATS = 40;
 
 /** Beats during which both tracks are heard, before the bass changes hands and after. */
 export interface Blend {
@@ -161,7 +161,7 @@ export type HandMove = Exclude<Transition, 'phaser' | 'combo'>;
 
 /** Distinct rhythmic or timbral flavors for each transition family. */
 export const TRANSITION_VARIANTS = {
-  phaser: ['sweep', 'jet', 'pulse'],
+  phaser: ['sweep', 'jet', 'pulse', 'fader'],
   brake: ['classic', 'short', 'stutter'],
   spinback: ['classic', 'whip', 'double'],
   scratch: ['baby', 'chop', 'quick'],
@@ -198,11 +198,24 @@ export interface DjRecipe {
 }
 
 /**
- * Curated 170 BPM DJ repertoire: each entry follows Setup -> Tension -> Release and the Rule of One (no conflicting
- * stacked FX, vocal-aware overlap lengths, and spaced-out showcase combos).
+ * Curated 170 BPM DJ repertoire: each entry runs an 8 to 15 second equal-power fader blend (Setup -> Tension ->
+ * Release) where any gesture sits at the leaving or arriving deck's real fader level rather than pasted on top.
  */
 export const DJ_RECIPES: readonly [DjRecipe, ...DjRecipe[]] = [
-  // Lift (calm -> lively): early builds, drop swaps, turntablist entries, beat-juggle and reload showcase.
+  // Pure seamless DJ EQ + equal-power fader blend (~14 s total: 24b pre-drop + 16b post-drop tail).
+  {
+    id: 'eq-fader-blend',
+    energy: ['lift', 'drop', 'sustain'],
+    intensity: 'utility',
+    transition: 'phaser',
+    variant: 'fader',
+    layer: 'none',
+    preferGrooveExit: true,
+    cleanLead: 24,
+    vocalLead: 16,
+    tailBeats: 16,
+  },
+  // Lift (calm -> lively): long early 11–14 s fader rises into drop swaps, scratches, beat-juggle and reload showcase.
   {
     id: 'drop-swap-gap',
     energy: ['lift', 'sustain'],
@@ -211,8 +224,8 @@ export const DJ_RECIPES: readonly [DjRecipe, ...DjRecipe[]] = [
     variant: 'gap',
     layer: 'riser',
     preferGrooveExit: true,
-    cleanLead: 32,
-    vocalLead: 24,
+    cleanLead: 40,
+    vocalLead: 32,
     tailBeats: 8,
   },
   {
@@ -223,8 +236,8 @@ export const DJ_RECIPES: readonly [DjRecipe, ...DjRecipe[]] = [
     variant: 'triplet',
     layer: 'phaser',
     preferGrooveExit: true,
-    cleanLead: 24,
-    vocalLead: 16,
+    cleanLead: 32,
+    vocalLead: 24,
     tailBeats: 8,
   },
   {
@@ -235,8 +248,8 @@ export const DJ_RECIPES: readonly [DjRecipe, ...DjRecipe[]] = [
     variant: 'chop',
     layer: 'none',
     preferGrooveExit: false,
-    cleanLead: 24,
-    vocalLead: 16,
+    cleanLead: 32,
+    vocalLead: 24,
     tailBeats: 8,
   },
   {
@@ -247,8 +260,8 @@ export const DJ_RECIPES: readonly [DjRecipe, ...DjRecipe[]] = [
     variant: 'whip',
     layer: 'juggle',
     preferGrooveExit: true,
-    cleanLead: 24,
-    vocalLead: 16,
+    cleanLead: 32,
+    vocalLead: 24,
     tailBeats: 8,
   },
   {
@@ -259,11 +272,11 @@ export const DJ_RECIPES: readonly [DjRecipe, ...DjRecipe[]] = [
     variant: 'spin-scratch',
     layer: 'none',
     preferGrooveExit: true,
-    cleanLead: 24,
-    vocalLead: 16,
+    cleanLead: 32,
+    vocalLead: 24,
     tailBeats: 8,
   },
-  // Drop (lively -> calm): smooth long tails over instrumentals, dub echo-outs, vinyl brakes and cool-down combo.
+  // Drop (lively -> calm): 14 s fader/phaser glides over instrumentals, dub echo-outs, blended brakes and cool-down combo.
   {
     id: 'phaser-jet-glide',
     energy: ['drop', 'sustain'],
@@ -274,7 +287,7 @@ export const DJ_RECIPES: readonly [DjRecipe, ...DjRecipe[]] = [
     preferGrooveExit: false,
     cleanLead: 16,
     vocalLead: 16,
-    tailBeats: 32,
+    tailBeats: 24,
   },
   {
     id: 'echo-out-pulse',
@@ -285,7 +298,7 @@ export const DJ_RECIPES: readonly [DjRecipe, ...DjRecipe[]] = [
     layer: 'none',
     preferGrooveExit: false,
     cleanLead: 16,
-    vocalLead: 8,
+    vocalLead: 16,
     tailBeats: 24,
   },
   {
@@ -296,9 +309,9 @@ export const DJ_RECIPES: readonly [DjRecipe, ...DjRecipe[]] = [
     variant: 'stutter',
     layer: 'wash',
     preferGrooveExit: true,
-    cleanLead: 16,
-    vocalLead: 8,
-    tailBeats: 24,
+    cleanLead: 32,
+    vocalLead: 24,
+    tailBeats: 16,
   },
   {
     id: 'quick-chirp-cut',
@@ -308,8 +321,8 @@ export const DJ_RECIPES: readonly [DjRecipe, ...DjRecipe[]] = [
     variant: 'quick',
     layer: 'none',
     preferGrooveExit: false,
-    cleanLead: 16,
-    vocalLead: 8,
+    cleanLead: 24,
+    vocalLead: 16,
     tailBeats: 16,
   },
   {
@@ -320,11 +333,11 @@ export const DJ_RECIPES: readonly [DjRecipe, ...DjRecipe[]] = [
     variant: 'brake-scratch',
     layer: 'none',
     preferGrooveExit: true,
-    cleanLead: 16,
-    vocalLead: 8,
-    tailBeats: 24,
+    cleanLead: 24,
+    vocalLead: 16,
+    tailBeats: 16,
   },
-  // Sustain (1 <-> 3): crisp filter/echo cuts, double spinbacks and roll-brake resets.
+  // Sustain (1 <-> 3): blended filter/echo cuts and roll-brake resets.
   {
     id: 'filter-echo-brake',
     energy: ['sustain', 'drop'],
@@ -333,8 +346,8 @@ export const DJ_RECIPES: readonly [DjRecipe, ...DjRecipe[]] = [
     variant: 'short',
     layer: 'wash',
     preferGrooveExit: true,
-    cleanLead: 16,
-    vocalLead: 8,
+    cleanLead: 24,
+    vocalLead: 16,
     tailBeats: 16,
   },
   {
@@ -345,8 +358,8 @@ export const DJ_RECIPES: readonly [DjRecipe, ...DjRecipe[]] = [
     variant: 'roll-brake',
     layer: 'none',
     preferGrooveExit: true,
-    cleanLead: 16,
-    vocalLead: 8,
+    cleanLead: 32,
+    vocalLead: 24,
     tailBeats: 16,
   },
 ];
@@ -697,7 +710,7 @@ export function blendOptionsFor(from: HomeBgmTrack, to: HomeBgmTrack): BlendOpti
 
   if (move === 'lift') {
     return {
-      leads: [24, 32],
+      leads: [24, 32, 40],
       tails: [8, 16],
     };
   }

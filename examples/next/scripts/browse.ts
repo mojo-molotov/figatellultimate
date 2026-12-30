@@ -2435,17 +2435,18 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
         layout + ': closing finale split, slogan or portrait at ' + String(width),
       );
 
-      // At the page's end, the step bar, the band and the footer fill the window, the whole width of the portrait in it.
+      // At the page's end, Napoleon's portrait fills the black band's full height cleanly with room for the copy.
       if (width >= 1024 && height >= 700) {
         await home.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
 
         const end = await settled(home, () =>
           home.evaluate(() => {
             const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
+            const launch = box('#launch');
             const portrait = box('[data-slot="home-finale-portrait"] img');
 
             return {
-              gap: Math.abs((box('#launch')?.top ?? 0) - (box('[data-slot="journey-bar"]')?.bottom ?? 0)),
+              headGap: Math.abs((portrait?.top ?? 0) - (launch?.top ?? 0)),
               left: portrait?.left ?? -1,
               room: (box('[data-slot="home-finale-content"]')?.left ?? 0) - (portrait?.right ?? 0),
             };
@@ -2453,8 +2454,8 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
         );
 
         check(
-          end.gap <= 2 && end.left >= 0 && end.room >= 0,
-          `${layout}: the closing band does not fill the window at ${String(width)} (${JSON.stringify(end)})`,
+          end.headGap <= 2 && end.left >= 0 && end.room >= 0,
+          `${layout}: the closing band portrait does not align cleanly at ${String(width)} (${JSON.stringify(end)})`,
         );
       }
 
