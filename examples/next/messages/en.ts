@@ -687,8 +687,8 @@ Then, in the {folder} folder:
   },
   aiReady: {
     eyebrow: 'AI-ready',
-    verbs: ['Swarm', 'Megacook', 'Zerg'],
-    suffix: 'it as xQc',
+    verbs: ['Swarm it', 'Zerg it', 'Megacook it'],
+    suffix: 'as xQc',
     picture: 'xQc raises a hand to the camera: “Be quiet, let Claude cook”.',
     chat: {
       label: 'A chat with an AI assistant: “Okay, Claude, MEGACOOK my blog”.',

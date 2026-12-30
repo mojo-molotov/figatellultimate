@@ -84,8 +84,8 @@ describe('home AI-ready rotating verb helpers', () => {
     const enSource = readFileSync(enFile, 'utf8');
     const frSource = readFileSync(frFile, 'utf8');
 
-    expect(stringArrayProp(enFile, 'aiReady', 'verbs')).toEqual(['Swarm', 'Megacook', 'Zerg']);
-    expect(enSource).toContain("suffix: 'it as xQc'");
+    expect(stringArrayProp(enFile, 'aiReady', 'verbs')).toEqual(['Swarm it', 'Zerg it', 'Megacook it']);
+    expect(enSource).toContain("suffix: 'as xQc'");
     expect(stringArrayProp(frFile, 'aiReady', 'verbs')).toEqual(['Swarm-moi', 'Megacook-moi', 'Zerg it-moi']);
     expect(frSource).toContain("suffix: 'ça comme xQc'");
   });
