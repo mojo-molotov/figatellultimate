@@ -66,7 +66,7 @@ export function rehypeHeadings(options: {
     collectExplicit(tree);
 
     const visit = (node: HastNode): void => {
-      // The footnotes: their one heading is a label for screen readers, in English, with its own id.
+      // The footnotes: their one heading is a label for screen readers, with its own id.
       if (node.properties?.['dataFootnotes'] !== undefined) return;
 
       const depth = node.type === 'element' ? HEADING.exec(node.tagName ?? '')?.[1] : undefined;

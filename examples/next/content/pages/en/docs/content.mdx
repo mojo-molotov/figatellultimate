@@ -152,6 +152,33 @@ Without `strict: false`, it would therefore refuse every field only `content-col
 The text is written in Markdown, with GitHub’s tables and task lists.  
 The `##` and `###` headings make the page’s table of contents, and each one gets an anchor to share.
 
+### Footnotes and citations
+
+Write `[^map]` after a sentence and put `[^map]: See the folded map.` on a separate line after a blank line.
+With `remarkGfm`, the number links to the note and the return arrow leads back to the sentence.
+
+To cite the same book on several pages, save `{"atlas": "A. Martin, Atlas, 2024"}` in `bibliography.json` beside `content-collections.ts`.
+Keep your other plugins and add `footnotes` to the transform. This example keeps English pages under `en/`.
+
+```ts
+// content-collections.ts
+import bibliography from './bibliography.json' with { type: 'json' };
+
+const transform = createMdxTransform({
+  compile: compileMDX,
+  remarkPlugins: [remarkGfm],
+  footnotes: ({ filePath }) => ({
+    bibliography,
+    ...(filePath.startsWith('en/')
+      ? { label: 'Footnotes', backLabel: 'Back to reference' }
+      : { label: 'Notes', backLabel: 'Retour à la référence' }),
+  }),
+});
+```
+
+Write `[@atlas]` in the text. Only cited sources appear among the notes, in order of first mention.
+Two mentions share one entry with two return links. A missing or empty entry stops the build.
+
 ### Links
 
 An internal link uses the page’s address, and not the file’s path:
