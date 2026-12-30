@@ -417,7 +417,7 @@ export const journey = {
     promise: 'From idea to your own site',
     bubbles: ['Write in plain files', 'Every link checked', 'Translate at your pace', 'Keep your weekends'],
     tv: {
-      playLabel: 'Click, we’ll explain',
+      playLabel: 'CLICK!',
       channel: 'CH 01 · LIVE',
       nextHint: 'Click for the next line',
       closeLabel: 'Back to logo',

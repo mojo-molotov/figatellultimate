@@ -295,10 +295,11 @@ main:has([data-slot='journey-bar']) {
 }
 @media (min-width: 1024px) {
   [data-slot='home-hero'] {
-    grid-template-columns: minmax(26rem, 1.32fr) minmax(22rem, 0.9fr);
+    grid-template-columns: minmax(26rem, 1.15fr) minmax(22rem, 1fr);
     text-align: start;
   }
   [data-slot='home-hero-copy'] {
+    container-type: inline-size;
     justify-items: center;
     text-align: center;
   }
@@ -365,10 +366,9 @@ main:has([data-slot='journey-bar']) {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
   width: 100%;
   height: 100%;
-  padding: 1.25rem;
+  padding: 0;
   border: 0;
   background: transparent;
   color: #f8fafc;
@@ -381,18 +381,22 @@ main:has([data-slot='journey-bar']) {
 }
 [data-slot='hero-tv-logo-stage'] {
   display: block;
-  width: min(74%, 19rem);
+  width: min(78cqw, 102cqh);
 }
 [data-slot='hero-tv-play-pill'] {
+  position: absolute;
+  inset-block-start: 87.7%;
+  translate: 0 -50%;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.55rem 1.15rem;
+  gap: 0.55em;
+  padding: 0.4em 1.1em;
   border-radius: 999px;
   border: 1.5px solid rgb(255 255 255 / 0.18);
   background: rgb(248 250 252 / 0.96);
   color: #0f172a;
-  font: 800 0.95rem/1.2 var(--fig-font);
+  font: 800 clamp(0.9rem, 4.8cqh, 2rem)/1.2 var(--fig-font);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
   transition: transform 160ms ease-out;
 }
@@ -400,16 +404,16 @@ main:has([data-slot='journey-bar']) {
   position: relative;
   display: inline-grid;
   place-items: center;
-  width: 1.4rem;
-  height: 1.4rem;
+  width: 1.3em;
+  height: 1.3em;
   border-radius: 50%;
   background: #0f172a;
 }
 [data-slot='hero-tv-play-dot']::before {
   content: '';
-  margin-inline-start: 0.14rem;
+  margin-inline-start: 0.14em;
   border-style: solid;
-  border-width: 0.32rem 0 0.32rem 0.54rem;
+  border-width: 0.32em 0 0.32em 0.54em;
   border-color: transparent transparent transparent #4ade80;
 }
 [data-slot='hero-tv-static'] {
@@ -491,7 +495,7 @@ main:has([data-slot='journey-bar']) {
   border: 0;
   background: transparent;
   color: inherit;
-  text-align: start;
+  text-align: center;
   cursor: pointer;
   overflow: hidden;
   container-type: size;
@@ -512,13 +516,10 @@ main:has([data-slot='journey-bar']) {
 [data-slot='hero-tv-caption'] {
   position: relative;
   z-index: 2;
-  margin: 0.65rem;
-  padding: 0.7rem 0.9rem;
-  border: 1.5px solid rgb(255 255 255 / 0.18);
-  border-radius: 0.75rem;
-  background: rgb(9 13 22 / 0.88);
+  padding: 1.4rem 5% clamp(0.65rem, 4cqh, 1.5rem);
+  background: linear-gradient(transparent, rgb(5 8 15 / 0.9) 1.35rem);
+  text-shadow: 0 1px 3px #000;
   color: #f8fafc;
-  box-shadow: 0 8px 20px rgb(0 0 0 / 0.45);
 }
 [data-slot='hero-tv-caption-text'] {
   display: block;
@@ -1558,34 +1559,34 @@ main:has([data-slot='journey-bar']) {
   inherits: false;
   initial-value: 0;
 }
+/* A new corner enters every quarter turn. The oldest label fades as the third arrives. */
 @keyframes home-cta-spiral {
   0% {
     --along: 0;
   }
-  58%,
+  72%,
   100% {
     --along: 1;
   }
 }
-/* The next label in this corner starts halfway through the cycle, during the fade. */
 @keyframes home-cta-pop {
   0% {
     opacity: 0;
-    scale: 0.86;
+    scale: 0.84;
   }
-  6% {
+  9% {
     opacity: 1;
     scale: 1;
   }
-  32% {
+  27% {
     opacity: 1;
-    scale: 1;
+    scale: 0.98;
   }
-  46% {
-    opacity: 0.78;
-    scale: 0.86;
+  45% {
+    opacity: 0.54;
+    scale: 0.8;
   }
-  58%,
+  65%,
   100% {
     opacity: 0;
     scale: 0.5;
@@ -1670,6 +1671,9 @@ main:has([data-slot='journey-bar']) {
   }
 }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  [data-slot='home-cta-stage'] {
+    margin-block-end: 2rem;
+  }
   [data-slot='home-cta-bubbles'] {
     /* Anchored on the button's center and layered UNDER mascot (2) and trigger (3) so bubbles curve cleanly under it. */
     display: block;
@@ -1687,39 +1691,48 @@ main:has([data-slot='journey-bar']) {
   [data-slot='home-cta-bubble'] {
     position: absolute;
     width: max-content;
-    max-width: 15rem;
-    padding: 0.45rem 0.8rem;
-    font-size: 0.875rem;
+    max-width: min(38cqi, 15rem);
+    padding: 0.4rem 0.6rem;
+    font-size: clamp(0.8rem, 2.8cqi, 0.875rem);
     font-weight: 700;
     line-height: 1.25;
     text-align: center;
-    /* Four corners, two alternating labels each, all on the same clock. */
-    --step: 1s;
-    --cycle: calc(8 * var(--step));
-    --corner-angle: -152deg;
-    --corner-y: 0.48;
-    --ring: clamp(15.5rem, 17vw, 19rem);
-    --theta: calc(var(--corner-angle) + var(--along) * 40deg);
+    /* Clockwise from the upper left. */
+    --step: 1.2s;
+    --cycle: calc(4 * var(--step));
+    --corner-angle: -158deg;
+    --corner-y: 0.67;
+    /* Reserve half a label and keep the arc inside the space beside the TV. */
+    --ring: min(39cqi, 17rem);
+    --theta: calc(var(--corner-angle) + sqrt(var(--along)) * 52deg);
     --radius: calc(var(--ring) * (1 - var(--along)));
 
     translate: calc(cos(var(--theta)) * var(--radius) - 50%)
       calc(sin(var(--theta)) * var(--radius) * var(--corner-y) - 50%);
     animation:
-      home-cta-spiral var(--cycle) cubic-bezier(0.55, 0, 0.8, 0.3) infinite backwards,
+      home-cta-spiral var(--cycle) cubic-bezier(0.42, 0.17, 0.76, 0.48) infinite backwards,
       home-cta-pop var(--cycle) ease-in-out infinite backwards;
     animation-delay: calc(var(--bubble-index) * var(--step));
   }
   [data-slot='home-cta-bubble'][data-corner='1'] {
-    --corner-angle: -28deg;
-    --corner-y: 0.48;
+    --corner-angle: -46deg;
   }
   [data-slot='home-cta-bubble'][data-corner='2'] {
-    --corner-angle: 26deg;
-    --corner-y: 0.4;
+    --corner-angle: 22deg;
+    --corner-y: 0.5;
   }
   [data-slot='home-cta-bubble'][data-corner='3'] {
-    --corner-angle: 154deg;
-    --corner-y: 0.4;
+    --corner-angle: 134deg;
+    --corner-y: 0.5;
+  }
+  @container (width < 34rem) {
+    [data-slot='home-cta-bubble'] {
+      --corner-y: 0.9;
+    }
+    [data-slot='home-cta-bubble'][data-corner='2'],
+    [data-slot='home-cta-bubble'][data-corner='3'] {
+      --corner-y: 0.7;
+    }
   }
 }
 

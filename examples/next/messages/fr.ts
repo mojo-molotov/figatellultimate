@@ -414,7 +414,7 @@ export const journey = {
       'Retrouvez vos dimanches',
     ],
     tv: {
-      playLabel: 'Cliquez, on vous explique',
+      playLabel: 'CLIQUEZ\u00a0!',
       channel: 'CH 01 · EN DIRECT',
       nextHint: 'Cliquez pour la réplique suivante',
       closeLabel: 'Revenir au logo',
