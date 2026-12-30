@@ -931,9 +931,18 @@ describe('GitHub Actions', () => {
 
   it('builds the default site and checks example parity on each desktop platform', () => {
     const workflow: unknown = parseYaml(read('.github/workflows/scaffold.yml'));
-    const step = v.object({ run: v.optional(v.string()), 'working-directory': v.optional(v.string()) });
-    const schema = v.object({ jobs: v.object({ parity: v.object({ steps: v.array(step) }) }) });
-    const { steps } = v.parse(schema, workflow).jobs.parity;
+
+    const step = v.object({
+      run: v.optional(v.string()),
+      if: v.optional(v.string()),
+      id: v.optional(v.string()),
+      env: v.optional(v.object({ PARITY_OUTCOME: v.optional(v.string()) })),
+      'working-directory': v.optional(v.string()),
+    });
+
+    const job = v.object({ steps: v.array(step) });
+    const { jobs } = v.parse(v.object({ jobs: v.object({ parity: job, scaffold: job }) }), workflow);
+    const { steps } = jobs.parity;
     const [catalog, pack, create, build] = steps.slice(-4);
 
     expect(workflow).toMatchObject({
@@ -944,6 +953,20 @@ describe('GitHub Actions', () => {
         },
       },
     });
+
+    const comparison = jobs.scaffold.steps.find(({ run }) => run?.includes('node tooling/site-parity.ts'));
+
+    expect(comparison?.if).toBe("matrix.name == 'every section and brick'");
+    const report = jobs.scaffold.steps.find(({ run }) => run?.includes('scaffolding-report/results.json'));
+
+    expect(comparison?.id).toBe('parity');
+    expect(comparison?.run).toContain('parity.log');
+    expect(report?.env?.PARITY_OUTCOME).toBe('${{ steps.parity.outcome }}');
+    expect(report?.run).toContain('case "$PARITY_OUTCOME"');
+    expect(report?.run).toContain('$parity_result');
+    expect(report?.run).toContain('scaffolding-report/parity.log');
+    expect(comparison?.run).toContain('example:build');
+    expect(comparison?.run).toContain('"$RUNNER_TEMP/site');
     expect(catalog?.run).toContain('catalog.test.ts');
     expect(pack?.run).toContain('pnpm pack');
     expect(create?.run).toContain('node tooling/release/local-registry.mts');

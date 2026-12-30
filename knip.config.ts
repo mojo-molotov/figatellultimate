@@ -19,6 +19,7 @@ const config: KnipConfig = {
         'tooling/site-a11y.ts',
         'tooling/site-dev.ts',
         'tooling/site-modes.ts',
+        'tooling/site-parity.ts',
         'tooling/lighthouse-run.mts',
         'allurerc.mjs',
         '.claude/skills/*/scripts/*.mts',
