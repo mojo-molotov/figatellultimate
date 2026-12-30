@@ -178,7 +178,7 @@ jobs:
         if: matrix.name == 'every section and brick'
         run: pnpm exec playwright install --with-deps chromium
       - id: parity
-        name: Compare the generated documentation with the example
+        name: Compare the generated documentation and blog with the example
         if: matrix.name == 'every section and brick'
         shell: bash
         run: |
@@ -316,7 +316,7 @@ jobs:
             echo "| Create the site | \`$MANAGER create $CREATOR site $CREATE\` | $create_result |"
             echo "| Build and typecheck | \`$MANAGER run build && $MANAGER run typecheck\` | $build_result |"
             if [ "$SCENARIO" = 'every section and brick' ]; then
-              echo "| Compare documentation cards | \`node tooling/site-parity.ts\` | $parity_result |"
+              echo "| Compare documentation and blog cards | \`node tooling/site-parity.ts\` | $parity_result |"
             fi
             echo "| Check accessibility with axe-core | \`node tooling/site-a11y.ts site\` | $a11y_result |"
             echo "| Edit, break and repair a page while it runs | \`$MANAGER run dev\` | $dev_result |"
@@ -329,7 +329,7 @@ jobs:
             emit_log_section 'Console output: create' scaffolding-report/create.log
             emit_log_section 'Console output: build and typecheck' scaffolding-report/build.log
             if [ "$SCENARIO" = 'every section and brick' ]; then
-              emit_log_section 'Console output: documentation cards' scaffolding-report/parity.log
+              emit_log_section 'Console output: documentation and blog cards' scaffolding-report/parity.log
             fi
             emit_log_section 'Console output: accessibility (axe-core)' scaffolding-report/a11y.log
             emit_log_section 'Console output: edit a page while it runs' scaffolding-report/dev.log
