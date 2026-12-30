@@ -6,24 +6,26 @@
  *                                  drop
  *
  * Key design decisions:
- *     - It mixes as a DJ does. Both tracks play at the same tempo, beat on beat, for 8 to 40 beats before the bass
- *       changes hands, shaped by how lively each one is. Only one has the bass at a time, switched on a shelf.
- *     - Exits, entries, turn lengths, overlap lengths, transition families, gesture variants and overlap layers are
- *       planned together by `planMix`, keeping recent choices from repeating back-to-back.
- *     - A track arrives inside its loop, never on its soft beginning, and loops cleanly until its planned exit cue.
- *     - Every exit and entry sits on an 8-beat boundary, so the logo's 8-beat dance stays locked to the kicks through
- *       every transition.
+ *     - It mixes as a live club DJ does. Both tracks play at the same tempo, beat on beat, for 8 to 32 beats before the
+ *       bass changes hands, shaped by how lively each one is. Only one has the bass at a time, switched on a shelf.
+ *     - Exits, entries, turn lengths (17 to 34 s), overlap lengths, six transition families (including two-stage DJ
+ *       combos), 18 variants and five active overlap layers (`juggle`, `riser`, `phaser`, `wash`, `none`) are planned
+ *       together by `planMix`, keeping recent choices from repeating back-to-back.
+ *     - Each session starts briskly on a random track and entry cue inside its loop (never a soft intro), and every cue
+ *       sits on an 8-beat boundary so the logo's 8-beat dance stays locked to the kicks through every transition.
  *     - Everything is set on the audio clock. The only timer prepares a mix a second early, so a late timer is not
  *       heard; a track that has not loaded in time comes in on a later phrase.
  *     - Pausing suspends the audio clock itself: the music goes on from where it was, and never starts a track again.
  */
 import {
   BEAT_SEC,
+  COMBO_BEATS,
   ctaWetForProximity,
   cutoffForProximity,
   defaultMixPlan,
   handBeatsOf,
   HOME_BGM_TRACKS,
+  miniRollAt,
   needleAt,
   nextDropAt,
   PHRASE_BEATS,
@@ -32,17 +34,20 @@ import {
   playbackRateOf,
   positionIn,
   TURN_BEATS,
+  type ComboVariant,
   type HandMove,
   type HomeBgmTrack,
   type MixHistoryEntry,
   type MixPlan,
+  type Needle,
   type PhaserVariant,
   type Transition,
   type TransitionVariant,
 } from './home-bgm-state';
 
 const TARGET_GAIN = 0.42;
-const FIRST_FADE_IN_SEC = 2.2;
+const FIRST_FADE_IN_SEC = 0.85;
+const FIRST_LEAD_BEATS = 8;
 const PAUSE_FADE_SEC = 0.25;
 const PREPARE_AHEAD_SEC = 1;
 const PHASER_FREQUENCIES = [620, 1280, 2400] as const;
@@ -53,14 +58,14 @@ const BASS_HZ = 240;
 const NO_BASS_DB = -40;
 /** Where a track that rises starts from: airy highs, then opening down to full range. */
 const FAR_HZ = 2400;
-const NEAR_HZ = 1500;
-const THIN_HZ = 4400;
+const NEAR_HZ = 1400;
+const THIN_HZ = 4600;
 /** Echo tone filter bounds so delayed tails shimmer above the incoming bass without muddying or clipping it. */
 const ECHO_LOW_HZ = 320;
-const ECHO_HIGH_HZ = 4200;
+const ECHO_HIGH_HZ = 4400;
 /** How much of the next track is left while a hand is on the record. */
-const HELD_BACK = 0.4;
-/** The bass changes hands within a sixteenth of a beat: at once to the ear, without a click. */
+const HELD_BACK = 0.26;
+/** The bass and crossfader cuts change within a sixteenth of a beat: instant to the ear, without a click. */
 const SWAP_SEC = BEAT_SEC / 16;
 /** Recent mixes remembered by the planner so consecutive mixes stay distinct. */
 const HISTORY_LIMIT = 4;
@@ -145,16 +150,15 @@ export function startDeck(
   return { buffer, track, source, bass, highpass, dry, level, dropAt, entryBeat };
 }
 
-/** Plays the record as a hand moves it, into a buffer: forwards, backwards, or stopped. */
-function renderHand(
+/** Renders an arbitrary needle curve over `beats` from `cueSec` into a playable `AudioBuffer`. */
+function renderCurve(
   ctx: BaseAudioContext,
   { buffer, track }: { readonly buffer: AudioBuffer; readonly track: HomeBgmTrack },
   cueSec: number,
-  move: HandMove,
-  variant: TransitionVariant,
+  beats: number,
+  curve: (beat: number) => Needle,
 ): AudioBuffer {
   const { numberOfChannels, sampleRate } = buffer;
-  const beats = handBeatsOf(move, variant);
   const length = Math.ceil(beats * BEAT_SEC * sampleRate);
   const rendered = ctx.createBuffer(numberOfChannels, length, sampleRate);
   const samplesPerBeat = (60 / track.bpm) * sampleRate;
@@ -164,7 +168,7 @@ function renderHand(
     const to = rendered.getChannelData(channel);
 
     for (let frame = 0; frame < length; frame += 1) {
-      const { position, gain } = needleAt(move, frame / sampleRate / BEAT_SEC, variant);
+      const { position, gain } = curve(frame / sampleRate / BEAT_SEC);
       const at = cueSec * sampleRate + position * samplesPerBeat;
       const before = Math.floor(at);
       const first = from[before] ?? 0;
@@ -186,12 +190,11 @@ function addPhaser(
   variant: PhaserVariant = 'sweep',
 ): void {
   const wet = ctx.createGain();
-  const cycle = variant === 'jet' ? BEAT_SEC * 8 : variant === 'pulse' ? BEAT_SEC * 2 : BEAT_SEC * 4;
-  const q = variant === 'jet' ? 2.8 : variant === 'pulse' ? 1.5 : 0.9;
-  const lowBase = variant === 'jet' ? 180 : 260;
-  const highBase = variant === 'jet' ? 3200 : 2200;
-  const wetMax = variant === 'jet' ? 0.72 : 0.62;
-  const dryMin = variant === 'jet' ? 0.56 : 0.62;
+  const q = variant === 'jet' ? 3.4 : variant === 'pulse' ? 2.2 : 1.6;
+  const lowBase = variant === 'jet' ? 160 : 240;
+  const highBase = variant === 'jet' ? 3400 : 2600;
+  const wetMax = variant === 'jet' ? 0.78 : 0.72;
+  const dryMin = variant === 'jet' ? 0.54 : 0.56;
 
   const stages = [1, 1.35, 1.8, 2.4, 3.2, 4.3].map((ratio) => {
     const stage = ctx.createBiquadFilter();
@@ -200,8 +203,26 @@ function addPhaser(
     stage.Q.value = q;
     stage.frequency.setValueAtTime(lowBase * ratio, startsAt);
 
-    for (let at = startsAt + cycle, up = true; at < endsAt + cycle; at += cycle, up = !up)
+    // Jet accelerates its sweep from 4 beats -> 2 beats -> 1 beat for dramatic club energy; pulse pumps every beat.
+    let at = startsAt;
+    let up = true;
+
+    while (at < endsAt + BEAT_SEC) {
+      const step =
+        variant === 'pulse'
+          ? BEAT_SEC
+          : variant === 'jet'
+            ? at < deepAt - BEAT_SEC * 4
+              ? BEAT_SEC * 4
+              : at < deepAt
+                ? BEAT_SEC * 2
+                : BEAT_SEC * 1.5
+            : BEAT_SEC * 2;
+
+      at += step;
       stage.frequency.exponentialRampToValueAtTime((up ? highBase : lowBase) * ratio, at);
+      up = !up;
+    }
 
     return stage;
   });
@@ -231,7 +252,7 @@ function addEchoWash(
   startsAt: number,
   peakAt: number,
   endsAt: number,
-  depth = 0.38,
+  depth = 0.42,
 ): void {
   const send = ctx.createGain();
   const delay = ctx.createDelay(1);
@@ -241,7 +262,7 @@ function addEchoWash(
   const wet = ctx.createGain();
 
   delay.delayTime.value = BEAT_SEC * 0.75;
-  feedback.gain.value = 0.48;
+  feedback.gain.value = 0.5;
   highpass.type = 'highpass';
   highpass.frequency.value = ECHO_LOW_HZ;
   lowpass.type = 'lowpass';
@@ -272,6 +293,98 @@ function addEchoWash(
   };
 }
 
+/**
+ * Schedules a club-style resonant filter riser on `from` without low-end thump: trims the bass shelf first, then sweeps
+ * a resonant high-pass strictly above the bass band into `endAt`.
+ */
+function addRiser(ctx: BaseAudioContext, from: Deck, startsAt: number, endAt: number): void {
+  const mid = startsAt + (endAt - startsAt) * 0.45;
+
+  from.bass.gain.setValueAtTime(0, startsAt);
+  from.bass.gain.linearRampToValueAtTime(-26, mid);
+  from.highpass.Q.setValueAtTime(0.7, startsAt);
+  from.highpass.Q.linearRampToValueAtTime(2.6, endAt - SWAP_SEC);
+  from.highpass.frequency.setValueAtTime(FULL_HZ, startsAt);
+  from.highpass.frequency.exponentialRampToValueAtTime(320, mid);
+  from.highpass.frequency.exponentialRampToValueAtTime(2400, endAt - SWAP_SEC);
+}
+
+/**
+ * Schedules an accelerating crossfader beat-juggle (`2b -> 2b -> 1b -> 1b -> 0.5b x4`, or `1b -> 1b -> 0.5b x4` on
+ * short leads) right before `endAt`, trading bars and bass cleanly on the kick with `SWAP_SEC` ramps.
+ */
+function addJuggle(
+  from: Deck,
+  next: Deck,
+  juggleStart: number,
+  endAt: number,
+  totalBeats: number,
+  swapBass: boolean,
+): void {
+  // Alternating turns ending on `from` so a hand move or drop hits seamlessly at `endAt`.
+  const slices: readonly [beats: number, nextLeads: boolean, swap: boolean][] =
+    totalBeats >= 8
+      ? [
+          [2, true, swapBass],
+          [2, false, swapBass],
+          [1, true, swapBass],
+          [1, false, swapBass],
+          [0.5, true, false],
+          [0.5, false, false],
+          [0.5, true, false],
+          [0.5, false, false],
+        ]
+      : [
+          [1, true, swapBass],
+          [1, false, swapBass],
+          [0.5, true, false],
+          [0.5, false, false],
+          [0.5, true, false],
+          [0.5, false, false],
+        ];
+
+  let at = juggleStart;
+  let fromHasBass = true;
+
+  next.level.gain.setValueAtTime(0.92, juggleStart);
+  from.level.gain.setValueAtTime(0.78, juggleStart);
+
+  for (const [beats, nextLeads, shouldSwap] of slices) {
+    const sliceEnd = Math.min(endAt - SWAP_SEC, at + beats * BEAT_SEC);
+    const nextVal = nextLeads ? 0.94 : 0.16;
+    const fromVal = nextLeads ? 0.18 : 0.92;
+
+    next.level.gain.linearRampToValueAtTime(nextVal, at + SWAP_SEC);
+    next.level.gain.setValueAtTime(nextVal, Math.max(at + SWAP_SEC, sliceEnd - SWAP_SEC));
+    from.level.gain.linearRampToValueAtTime(fromVal, at + SWAP_SEC);
+    from.level.gain.setValueAtTime(fromVal, Math.max(at + SWAP_SEC, sliceEnd - SWAP_SEC));
+
+    if (shouldSwap) {
+      const wantFromBass = !nextLeads;
+
+      if (wantFromBass !== fromHasBass) {
+        from.bass.gain.setValueAtTime(fromHasBass ? 0 : NO_BASS_DB, at);
+        from.bass.gain.linearRampToValueAtTime(wantFromBass ? 0 : NO_BASS_DB, at + SWAP_SEC);
+        next.bass.gain.setValueAtTime(fromHasBass ? NO_BASS_DB : 0, at);
+        next.bass.gain.linearRampToValueAtTime(wantFromBass ? NO_BASS_DB : 0, at + SWAP_SEC);
+        fromHasBass = wantFromBass;
+      }
+    }
+
+    at += beats * BEAT_SEC;
+  }
+
+  // Ensure bass returns cleanly to `from` before `endAt` so the final bass drop at `dropAt` hits hard.
+  if (!fromHasBass) {
+    const backAt = Math.max(juggleStart, endAt - BEAT_SEC * 2);
+
+    from.bass.gain.setValueAtTime(NO_BASS_DB, backAt);
+    from.bass.gain.linearRampToValueAtTime(0, backAt + SWAP_SEC);
+    next.bass.gain.setValueAtTime(0, backAt);
+    next.bass.gain.linearRampToValueAtTime(NO_BASS_DB, backAt + SWAP_SEC);
+  }
+}
+
 /** The gesture itself, and its filtered echoes over the first bars of the next track. */
 function playHand(
   ctx: BaseAudioContext,
@@ -280,6 +393,7 @@ function playHand(
   move: HandMove,
   variant: TransitionVariant,
   startsAt: number,
+  durationBeats: number,
 ): void {
   const source = ctx.createBufferSource();
   const highpass = ctx.createBiquadFilter();
@@ -289,22 +403,24 @@ function playHand(
   const echoHigh = ctx.createBiquadFilter();
   const echoLow = ctx.createBiquadFilter();
   const echoes = ctx.createGain();
-  const beats = handBeatsOf(move, variant);
-  const dropAt = startsAt + beats * BEAT_SEC;
+  const dropAt = startsAt + durationBeats * BEAT_SEC;
 
   const isSnappy = variant === 'short' || variant === 'whip' || variant === 'quick' || variant === 'triplet';
-  const isDramatic = variant === 'long' || variant === 'double' || variant === 'gap';
-  const delayBeats = isSnappy ? 0.5 : variant === 'long' ? 1 : 0.75;
-  const decayBeats = isSnappy ? 6 : isDramatic ? 10 : 8;
+  const isDramatic = variant === 'stutter' || variant === 'double' || variant === 'gap';
+  const delayBeats = isSnappy ? 0.5 : 0.75;
+  const decayBeats = isSnappy ? 6 : isDramatic ? 9 : 8;
 
   source.buffer = record;
   highpass.type = 'highpass';
-  // The brake keeps its bass, whose fall is what is heard. A roll loses it gradually.
-  highpass.frequency.setValueAtTime(move === 'scratch' ? 180 : 30, startsAt);
+  // The brake keeps its bass, whose fall is what is heard. A roll climbs in brightness into the drop.
+  highpass.frequency.setValueAtTime(move === 'scratch' ? 160 : 30, startsAt);
 
-  if (move === 'roll') highpass.frequency.exponentialRampToValueAtTime(560, dropAt);
+  if (move === 'roll') {
+    highpass.Q.value = 1.4;
+    highpass.frequency.exponentialRampToValueAtTime(820, dropAt);
+  }
 
-  level.gain.value = move === 'scratch' || move === 'roll' ? 0.95 : 0.88;
+  level.gain.value = move === 'scratch' || move === 'roll' ? 1 : 0.94;
   delay.delayTime.value = BEAT_SEC * delayBeats;
   feedback.gain.value = isDramatic ? 0.54 : 0.46;
   echoHigh.type = 'highpass';
@@ -312,7 +428,7 @@ function playHand(
   echoLow.type = 'lowpass';
   echoLow.frequency.value = ECHO_HIGH_HZ;
 
-  const echoDepth = variant === 'gap' ? 0.42 : 0.34;
+  const echoDepth = variant === 'gap' ? 0.46 : 0.36;
 
   echoes.gain.value = 0;
   echoes.gain.setValueAtTime(echoDepth, startsAt);
@@ -335,6 +451,48 @@ function playHand(
   last.onended = () => {
     for (const node of [source, highpass, level, delay, feedback, echoHigh, echoLow, echoes, last]) node.disconnect();
   };
+}
+
+/** Schedules a two-stage 4-beat DJ combo (`spin-scratch`, `roll-brake`, or `brake-scratch`) ending on `dropAt`. */
+function playCombo(
+  ctx: BaseAudioContext,
+  output: AudioNode,
+  from: Deck,
+  to: { readonly buffer: AudioBuffer; readonly track: HomeBgmTrack },
+  entryBeat: number,
+  handAt: number,
+  variant: ComboVariant,
+): void {
+  const midAt = handAt + 2 * BEAT_SEC;
+  const fromCue = positionIn(from.track, from.entryBeat + (handAt - from.dropAt) / BEAT_SEC);
+  const toCue = positionIn(to.track, entryBeat);
+
+  if (variant === 'spin-scratch') {
+    const spin = renderCurve(ctx, from, fromCue, 1.5, (beat) => needleAt('spinback', beat, 'whip'));
+    const scratch = renderCurve(ctx, to, toCue, 2, (beat) => needleAt('scratch', beat, 'quick'));
+
+    playHand(ctx, output, spin, 'spinback', 'whip', handAt, 1.5);
+    playHand(ctx, output, scratch, 'scratch', 'quick', midAt, 2);
+
+    return;
+  }
+
+  if (variant === 'brake-scratch') {
+    const brake = renderCurve(ctx, from, fromCue, 1.5, (beat) => needleAt('brake', beat, 'short'));
+    const scratch = renderCurve(ctx, to, toCue, 2, (beat) => needleAt('scratch', beat, 'quick'));
+
+    playHand(ctx, output, brake, 'brake', 'short', handAt, 1.5);
+    playHand(ctx, output, scratch, 'scratch', 'quick', midAt, 2);
+
+    return;
+  }
+
+  // `roll-brake`: 2 beats of rapid buzz-roll on `from`, then 2 beats of steep vinyl brake on `from`.
+  const roll = renderCurve(ctx, from, fromCue, 2, miniRollAt);
+  const brake = renderCurve(ctx, from, fromCue, 1.5, (beat) => needleAt('brake', beat, 'short'));
+
+  playHand(ctx, output, roll, 'roll', 'triplet', handAt, 2);
+  playHand(ctx, output, brake, 'brake', 'short', midAt, 1.5);
 }
 
 /**
@@ -375,12 +533,17 @@ export function mixDecks(
     entryBeat,
   );
 
-  const handBeats = transition === 'phaser' ? 0 : handBeatsOf(transition, variant);
+  const handBeats =
+    transition === 'phaser' ? 0 : transition === 'combo' ? COMBO_BEATS : handBeatsOf(transition, variant);
+
   const handAt = dropAt - handBeats * BEAT_SEC;
-  const riseEnd = Math.max(startsAt + SWAP_SEC * 2, Math.min(dropAt - lead / 4, handAt) - SWAP_SEC);
+  const juggleBeats = layer === 'juggle' ? (leadBeats - handBeats >= 8 ? 8 : leadBeats - handBeats >= 4 ? 4 : 0) : 0;
+  const juggleStart = handAt - juggleBeats * BEAT_SEC;
+  const riseTarget = juggleBeats > 0 ? juggleStart : Math.min(dropAt - lead / 4, handAt);
+  const riseEnd = Math.max(startsAt + SWAP_SEC * 2, riseTarget - SWAP_SEC);
   const riseSpan = riseEnd - startsAt;
 
-  // Next track rises all along the lead, earlier and more gradually on long rises, without its bass until the drop.
+  // Next track rises cleanly along the lead without its bass until the drop (or juggle swap).
   next.highpass.frequency.setValueAtTime(leadBeats >= 24 ? FAR_HZ : NEAR_HZ, startsAt);
   next.highpass.frequency.exponentialRampToValueAtTime(FULL_HZ, riseEnd);
   next.bass.gain.setValueAtTime(NO_BASS_DB, startsAt);
@@ -390,19 +553,24 @@ export function mixDecks(
   next.level.gain.setValueAtTime(0, startsAt);
 
   if (leadBeats >= 24) {
-    next.level.gain.linearRampToValueAtTime(0.32, startsAt + riseSpan * 0.35);
-    next.level.gain.linearRampToValueAtTime(0.68, startsAt + riseSpan * 0.72);
+    next.level.gain.linearRampToValueAtTime(0.35, startsAt + riseSpan * 0.35);
+    next.level.gain.linearRampToValueAtTime(0.72, startsAt + riseSpan * 0.72);
     next.level.gain.linearRampToValueAtTime(0.92, riseEnd);
   } else {
-    next.level.gain.linearRampToValueAtTime(0.55, startsAt + riseSpan * 0.45);
+    next.level.gain.linearRampToValueAtTime(0.58, startsAt + riseSpan * 0.45);
     next.level.gain.linearRampToValueAtTime(0.92, riseEnd);
   }
 
   // Leaving track makes room during the second half of the overlap.
-  const dipAt = Math.max(startsAt, Math.min(handAt - SWAP_SEC * 2, dropAt - lead * 0.6));
+  const dipEnd = juggleBeats > 0 ? juggleStart : handAt;
+  const dipAt = Math.max(startsAt, Math.min(dipEnd - SWAP_SEC * 2, dropAt - lead * 0.6));
 
   from.level.gain.setValueAtTime(1, dipAt);
-  from.level.gain.linearRampToValueAtTime(0.78, handAt - SWAP_SEC);
+  from.level.gain.linearRampToValueAtTime(0.78, dipEnd - SWAP_SEC);
+
+  if (juggleBeats > 0) {
+    addJuggle(from, next, juggleStart, handAt, juggleBeats, true);
+  }
 
   if (transition === 'phaser') {
     const tail = tailBeats * BEAT_SEC;
@@ -411,13 +579,26 @@ export function mixDecks(
     addPhaser(ctx, from, dipAt, Math.max(dipAt + SWAP_SEC, dropAt - BEAT_SEC * 2), dropAt + tail, phaserVariant);
 
     if (phaserVariant === 'pulse') {
-      addEchoWash(ctx, from, output, Math.max(dipAt, dropAt - BEAT_SEC * 8), dropAt + BEAT_SEC * 4, dropAt + tail, 0.3);
+      addEchoWash(
+        ctx,
+        from,
+        output,
+        Math.max(dipAt, dropAt - BEAT_SEC * 6),
+        dropAt + BEAT_SEC * 4,
+        dropAt + tail,
+        0.36,
+      );
+    }
+
+    if (juggleBeats === 0) {
+      next.level.gain.setValueAtTime(0.92, dropAt - SWAP_SEC);
+      from.level.gain.setValueAtTime(0.78, dropAt - SWAP_SEC);
     }
 
     next.level.gain.linearRampToValueAtTime(1, dropAt);
     from.bass.gain.setValueAtTime(0, dropAt - SWAP_SEC);
     from.bass.gain.linearRampToValueAtTime(NO_BASS_DB, dropAt);
-    from.level.gain.linearRampToValueAtTime(0.6, dropAt);
+    from.level.gain.linearRampToValueAtTime(0.64, dropAt);
     from.level.gain.linearRampToValueAtTime(0, dropAt + tail);
     from.highpass.frequency.setValueAtTime(FULL_HZ, dropAt);
     from.highpass.frequency.exponentialRampToValueAtTime(THIN_HZ, dropAt + tail);
@@ -426,49 +607,60 @@ export function mixDecks(
     return next;
   }
 
-  // Optional overlap treatment layered onto the leaving deck right before the hand gesture.
+  // Optional overlap treatment layered onto the leaving deck right before the hand gesture or combo.
   if (layer === 'phaser') {
     addPhaser(ctx, from, dipAt, Math.max(dipAt + SWAP_SEC, handAt - BEAT_SEC), handAt, 'sweep');
   } else if (layer === 'wash') {
-    const washStart = Math.max(startsAt, handAt - Math.min(lead * 0.5, 12 * BEAT_SEC));
+    const washStart = Math.max(startsAt, handAt - Math.min(lead * 0.55, 10 * BEAT_SEC));
 
-    addEchoWash(ctx, from, output, washStart, handAt, dropAt + 8 * BEAT_SEC, 0.36);
+    addEchoWash(ctx, from, output, washStart, handAt, dropAt + 8 * BEAT_SEC, 0.42);
     from.bass.gain.setValueAtTime(0, washStart);
-    from.bass.gain.linearRampToValueAtTime(-10, handAt - SWAP_SEC);
+    from.bass.gain.linearRampToValueAtTime(-12, handAt - SWAP_SEC);
+  } else if (layer === 'riser') {
+    const riserStart = Math.max(startsAt, handAt - Math.min(lead * 0.65, 12 * BEAT_SEC));
+
+    addRiser(ctx, from, riserStart, handAt);
   }
 
-  const cueSec =
-    transition === 'scratch'
-      ? positionIn(to.track, entryBeat)
-      : positionIn(from.track, from.entryBeat + (handAt - from.dropAt) / BEAT_SEC);
+  if (transition === 'combo') {
+    const comboVariant: ComboVariant =
+      variant === 'roll-brake' || variant === 'brake-scratch' ? variant : 'spin-scratch';
 
-  playHand(
-    ctx,
-    output,
-    renderHand(ctx, transition === 'scratch' ? to : from, cueSec, transition, variant),
-    transition,
-    variant,
-    handAt,
-  );
-
-  if (transition === 'scratch') {
-    // Keep the leaving track's mid/high groove lightly pulsing under the scratch, then pull it out right before the drop.
-    from.bass.gain.setValueAtTime(layer === 'wash' ? -10 : 0, handAt - SWAP_SEC);
-    from.bass.gain.linearRampToValueAtTime(-22, handAt);
-    from.level.gain.linearRampToValueAtTime(0.42, handAt);
-    from.level.gain.setValueAtTime(0.42, Math.max(handAt, dropAt - BEAT_SEC * 0.75));
-    from.level.gain.linearRampToValueAtTime(0, dropAt - BEAT_SEC / 4);
-    from.source.stop(dropAt);
-  } else {
+    playCombo(ctx, output, from, to, entryBeat, handAt, comboVariant);
     from.level.gain.linearRampToValueAtTime(0, handAt);
     from.source.stop(handAt + SWAP_SEC);
+  } else {
+    const cueSec =
+      transition === 'scratch'
+        ? positionIn(to.track, entryBeat)
+        : positionIn(from.track, from.entryBeat + (handAt - from.dropAt) / BEAT_SEC);
+
+    const rendered = renderCurve(ctx, transition === 'scratch' ? to : from, cueSec, handBeats, (beat) =>
+      needleAt(transition, beat, variant),
+    );
+
+    playHand(ctx, output, rendered, transition, variant, handAt, handBeats);
+
+    if (transition === 'scratch') {
+      // Keep the leaving track's mid/high groove lightly pulsing under the scratch, then clear right before the drop.
+      from.bass.gain.setValueAtTime(layer === 'riser' ? -26 : layer === 'wash' ? -12 : 0, handAt - SWAP_SEC);
+      from.bass.gain.linearRampToValueAtTime(-24, handAt);
+      from.level.gain.linearRampToValueAtTime(0.36, handAt);
+      from.level.gain.setValueAtTime(0.36, Math.max(handAt, dropAt - BEAT_SEC * 0.75));
+      from.level.gain.linearRampToValueAtTime(0, dropAt - BEAT_SEC / 4);
+      from.source.stop(dropAt);
+    } else {
+      from.level.gain.linearRampToValueAtTime(0, handAt);
+      from.source.stop(handAt + SWAP_SEC);
+    }
   }
 
-  // The next track steps back while the hand is on the record, and clears right before it strikes.
-  const duckLevel = transition === 'scratch' ? 0.25 : HELD_BACK;
-  const gapFloor = variant === 'gap' ? 0.02 : 0.08;
+  // The next track ducks cleanly while the hand gesture or combo shines, then slams back at full power on the drop.
+  const duckLevel = transition === 'scratch' || transition === 'combo' ? 0.18 : HELD_BACK;
+  const gapFloor = variant === 'gap' ? 0.02 : 0.06;
 
-  next.level.gain.setValueAtTime(0.92, handAt - SWAP_SEC);
+  if (juggleBeats === 0) next.level.gain.setValueAtTime(0.92, handAt - SWAP_SEC);
+
   next.level.gain.linearRampToValueAtTime(duckLevel, handAt);
   next.level.gain.setValueAtTime(duckLevel, Math.max(handAt, dropAt - BEAT_SEC / 2));
   next.level.gain.linearRampToValueAtTime(gapFloor, dropAt - BEAT_SEC / 4);
@@ -636,15 +828,16 @@ export function createHomeBgmPlayer(onTrack: (src: string) => void): HomeBgmPlay
   };
 
   const loadFirst = async (): Promise<void> => {
-    const [track] = HOME_BGM_TRACKS;
+    const track = pickOther(HOME_BGM_TRACKS, [], Math.random);
     const buffer = await loadTrack(ctx, track);
 
     if (buffer === null) {
       loading = null;
     } else if (!closed) {
+      const entry = pickOther(track.entries, [], Math.random);
       const startsAt = ctx.currentTime + 0.05;
 
-      firstDropAt = startsAt + PHRASE_BEATS * BEAT_SEC;
+      firstDropAt = startsAt + FIRST_LEAD_BEATS * BEAT_SEC;
       plan(
         startDeck(
           ctx,
@@ -652,9 +845,9 @@ export function createHomeBgmPlayer(onTrack: (src: string) => void): HomeBgmPlay
           buffer,
           track,
           startsAt,
-          track.dropSec - (PHRASE_BEATS * 60) / track.bpm,
+          positionIn(track, entry.beat - FIRST_LEAD_BEATS),
           firstDropAt,
-          0,
+          entry.beat,
         ),
         [],
       );
@@ -676,7 +869,7 @@ export function createHomeBgmPlayer(onTrack: (src: string) => void): HomeBgmPlay
       const now = ctx.currentTime;
 
       gain.cancelScheduledValues(now);
-      gain.setTargetAtTime(TARGET_GAIN, now, heard ? 0.18 : FIRST_FADE_IN_SEC / 3);
+      gain.setTargetAtTime(TARGET_GAIN, now, heard ? 0.14 : FIRST_FADE_IN_SEC / 3);
       heard = true;
       arm();
     },

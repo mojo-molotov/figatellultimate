@@ -11,6 +11,7 @@ import {
   BEAT_SEC,
   blendOf,
   blendOptionsFor,
+  COMBO_BEATS,
   CRISPNESS_CUTOFF_HZ,
   ctaProximity,
   ctaWetForProximity,
@@ -24,6 +25,7 @@ import {
   MAX_LEAD_BEATS,
   MAX_TURN_BEATS,
   MIN_TURN_BEATS,
+  miniRollAt,
   MUFFLED_CUTOFF_HZ,
   needleAt,
   nextDropAt,
@@ -82,7 +84,9 @@ describe('home background music pure helpers', () => {
       if (first === undefined) throw new Error('Nothing to draw from.');
 
       for (const used of items) {
-        const drawn = [0, 0.49, 0.5, 0.99, 1].map((value) => pickOther([first, ...others], [used], () => value));
+        const drawn = [0, 0.2, 0.4, 0.49, 0.5, 0.6, 0.8, 0.99, 1].map((value) =>
+          pickOther([first, ...others], [used], () => value),
+        );
 
         expect(new Set(drawn)).toEqual(new Set(items.filter((item) => item !== used)));
       }
@@ -305,7 +309,7 @@ describe('home background music pure helpers', () => {
     expect(Math.max(...down.leads)).toBeLessThanOrEqual(24);
 
     expect(Math.min(...even.leads)).toBe(8);
-    expect(Math.max(...even.leads)).toBe(32);
+    expect(Math.max(...even.leads)).toBe(24);
 
     for (const options of [up, down, even]) {
       for (const beats of [...options.leads, ...options.tails]) {
@@ -334,17 +338,23 @@ describe('home background music pure helpers', () => {
     }
 
     expect(handBeatsOf('brake', 'short')).toBeLessThan(handBeatsOf('brake', 'classic'));
-    expect(handBeatsOf('brake', 'long')).toBeGreaterThan(handBeatsOf('brake', 'classic'));
+    expect(handBeatsOf('brake', 'stutter')).toBe(3);
     expect(handBeatsOf('spinback', 'whip')).toBeLessThan(handBeatsOf('spinback', 'classic'));
     expect(handBeatsOf('scratch', 'quick')).toBe(2);
     expect(handBeatsOf('roll', 'triplet')).toBe(3);
+    expect(COMBO_BEATS).toBe(4);
 
     // The gap roll leaves a full half-beat of silence right before the drop.
     expect(needleAt('roll', 3.6, 'gap').gain).toBe(0);
     expect(needleAt('roll', 3.9, 'gap').gain).toBe(0);
     // The double spinback catches briefly forward between two backward zips.
     expect(needleAt('spinback', 1.3, 'double').position).toBeGreaterThan(needleAt('spinback', 1.05, 'double').position);
-    expect(needleAt('spinback', 3.5, 'double').position).toBeLessThan(needleAt('spinback', 1.6, 'double').position);
+    expect(needleAt('spinback', 3.3, 'double').position).toBeLessThan(needleAt('spinback', 1.6, 'double').position);
+    // The stutter brake catches twice before slowing down.
+    expect(needleAt('brake', 0.55, 'stutter').position).toBeLessThan(needleAt('brake', 0.45, 'stutter').position);
+    // The compact combo roll stays bounded and fades cleanly at 2 beats.
+    expect(miniRollAt(0.25).gain).toBeGreaterThan(0.5);
+    expect(miniRollAt(1.999).gain).toBeLessThan(0.1);
   });
 
   it('plans varied mixes that land on exact exit cues, keep 8-beat sync, and avoid immediate repeats', () => {
@@ -368,7 +378,7 @@ describe('home background music pure helpers', () => {
     const exitsByTrack = new Map<string, Set<number>>();
     const entriesByTrack = new Map<string, Set<number>>();
 
-    for (let step = 0; step < 30; step += 1) {
+    for (let step = 0; step < 36; step += 1) {
       const nextTrack = pickOther(HOME_BGM_TRACKS, [current], random);
       const mix = planMix(current, currentEntry, nextTrack, history.slice(-4), random);
       const loopBeats = loopBeatsOf(current);
@@ -376,7 +386,7 @@ describe('home background music pure helpers', () => {
       expect((currentEntry + mix.turnBeats) % loopBeats).toBe(mix.exitBeat % loopBeats);
       expect(mix.turnBeats).toBeGreaterThanOrEqual(MIN_TURN_BEATS);
       expect(mix.turnBeats).toBeLessThanOrEqual(MAX_TURN_BEATS);
-      expect(mix.turnBeats).toBeGreaterThanOrEqual(mix.leadBeats + 24);
+      expect(mix.turnBeats).toBeGreaterThanOrEqual(mix.leadBeats + 16);
       expect(mix.exitBeat % 8).toBe(0);
       expect(mix.entryBeat % 8).toBe(0);
       expect(mix.turnBeats % 8).toBe(0);
@@ -395,9 +405,7 @@ describe('home background music pure helpers', () => {
 
       transitions.add(mix.transition);
       variants.add(`${mix.transition}:${mix.variant}`);
-
-      if (mix.transition !== 'phaser') layers.add(mix.layer);
-
+      layers.add(mix.layer);
       leads.add(mix.leadBeats);
       turns.add(mix.turnBeats);
 
