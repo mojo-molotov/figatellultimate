@@ -20,11 +20,12 @@ Record target language, tone, reading level and preferred terminology on the art
 1. **Read before writing**: the page, the others of its section, its mirror in the other language. Reuse the project's words for its concepts. On a page that exists, choose the edit first ([marketingskills](https://github.com/coreyhaines31/marketingskills/blob/52e78c716af7/skills/copy-editing/SKILL.md), MIT): asked for one point, change that sentence in both languages, and say in a line what else is wrong without touching it; asked for a rewrite, start again from the facts. Then reread the diff and undo each change that is only different, not better.
 2. **Map the facts across the section** (« Across the documentation »): which page holds each command, file, option and snippet. A fact found on two pages is a decision to make, never two texts to polish.
 3. **Name the reader and the page type**: who arrives, knowing what, wanting what. One page, one type (`references/structure.md`): tutorial, how-to guide, reference, explanation, or editorial page.
-4. **Write the skeleton first**: the h1, the opening sentence, the headings alone. Read in sequence, they name the page's subjects in one grammar per kind. A page that builds something follows the arc of `references/human-tone.md`.
-5. **Write the body**, the example right after the claim it shows, with the project's real code. For a page with code, read `references/snippets.md` first.
-6. **Place the mascots last** (`references/mascots.md`).
-7. **Run the scanner**, then the judgment passes below.
-8. **Run the whole `tooling` suite** (`pnpm vitest run --project tooling`), never a few of its files: the Corsicamons' test reads every page, the code blocks of a new guide included.
+4. **Count the words** of a page you add to: past 3,000, cut it by subject in the same pull request (`references/structure.md`, « Long pages »).
+5. **Write the skeleton first**: the h1, the opening sentence, the headings alone. Read in sequence, they name the page's subjects in one grammar per kind. A page that builds something follows the arc of `references/human-tone.md`.
+6. **Write the body**, the example right after the claim it shows, with the project's real code. For a page with code, read `references/snippets.md` first.
+7. **Place the mascots last** (`references/mascots.md`).
+8. **Run the scanner**, then the judgment passes below.
+9. **Run the whole `tooling` suite** (`pnpm vitest run --project tooling`), never a few of its files: the Corsicamons' test reads every page, the code blocks of a new guide included.
 
 ## French typography
 
