@@ -119,6 +119,7 @@
   },
   "devDependencies": {
     "@content-collections/core": "0.15.5",
+    "@content-collections/mdx": "0.2.2",
     "@figatellultimate/fs-node": "workspace:*",
     "@shikijs/rehype": "4.6.1",
     "@types/picomatch": "^4.0.3",

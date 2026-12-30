@@ -34,6 +34,12 @@ import { createContentCollectionsSource } from '@figatellultimate/content-collec
 const source = createContentCollectionsSource({ configPath: 'content-collections.ts', projectRoot: import.meta.dirname });
 ```
 
+## Footnotes and citations
+
+With `remarkGfm` in `remarkPlugins`, pass `footnotes` to `createMdxTransform` from the `config` entry.
+The callback receives page metadata and returns `label` for the hidden heading, `backLabel` for return links and an optional `bibliography` imported from JSON.
+Each `[@key]` cites the plain text at that key. Keys are case-sensitive and use letters A to Z, digits, dots, underscores, colons or hyphens. Without a bibliography, markers stay literal.
+
 ## Entries
 
 | Entry | Holds |
