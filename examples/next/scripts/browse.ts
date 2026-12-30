@@ -2653,6 +2653,7 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
           startRadius: Math.round(places[0]?.radius ?? 0),
           endRadius: Math.round(places.at(-1)?.radius ?? 0),
           sweepDeg: Math.round((turned * 180) / Math.PI),
+          atNextPeak: places[8]?.opacity ?? 1,
           overlap: places[25]?.opacity ?? 0,
           seen: Math.max(...places.map(({ opacity }) => opacity)),
         },
@@ -2663,12 +2664,14 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   check(
     flights.length === 8 &&
       flights.every(
-        ({ startRadius, endRadius, sweepDeg, seen, overlap }) =>
+        ({ startRadius, endRadius, sweepDeg, seen, overlap, atNextPeak, duration }) =>
           startRadius > 200 &&
           endRadius < 32 &&
           sweepDeg >= 18 &&
           sweepDeg <= 55 &&
           seen === 1 &&
+          duration / 8 >= 1500 &&
+          atNextPeak < 0.6 &&
           overlap > 0 &&
           overlap < 0.5,
       ) &&

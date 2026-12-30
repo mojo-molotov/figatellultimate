@@ -1560,33 +1560,38 @@ main:has([data-slot='journey-bar']) {
   0% {
     --along: 0;
   }
-  60%,
+  56.25%,
   100% {
     --along: 1;
   }
 }
+/* The next corner enters at 12.5%. Give it the foreground as soon as it becomes legible. */
 @keyframes home-cta-pop {
   0% {
     opacity: 0;
     scale: 0.84;
   }
-  5% {
+  3.5% {
     opacity: 1;
     scale: 1;
   }
-  19% {
+  10% {
     opacity: 1;
     scale: 0.98;
   }
-  34% {
-    opacity: 0.68;
-    scale: 0.86;
+  16% {
+    opacity: 0.55;
+    scale: 0.85;
+  }
+  28% {
+    opacity: 0.32;
+    scale: 0.74;
   }
   50% {
-    opacity: 0.34;
-    scale: 0.7;
+    opacity: 0.14;
+    scale: 0.6;
   }
-  60%,
+  56.25%,
   100% {
     opacity: 0;
     scale: 0.5;
@@ -1698,7 +1703,7 @@ main:has([data-slot='journey-bar']) {
     line-height: 1.25;
     text-align: center;
     /* Clockwise from the upper left. */
-    --step: 1s;
+    --step: 1.6s;
     --cycle: calc(8 * var(--step));
     --corner-angle: -158deg;
     --corner-y: 0.67;
@@ -1710,7 +1715,7 @@ main:has([data-slot='journey-bar']) {
     translate: calc(cos(var(--theta)) * var(--radius) - 50%)
       calc(sin(var(--theta)) * var(--radius) * var(--corner-y) - 50%);
     animation:
-      home-cta-spiral var(--cycle) cubic-bezier(0.42, 0.17, 0.76, 0.48) infinite backwards,
+      home-cta-spiral var(--cycle) cubic-bezier(0.36, 0.24, 0.7, 0.78) infinite backwards,
       home-cta-pop var(--cycle) ease-in-out infinite backwards;
     animation-delay: calc(var(--bubble-index) * var(--step));
   }
