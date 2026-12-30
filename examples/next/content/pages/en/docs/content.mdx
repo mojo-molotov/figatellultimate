@@ -152,6 +152,53 @@ Without `strict: false`, it would therefore refuse every field only `content-col
 The text is written in Markdown, with GitHub’s tables and task lists.  
 The `##` and `###` headings make the page’s table of contents, and each one gets an anchor to share.
 
+### Footnotes and citations
+
+Write `[^map]` after a sentence and put `[^map]: See the folded map.` on a separate line after a blank line.
+With `remarkGfm`, the number links to the note and the return arrow leads back to the sentence.
+
+To cite the same book on several pages, save `{"atlas": "A. Martin, Atlas, 2024"}` in `bibliography.json` beside `content-collections.ts`.
+Keep your other plugins and add `footnotes` to the transform. This example keeps English files in an `en` folder.
+
+```ts
+// content-collections.ts
+import bibliography from './bibliography.json' with { type: 'json' };
+
+const transform = createMdxTransform({
+  compile: compileMDX,
+  remarkPlugins: [remarkGfm],
+  footnotes: ({ filePath }) => ({
+    bibliography,
+    ...(filePath.split(/[\\/]/).includes('en')
+      ? { label: 'Footnotes', backLabel: 'Back to reference' }
+      : { label: 'Notes', backLabel: 'Retour à la référence' }),
+  }),
+});
+```
+
+Write `[@atlas]` in the text. Only cited sources appear among the notes, in order of first mention.
+Two mentions share one entry with two return links. A missing or empty entry stops the build. To show a marker as it is, write `\[@atlas]`.
+
+The title of the notes is for screen readers, under the class `sr-only`. With Tailwind CSS, add `@source inline("sr-only");` to your styles so that it stays out of sight.
+
+While `figatellultimate watch` runs, save `content-collections.ts` after each change to `bibliography.json`: the watch reads the bibliography with it.
+
+For the Markdown version of your pages to cite the same sources, pass it the bibliography as well:
+
+```ts
+// lib/routes.ts
+import { llmsMarkdownOf, remarkCitations } from '@figatellultimate/content-collections/llms';
+
+import bibliography from '../bibliography.json' with { type: 'json' };
+
+export const siteCore = createNextSiteCore(siteManifest, {
+  /* site, i18n… */
+  toMarkdown: (body, options) => llmsMarkdownOf(body, { ...options, remarkPlugins: [[remarkCitations, bibliography]] }),
+});
+```
+
+One bibliography serves the Markdown version of the whole site. To cite a source in two languages, give each text its own key, such as `atlas` and `atlas-en`.
+
 ### Links
 
 An internal link uses the page’s address, and not the file’s path:
@@ -171,7 +218,9 @@ $ figatellultimate build
       → did you mean "/en/blog/news/beta-2"?
 ```
 
-This is a warning: the site still builds. The pages you write yourself in the `app/` folder are recognized, but a link’s anchor (`#appendix`) is not checked.
+This is a warning: the site still builds. The pages you write yourself in the `app/` folder are recognized.
+
+For a link like `#appendix` or `/en/docs/setup#appendix`, the build checks the destination’s heading IDs, explicit `id` attributes and named anchors such as `<a name="appendix">`. If a component can add anchors at runtime or the page has no compiled list of IDs, the build skips the anchor check for that page.
 
 A link to another site gets `rel="nofollow"`, which asks search engines to leave it out of their ranking.  
 To recommend an address, write the link with `rel="follow"`:

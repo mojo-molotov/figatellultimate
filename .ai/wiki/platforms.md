@@ -115,3 +115,13 @@
 - consequence: who made the requests was not seen. The near match of the two counts suggests a crawler, not a deployment. examples/next/scripts/verify.ts holds the total under 2,500.
 - redo: count the distinct `/_next/image` addresses of the prerendered HTML.
 - stale when: Vercel changes what it bills or the size of the free plan.
+
+## npm create can reuse a previous scaffolder with the same version
+- date: 2026-12-30
+- evidence: with packages packed at 2ededb82e and the local registry in `tooling/release/local-registry.mts`, `npm create figatellultimate@latest site -- --yes --sections blog,landing --locales fr,en` wrote 55 files. The old description without a cover matched a cached npx copy even though the installed scaffold contained the current text. A separate npm cache and registry port produced 61 files including the cover from `packages/scaffold/src/catalog/llms.ts`.
+- stale when: npm changes how it reuses npx installs or the two scaffolders have different versions.
+
+## Chromium can give two clamped card descriptions different fractional heights
+- date: 2026-12-30
+- evidence: in Scandola at 390px, the first descriptions on the generated /blog/news and example /blog/academy/linting measured 46.59375 and 46.625px with the same 23.312px line height. Matching the copy removed that difference. At 1280px a third card stretched the row by 0.046875px. Matching both the copy and the two-item grid in `tooling/site-parity.ts` gave equal boxes at 390, 768 and 1280px.
+- stale when: Chromium changes line rounding or the listing changes its clamping or grid.

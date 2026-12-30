@@ -9,15 +9,15 @@
  *       leaves out the addresses the app's own routes answer.
  *     - The lists of terms (`pages.root`) are not among the addresses: a page of the app serves them, and only the CLI
  *       sees whether it is written. Counted here, a redirect from `/tags` was said to hide a page nobody had.
- *     - Addresses from the site's root only, read without their query, fragment and trailing slash, out of code.
+ *     - Root addresses ignore queries and trailing slashes. Fragment checks use only complete lists of compiled ids.
  *     - An address whose last part has an extension is a file (`/feed.xml`, `/guide.pdf`, `/docs/cli.md`): not a page.
  *     - The default locale is known with and without its prefix: the one the site does not use redirects to the other.
  *
  * Invariants, checked by `links.test.ts`:
- *     - A link to an entry, a folder page or a term page, further pages included, is never reported.
+ *     - Folder and term pages, including pagination, have no compiled ids to check.
  *     - A dead address is reported once per entry.
  *
- * Limitations: a fragment is not checked against the page's headings, nor a relative link, nor one a component builds.
+ * Limitations: relative paths and links built by components are outside the check.
  */
 import type { Collection } from '../declarations/collection.js';
 import type { Locales } from '../declarations/locales.js';
@@ -39,13 +39,14 @@ export interface DeadLinksInput {
   readonly taxonomies: Readonly<Record<string, Taxonomy>>;
   /** Default: `createUrlBuilder(locales)`. */
   readonly urls?: UrlBuilder | undefined;
-  readonly entries: readonly Pick<Entry, 'descriptor' | 'terms' | 'body'>[];
+  /** A complete list of compiled anchor ids in `data.mdxIds` enables fragment checks for that destination. */
+  readonly entries: readonly (Pick<Entry, 'descriptor' | 'terms' | 'body'> & Partial<Pick<Entry, 'data'>>)[];
 }
 
 const INLINE = new RegExp(String.raw`(?<!!)${LINK}`, 'g');
 
-const REFERENCE = new RegExp(String.raw`^ {0,3}\[${LINK_LABEL}+\]:\s*<?(?<address>\/[^\s>]*)`, 'gm');
-const HTML_HREF = /\bhref=["'](?<address>\/[^"']*)["']/g;
+const REFERENCE = new RegExp(String.raw`^ {0,3}\[${LINK_LABEL}+\]:\s*<?(?<address>[/#][^\s>]*)`, 'gm');
+const HTML_HREF = /\shref=["'](?<address>[/#][^"']*)["']/g;
 
 /** The address of a page, as compared: decoded, without query, fragment nor trailing slash; `undefined` for a file. */
 function pageOf(link: string): string | undefined {
@@ -67,6 +68,22 @@ function pageOf(link: string): string | undefined {
   while (end > 1 && path[end - 1] === '/') end -= 1;
 
   return path.slice(0, end);
+}
+
+/** Browsers handle the top of the document and text directives without a matching element. */
+function fragmentOf(raw: string, ids: readonly string[]): string {
+  const part = raw.split(':~:')[0] ?? '';
+
+  // Browsers try the literal id before the percent-decoded spelling.
+  if (ids.includes(part)) return '';
+
+  try {
+    const decoded = decodeURIComponent(part);
+
+    return decoded.toLowerCase() === 'top' ? '' : decoded;
+  } catch {
+    return part;
+  }
 }
 
 /** The addresses of the site's content pages, to compare a link with. */
@@ -129,7 +146,7 @@ export function siteAddressesOf(input: DeadLinksInput): SiteAddresses {
 }
 
 /**
- * The links of the content that lead to no page of the site.
+ * Links to missing pages and missing parts of content pages.
  *
  * @param input - The locales, the collections, the taxonomies, the URL strategy and the kept entries.
  * @returns One warning per entry and address, as the author wrote it, the closest pages suggested.
@@ -140,17 +157,80 @@ export function siteAddressesOf(input: DeadLinksInput): SiteAddresses {
  */
 export function deadLinks(input: DeadLinksInput): DeadLinkDiagnostic[] {
   const site = siteAddressesOf(input);
+  const urls = input.urls ?? createUrlBuilder(input.locales);
+  const targets = new Map<string, readonly string[]>();
 
-  return input.entries.flatMap(({ descriptor, body }) => {
+  for (const { descriptor, data } of input.entries) {
+    const ids = data?.['mdxIds'];
+
+    if (
+      input.collections[descriptor.collection]?.mounted &&
+      Array.isArray(ids) &&
+      ids.every((id): id is string => typeof id === 'string')
+    )
+      targets.set(urls.url(descriptor), ids);
+  }
+
+  return input.entries.flatMap(({ descriptor, body, data: metadata }) => {
     const prose = withoutCode(body);
-    const dead = new Map<string, string>();
+    const dead = new Map<string, DeadLinkDiagnostic>();
+
+    const warn = (key: string, data: DeadLinkDiagnostic['data'], suggestions: readonly string[]): void => {
+      dead.set(
+        key,
+        diagnostic({
+          code: 'dead-link',
+          severity: 'warning',
+          collection: descriptor.collection,
+          sourcePath: descriptor.sourcePath,
+          data,
+          suggestions,
+        }),
+      );
+    };
 
     const check = (link: string): void => {
-      if (!link.startsWith('/')) return;
+      const local = link.startsWith('#');
 
-      const page = pageOf(link);
+      if (!local && !link.startsWith('/')) return;
 
-      if (page !== undefined && !site.answers(link) && !dead.has(page)) dead.set(page, link);
+      if (local && !input.collections[descriptor.collection]?.mounted) return;
+
+      const page = local ? urls.url(descriptor) : pageOf(link);
+
+      if (page === undefined) return;
+
+      const target = local ? page : site.addressOf(link);
+
+      if (target === undefined) {
+        if (!dead.has(page)) warn(page, { link }, site.closest(link));
+
+        return;
+      }
+
+      const hash = link.indexOf('#');
+
+      if (hash < 0) return;
+
+      const ids = targets.get(target);
+
+      if (!ids) return;
+
+      const fragment = fragmentOf(link.slice(hash + 1), ids);
+
+      if (!fragment || ids.includes(fragment)) return;
+
+      const key = JSON.stringify([target, fragment]);
+
+      if (dead.has(key)) return;
+
+      warn(
+        key,
+        { link, fragment },
+        suggest(fragment, ids)
+          .slice(0, 3)
+          .map((id) => '#' + id),
+      );
     };
 
     // Hide images only while finding labels. Keep offsets so even image-like text in a URL is read as written.
@@ -170,17 +250,15 @@ export function deadLinks(input: DeadLinksInput): DeadLinkDiagnostic[] {
 
     for (const { groups } of prose.matchAll(REFERENCE)) check(unescapeAddress(groups?.['address'] ?? ''));
 
-    for (const { groups } of prose.matchAll(HTML_HREF)) check(groups?.['address'] ?? '');
+    const hrefs = metadata?.['mdxHrefs'];
 
-    return [...dead.values()].map((link) =>
-      diagnostic({
-        code: 'dead-link',
-        severity: 'warning',
-        collection: descriptor.collection,
-        sourcePath: descriptor.sourcePath,
-        data: { link },
-        suggestions: site.closest(link),
-      }),
-    );
+    if (Array.isArray(hrefs) && hrefs.every((href): href is string => typeof href === 'string')) {
+      for (const href of hrefs) check(href);
+    } else {
+      // Plain content sources may supply only a body.
+      for (const { groups } of prose.matchAll(HTML_HREF)) check(groups?.['address'] ?? '');
+    }
+
+    return [...dead.values()];
   });
 }

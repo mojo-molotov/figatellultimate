@@ -31,7 +31,7 @@ Short-lived work (`feature/<name>`, `fix/<name>`, `wagon/<name>` and `dependabot
    git fetch origin && git switch -c feature/<name> --no-track origin/dev
    ```
 
-   The prefix is `feature/` or `fix/`, never `feat/` or `docs/`: `tooling/gitflow.ts` refuses any other in CI. Name the branch right before pushing, since renaming it on GitHub closes its open pull request, and a new one has to be opened.
+   The prefix is `feature/` or `fix/`, never `feat/` or `docs/`: `tooling/gitflow.ts` refuses any other in CI, a fork's branch aside. Name the branch right before pushing, since renaming it on GitHub closes its open pull request, and a new one has to be opened.
 
 2. Commit by subject ([references/commits.md](references/commits.md)), run `pnpm check`, then push and open the pull request as a draft assigned to yourself:
 

@@ -23,6 +23,7 @@
  *     - `createMdxTransform` places figatellultimate's structural plugins before headings, user plugins after headings,
  *       and the component collector last.
  */
+import { createHash } from 'node:crypto';
 import { DEFAULT_MDX_EVALUATION, type MdxEvaluation } from '@figatellultimate/core';
 import type { Pluggable } from 'unified';
 
@@ -30,6 +31,7 @@ import { rehypeCallouts } from './callouts.js';
 import { rehypeCodeGroups, type CodeGroup } from './code-groups.js';
 import { rehypeExternalLinks, type ExternalLinksOptions } from './external-links.js';
 import { rehypeFigures } from './figures.js';
+import { remarkCitations, rehypeFootnotes, type FootnoteOptions } from './footnotes.js';
 import { rehypeHeadings } from './headings.js';
 import { fingerprintOf } from './image-files.js';
 import { rehypeLlmExclude } from './llm-exclude.js';
@@ -60,13 +62,17 @@ interface MdxNode {
   readonly name?: string | null | undefined;
   readonly value?: unknown;
   readonly data?: { readonly estree?: unknown } | undefined;
-  readonly attributes?: readonly { readonly type: string; readonly value?: unknown }[] | undefined;
+  readonly properties?: Readonly<Record<string, unknown>> | undefined;
+  readonly attributes?:
+    readonly { readonly type: string; readonly name?: string; readonly value?: unknown }[] | undefined;
   readonly children?: readonly MdxNode[] | undefined;
 }
 
 interface ComponentUsage {
   readonly names: Set<string>;
   complete: boolean;
+  ids?: string[] | undefined;
+  hrefs?: string[] | undefined;
   readonly evaluation?: MdxEvaluation | undefined;
 }
 
@@ -97,6 +103,11 @@ function isDynamicExpression(node: MdxNode, evaluation?: MdxEvaluation): boolean
 }
 
 function rehypeMdxComponents(usage: ComponentUsage): (tree: MdxNode) => void {
+  const collectAnchor = (value: unknown): void => {
+    if (typeof value === 'string') usage.ids?.push(value);
+    else if (value !== undefined) usage.ids = undefined;
+  };
+
   const visit = (node: MdxNode): void => {
     if (node.type === 'mdxjsEsm' || isDynamicExpression(node, usage.evaluation)) usage.complete = false;
 
@@ -109,11 +120,29 @@ function rehypeMdxComponents(usage: ComponentUsage): (tree: MdxNode) => void {
 
     if (name !== undefined) usage.names.add(name);
 
+    // A component may render anchors absent from the compiled tree. Never keep a partial list.
+    if ((name !== undefined && !/^[a-z]/.test(name)) || node.name?.includes('.')) usage.ids = undefined;
+
+    // Only JSX attributes belong here. The link checker already reads Markdown links in the source.
+    const href = node.attributes?.find((attribute) => attribute.name === 'href')?.value;
+
+    if (typeof href === 'string') usage.hrefs?.push(href);
+
+    collectAnchor(node.properties?.['id'] ?? node.attributes?.find((attribute) => attribute.name === 'id')?.value);
+
+    // Browsers also navigate to a named anchor. A form field with the same name is no destination.
+    if (name === 'a')
+      collectAnchor(
+        node.properties?.['name'] ?? node.attributes?.find((attribute) => attribute.name === 'name')?.value,
+      );
+
     for (const child of node.children ?? []) visit(child);
   };
 
   return (tree) => {
     usage.complete = true;
+    usage.ids = [];
+    usage.hrefs = [];
     visit(tree);
   };
 }
@@ -210,7 +239,7 @@ export function compileWithHeadings<R>(
  * @param document - Source and metadata identifying the document.
  * @param compile - Compiler receiving the pass-through cache, headings plugin and component collector.
  * @param evaluation - Execution limits for expressions in documents supplied directly to the compiler.
- * @returns Compiled code, headings and sorted component names when they can be determined statically.
+ * @returns Compiled code, headings, sorted component names and ids when statically known.
  * @example
  * const data = await compileWithMdxMetadata(context, document, (cache, headings, components) =>
  *   compileMDX(cache, document, { rehypePlugins: [headings, rehypeShiki, components] }),
@@ -225,17 +254,30 @@ export async function compileWithMdxMetadata<R>(
     components: MdxComponentsPlugin,
   ) => Promise<R>,
   evaluation?: MdxEvaluation,
-): Promise<{ readonly mdx: R; readonly headings: MdxHeading[]; readonly mdxComponents?: string[] }> {
+): Promise<MdxMetadata<R>> {
   return withMetadata(await compileCached(context, document, metadataKey(evaluation), collecting(compile, evaluation)));
 }
 
 const metadataKey = (evaluation: MdxEvaluation | undefined): string =>
-  `${cacheKey()}_components_v2_${String(evaluation?.timeoutMs ?? DEFAULT_MDX_EVALUATION.timeoutMs)}_${String(evaluation?.memoryLimitMb ?? DEFAULT_MDX_EVALUATION.memoryLimitMb)}`;
+  `${cacheKey()}_components_v5_${String(evaluation?.timeoutMs ?? DEFAULT_MDX_EVALUATION.timeoutMs)}_${String(evaluation?.memoryLimitMb ?? DEFAULT_MDX_EVALUATION.memoryLimitMb)}`;
+
+/** A plain object type like MdxHeading so Content Collections can verify serialization. */
+type MdxMetadata<R> = {
+  readonly mdx: R;
+  readonly headings: MdxHeading[];
+  readonly mdxComponents?: string[];
+  /** Absent when a component or expression can produce additional anchors. */
+  readonly mdxIds?: string[];
+  /** Literal JSX links, even on pages with dynamic components. */
+  readonly mdxHrefs?: string[];
+};
 
 /** A page's code, and its component names when they can be determined statically. */
 interface CodeAndComponents<R> {
   readonly code: R;
   readonly mdxComponents: string[] | undefined;
+  readonly mdxIds: string[] | undefined;
+  readonly mdxHrefs: string[] | undefined;
 }
 
 /** A compilation that also gathers the components a page renders. */
@@ -252,7 +294,12 @@ const collecting =
     const usage: ComponentUsage = { names: new Set(), complete: false, evaluation };
     const code = await compile(cache, headings, [rehypeMdxComponents, usage]);
 
-    return { code, mdxComponents: usage.complete ? [...usage.names].sort() : undefined };
+    return {
+      code,
+      mdxHrefs: usage.hrefs,
+      mdxIds: usage.complete ? usage.ids : undefined,
+      mdxComponents: usage.complete ? [...usage.names].sort() : undefined,
+    };
   };
 
 const withMetadata = <R>({
@@ -261,9 +308,11 @@ const withMetadata = <R>({
 }: {
   readonly mdx: CodeAndComponents<R>;
   readonly headings: MdxHeading[];
-}): { readonly mdx: R; readonly headings: MdxHeading[]; readonly mdxComponents?: string[] } => ({
+}): MdxMetadata<R> => ({
   mdx: mdx.code,
   headings,
+  ...(mdx.mdxHrefs === undefined ? {} : { mdxHrefs: mdx.mdxHrefs }),
+  ...(mdx.mdxIds === undefined ? {} : { mdxIds: mdx.mdxIds }),
   ...(mdx.mdxComponents === undefined ? {} : { mdxComponents: mdx.mdxComponents }),
 });
 
@@ -319,6 +368,8 @@ export interface MdxTransformOptions<Meta, R> {
   readonly figures?: boolean | undefined;
   /** Enable `rehypeLlmExclude` (default `true`). */
   readonly llmExclude?: boolean | undefined;
+  /** Resolve GFM labels and citation data from page metadata. Requires remark-gfm in remarkPlugins. */
+  readonly footnotes?: ((meta: Meta) => FootnoteOptions) | undefined;
   /** Options for `rehypeExternalLinks`, or `false` to disable it (default: enabled with `origin`). */
   readonly externalLinks?: ExternalLinksOptions | false | undefined;
   /** Remark plugins passed to the compiler (e.g. `[remarkGfm]`). */
@@ -336,7 +387,7 @@ export interface MdxTransformOptions<Meta, R> {
 export type MdxTransform<Meta, R> = <D extends { readonly content: string; readonly _meta: Meta }>(
   document: D,
   context: { readonly cache: CacheFn },
-) => Promise<D & { readonly mdx: R; readonly headings: MdxHeading[]; readonly mdxComponents?: string[] }>;
+) => Promise<D & MdxMetadata<R>>;
 
 function buildBeforePlugins(options: {
   readonly origin?: string | undefined;
@@ -400,12 +451,19 @@ export function createMdxTransform<Meta, R>(options: MdxTransformOptions<Meta, R
   const remarkPlugins = options.remarkPlugins === undefined ? [] : [...options.remarkPlugins];
   const after = options.rehypePlugins === undefined ? [] : [...options.rehypePlugins];
 
-  const compiling = (document: { readonly content: string; readonly _meta: Meta }): Compile<CodeAndComponents<R>> =>
+  const compiling = (
+    document: { readonly content: string; readonly _meta: Meta },
+    notes = options.footnotes?.(document._meta),
+  ): Compile<CodeAndComponents<R>> =>
     collecting(
       (cache, headings, components) =>
         options.compile(cache, document, {
-          remarkPlugins: [...remarkPlugins],
-          rehypePlugins: [...before, headings, ...after, components],
+          remarkPlugins: notes?.bibliography
+            ? [...remarkPlugins, [remarkCitations, notes.bibliography]]
+            : [...remarkPlugins],
+          rehypePlugins: notes
+            ? [[rehypeFootnotes, notes], ...before, headings, ...after, components]
+            : [...before, headings, ...after, components],
         }),
       options.evaluation,
     );
@@ -462,16 +520,21 @@ export function createMdxTransform<Meta, R>(options: MdxTransformOptions<Meta, R
   return async <D extends { readonly content: string; readonly _meta: Meta }>(
     document: D,
     context: { readonly cache: CacheFn },
-  ) => ({
-    ...document,
-    ...withMetadata(
-      await compileCached(
-        context,
-        document,
-        metadataKey(options.evaluation),
-        compiling(document),
-        pooled(document, context),
+  ) => {
+    const notes = options.footnotes?.(document._meta);
+    const key = metadataKey(options.evaluation);
+
+    return {
+      ...document,
+      ...withMetadata(
+        await compileCached(
+          context,
+          document,
+          notes ? key + '_' + createHash('sha256').update(JSON.stringify(notes)).digest('base64url') : key,
+          compiling(document, notes),
+          pooled(document, context),
+        ),
       ),
-    ),
-  });
+    };
+  };
 }

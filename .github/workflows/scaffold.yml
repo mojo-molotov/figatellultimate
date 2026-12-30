@@ -177,6 +177,24 @@ jobs:
       - name: Install Chromium for accessibility check
         if: matrix.name == 'every section and brick'
         run: pnpm exec playwright install --with-deps chromium
+      - id: parity
+        name: Compare the generated documentation and blog with the example
+        if: matrix.name == 'every section and brick'
+        shell: bash
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/scaffolding-report/parity.log"
+          pnpm --filter figatellultimate-example-next example:build 2>&1 | tee "$log"
+          (cd "$RUNNER_TEMP/site" && exec node node_modules/next/dist/bin/next start -H localhost -p 4392) &
+          starter=$!
+          (cd examples/next && exec node node_modules/next/dist/bin/next start -H localhost -p 4393) &
+          example=$!
+          trap 'kill "$starter" "$example" || true' EXIT
+          for port in 4392 4393; do
+            curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 1 "http://localhost:$port/docs" -o /dev/null
+          done
+          kill -0 "$starter" "$example"
+          node tooling/site-parity.ts 2>&1 | tee -a "$log"
       - id: a11y
         name: Check accessibility with axe-core
         if: matrix.name == 'every section and brick'
@@ -215,6 +233,7 @@ jobs:
           SCENARIO: ${{ matrix.name }}
           CREATE_OUTCOME: ${{ steps.create.outcome }}
           BUILD_OUTCOME: ${{ steps.build.outcome }}
+          PARITY_OUTCOME: ${{ steps.parity.outcome }}
           A11Y_OUTCOME: ${{ steps.a11y.outcome }}
           DEV_OUTCOME: ${{ steps.dev.outcome }}
           ADD_OUTCOME: ${{ steps.add.outcome }}
@@ -251,6 +270,13 @@ jobs:
             failure|cancelled) failed=$((failed + 1)); build_result='✖' ;;
             *) skipped=$((skipped + 1)); build_result='⏭' ;;
           esac
+          if [ "$SCENARIO" = 'every section and brick' ]; then
+            case "$PARITY_OUTCOME" in
+              success) passed=$((passed + 1)); parity_result='✓' ;;
+              failure|cancelled) failed=$((failed + 1)); parity_result='✖' ;;
+              *) skipped=$((skipped + 1)); parity_result='⏭' ;;
+            esac
+          fi
           case "$A11Y_OUTCOME" in
             success) passed=$((passed + 1)); a11y_result='✓' ;;
             failure|cancelled) failed=$((failed + 1)); a11y_result='✖' ;;
@@ -289,6 +315,9 @@ jobs:
             echo "| --- | --- | --- |"
             echo "| Create the site | \`$MANAGER create $CREATOR site $CREATE\` | $create_result |"
             echo "| Build and typecheck | \`$MANAGER run build && $MANAGER run typecheck\` | $build_result |"
+            if [ "$SCENARIO" = 'every section and brick' ]; then
+              echo "| Compare documentation and blog cards | \`node tooling/site-parity.ts\` | $parity_result |"
+            fi
             echo "| Check accessibility with axe-core | \`node tooling/site-a11y.ts site\` | $a11y_result |"
             echo "| Edit, break and repair a page while it runs | \`$MANAGER run dev\` | $dev_result |"
             echo "| Add, install, rebuild and typecheck | \`figatellultimate add $ADD && $MANAGER install && $MANAGER run build && $MANAGER run typecheck\` | $add_result |"
@@ -299,6 +328,9 @@ jobs:
             echo
             emit_log_section 'Console output: create' scaffolding-report/create.log
             emit_log_section 'Console output: build and typecheck' scaffolding-report/build.log
+            if [ "$SCENARIO" = 'every section and brick' ]; then
+              emit_log_section 'Console output: documentation and blog cards' scaffolding-report/parity.log
+            fi
             emit_log_section 'Console output: accessibility (axe-core)' scaffolding-report/a11y.log
             emit_log_section 'Console output: edit a page while it runs' scaffolding-report/dev.log
             emit_log_section 'Console output: add, install, rebuild and typecheck' scaffolding-report/add.log

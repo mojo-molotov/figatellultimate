@@ -12,6 +12,29 @@ const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
 
 describe('gitflowProblem', () => {
   it.each([
+    ['pr-ai/1399-18f57d04a59f1635', 'dev'],
+    ['patch-1', 'train/2026-12-22'],
+    ['main', 'dev'],
+    ['Fix_The_Feed', 'dev'],
+  ])('lets a fork call its branch %s to join %s', (head, base) => {
+    expect(gitflowProblem(head, base, true)).toBeUndefined();
+  });
+
+  it.each([
+    ['fix/feed', 'main', 'targets "dev"'],
+    ['hotfix/feed', 'main', 'targets "dev"'],
+    ['batch/2026-12-16', 'main', 'targets "dev"'],
+    ['patch-1', 'train/dependabot-2026-12-22', 'targets "dev"'],
+    ['train/2026-12-22', 'dev', 'uses that prefix'],
+    ['Train/2026-12-22', 'dev', 'uses that prefix'],
+    ['wagon/review', 'train/2026-12-22', 'uses that prefix'],
+    ['dependabot/npm_and_yarn/next-16.5.0', 'dev', 'uses that prefix'],
+    ['changeset-release/main', 'dev', 'uses that prefix'],
+  ])('refuses a fork’s %s into %s @allure.label.tag:security', (head, base, reason) => {
+    expect(gitflowProblem(head, base, true)).toContain(reason);
+  });
+
+  it.each([
     ['feature/series-panel', 'dev'],
     ['fix/lighthouse-history-colors', 'dev'],
     ['dependabot/npm_and_yarn/next-16.5.0', 'dev'],

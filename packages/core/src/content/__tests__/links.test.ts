@@ -23,7 +23,7 @@ const collections = {
 const taxonomies = { authors: defineTaxonomy(['gustave'], { pages: { base: 'authors', root: 'list' } }) };
 
 /** The addresses reported for a small blog whose post `news/launch` has this body. */
-function reported(body: string, options: UrlOptions = {}) {
+function reported(body: string, options: UrlOptions = {}, fragments = false, mdxHrefs?: string[]) {
   const paths = ['news/launch.mdx', 'news/beta.mdx', 'news/en/beta.mdx'];
 
   const { entries } = analyze({
@@ -44,6 +44,16 @@ function reported(body: string, options: UrlOptions = {}) {
     urls: createUrlBuilder(locales, options),
     entries: entries.map((descriptor) => ({
       descriptor,
+      data:
+        fragments && descriptor.locale !== 'en'
+          ? {
+              mdxHrefs: descriptor.sourcePath === 'news/launch.mdx' ? mdxHrefs : undefined,
+              mdxIds:
+                descriptor.sourcePath === 'news/launch.mdx'
+                  ? ['local', 'literal%20id', 'appendix']
+                  : ['café-1', 'written', 'legacy'],
+            }
+          : {},
       terms: descriptor.collection === 'blog' ? { authors: ['gustave'] } : {},
       body: descriptor.sourcePath === 'news/launch.mdx' ? body : '',
     })),
@@ -53,6 +63,45 @@ function reported(body: string, options: UrlOptions = {}) {
 const linksOf = (body: string, options?: UrlOptions) => reported(body, options).map(({ data }) => data.link);
 
 describe('deadLinks', () => {
+  it('checks known ids once per target and fragment, including local links and aliases', () => {
+    const warnings = reported(
+      [
+        '[here](#locl) [again](#locl) [ok](#local) [top](#top) [empty](#)',
+        '[there](/fr/blog/news/beta?x#writen) [ok](/blog/news/beta#caf%C3%A9-1)',
+        '[unknown](/en/blog/news/beta#missing) [folder](/blog#missing)',
+        '<a href="#loca" />',
+        '[ref]: #loc',
+      ].join('\n'),
+      {},
+      true,
+    );
+
+    expect(warnings.map(({ sourcePath, data, suggestions }) => [sourcePath, data.link, suggestions])).toEqual([
+      ['news/launch.mdx', '#locl', ['#local']],
+      ['news/launch.mdx', '/fr/blog/news/beta?x#writen', ['#written']],
+      ['news/launch.mdx', '#loc', ['#local']],
+      ['news/launch.mdx', '#loca', ['#local']],
+    ]);
+  });
+
+  it('accepts named anchors in the same post and another post', () => {
+    expect(reported('[here](#appendix) [there](/blog/news/beta#legacy)', {}, true)).toEqual([]);
+  });
+
+  it('accepts a literal percent-encoded id before decoding the fragment', () => {
+    expect(reported('[ok](#literal%20id)', {}, true)).toEqual([]);
+  });
+
+  it('uses the parsed attributes instead of href text inside another attribute', () => {
+    const warnings = reported(`<Card title='see href="#wrong"' href="#actual" />`, {}, true, ['#actual']);
+
+    expect(warnings.map(({ data }) => data.link)).toEqual(['#actual']);
+  });
+
+  it('ignores data attributes that end in href', () => {
+    expect(reported('<div data-href="#missing" />', {}, true)).toEqual([]);
+  });
+
   it('names the entry and the link as written, once, and suggests the closest page', () => {
     expect(reported('[Beta](/blog/news/bta#why), [again](/blog/news/bta) and [it](/blog/news/beta).')).toEqual([
       {

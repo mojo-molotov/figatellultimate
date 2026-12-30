@@ -233,7 +233,16 @@
   display: inline-block;
   width: 100%;
   background: color-mix(in srgb, var(--fig-accent) 12%, transparent);
-  box-shadow: inset 3px 0 0 var(--fig-accent);
+  position: relative;
+}
+
+/* Keep the stripe in the gutter so it cannot lower the contrast of the first token. */
+[data-slot='code-block-pre'] .line.highlighted::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -0.65rem;
+  border-inline-start: 3px solid var(--fig-accent);
 }
 
 [data-slot='mdx'] [data-slot='code-tabs'] {

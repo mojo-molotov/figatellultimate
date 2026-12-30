@@ -34,6 +34,15 @@ import { createContentCollectionsSource } from '@figatellultimate/content-collec
 const source = createContentCollectionsSource({ configPath: 'content-collections.ts', projectRoot: import.meta.dirname });
 ```
 
+## Footnotes and citations
+
+With `remarkGfm` in `remarkPlugins`, pass `footnotes` to `createMdxTransform` from the `config` entry.
+The callback receives page metadata and returns `label` for the heading of the notes (for screen readers: GFM gives it the class `sr-only`, which the site’s styles must define), `backLabel` for return links and an optional `bibliography` imported from JSON.
+Each `[@key]` cites the plain text at that key. Keys are case-sensitive, and hold neither brackets nor Markdown. An unknown key fails the build. Write `\[@key]` to show a marker as it is. Without a bibliography, all of them stay literal.
+
+The Markdown for LLMs is made apart: pass `[remarkCitations, bibliography]`, from the `llms` entry, in the `remarkPlugins` of `llmsMarkdownOf`.
+It knows neither the language nor the collection of a page, so one bibliography serves them all: a source cited in two languages needs a key for each text.
+
 ## Entries
 
 | Entry | Holds |
