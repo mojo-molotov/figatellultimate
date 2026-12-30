@@ -2078,6 +2078,35 @@ scenario('Effects', 'Confetti fits both layouts', async (_browser, open) => {
   }
 });
 
+// The full-width layout's navbar was three pixels higher on the pages where it can detach than on the home page.
+scenario('Navigation', 'One navbar height on every page', async (browser) => {
+  await Promise.all(
+    (['maquis', 'scandola'] as const).map(async (layout) => {
+      const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+
+      await context.addInitScript((theme) => {
+        localStorage.setItem('figatellultimate-site-theme', theme);
+      }, layout);
+
+      const page = await context.newPage();
+      const heights: Record<string, number> = {};
+
+      for (const path of ['/', '/docs', '/docs/installation', '/blog']) {
+        await page.goto(`${base}${path}`, { waitUntil: 'networkidle' });
+        heights[path] = await page
+          .locator('[data-slot="navbar"]')
+          .evaluate((navbar) => Math.round(navbar.getBoundingClientRect().height * 10) / 10);
+      }
+
+      check(
+        new Set(Object.values(heights)).size === 1,
+        `${layout}: the navbar's height changes from page to page (${JSON.stringify(heights)})`,
+      );
+      await context.close();
+    }),
+  );
+});
+
 // The home brand leads its body and shares its centered alignment in both layouts. The wide navbar's root link shows
 // the 20px mark without losing its translated name; the compact navbar keeps its original text link.
 scenario('Content', 'Home branding in both layouts', async (browser, open) => {
