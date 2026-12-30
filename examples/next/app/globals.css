@@ -2384,61 +2384,11 @@ main:has([data-slot='journey-bar']) {
 [data-slot='journey-step'] > [data-slot='home-cards'] {
   margin-block-start: 3rem;
 }
-[data-slot='cards-intro'] {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.6rem 1.5rem;
-}
 [data-slot='cards-intro'] > h3 {
   margin: 0;
   font: 800 clamp(1.45rem, 3vw, 2.1rem)/1.15 var(--fig-heading-font, var(--fig-font));
   letter-spacing: -0.025em;
   text-wrap: balance;
-}
-[data-slot='cards-intro'] > p {
-  max-width: 38rem;
-  margin: 0;
-  color: var(--fig-muted);
-  text-wrap: pretty;
-}
-/* As high with its button as with its count. */
-[data-slot='cards-progress'] {
-  display: flex;
-  align-items: center;
-  height: 2.75rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-[data-slot='cards-progress'] > button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0.4rem 1.1rem;
-  border: 0;
-  border-radius: 999px;
-  background: var(--character-accent);
-  color: var(--character-ink);
-  font: inherit;
-  white-space: nowrap;
-  cursor: pointer;
-}
-@media (min-width: 48rem) {
-  [data-slot='cards-intro'] {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  [data-slot='cards-intro'] > :is(h3, p) {
-    grid-column: 1;
-  }
-  [data-slot='cards-progress'] {
-    grid-area: 1 / 2 / span 2;
-    align-self: center;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  [data-slot='cards-progress'] > button {
-    animation: dialogue-bubble-pop 0.34s cubic-bezier(0.2, 1.8, 0.4, 1);
-  }
 }
 /* A card on its way goes out of the column: the band alone, as wide as the screen, cuts it. */
 [data-slot='journey-step']:has(> [data-slot='home-cards']) {
@@ -2464,7 +2414,6 @@ main:has([data-slot='journey-bar']) {
   height: 29rem;
   margin: 0;
   padding: 0;
-  transform-origin: 50% 120%;
   perspective: 1600px;
 }
 [data-slot='card'] {
@@ -2483,7 +2432,7 @@ main:has([data-slot='journey-bar']) {
     0 1.25rem 2.5rem -1rem rgb(0 0 0 / 0.45);
   color: var(--character-ink);
 }
-/* The cards behind are in the shade of the front one. */
+/* The cards beside are in the shade: the front one is the one to read. */
 [data-slot='card']::after {
   content: '';
   position: absolute;
@@ -2533,7 +2482,7 @@ main:has([data-slot='journey-bar']) {
   grid-template-columns: 3.5rem minmax(0, 1fr);
   align-items: center;
   gap: 0.75rem;
-  height: 6.25rem;
+  height: 7rem;
   padding-inline: 0.35rem;
 }
 [data-slot='card-foot'] > img {
@@ -2615,18 +2564,19 @@ main:has([data-slot='journey-bar']) {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 1.25rem;
+  gap: 0.5rem;
 }
+/* As light as the small cards between the two: the press area is larger than the drawing. */
 [data-slot='cards-arrow'] {
   display: grid;
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
   padding: 0;
-  border: 2px solid var(--fig-border);
+  border: 0;
   border-radius: 999px;
-  background: var(--fig-bg);
-  color: var(--fig-fg);
+  background: none;
+  color: var(--fig-muted);
   cursor: pointer;
 }
 [data-slot='cards-pips'] {
@@ -2636,7 +2586,7 @@ main:has([data-slot='journey-bar']) {
 /* On a phone, the button back to the top stays clear of the arrow. */
 @media (max-width: 47.99rem) {
   [data-slot='cards-controls'] {
-    gap: 0.75rem;
+    gap: 0.25rem;
   }
   [data-slot='cards-pips'] {
     gap: 0.3rem;
@@ -2666,7 +2616,7 @@ main:has([data-slot='journey-bar']) {
 }
 @media (hover: hover) and (pointer: fine) {
   [data-slot='cards-arrow']:hover {
-    border-color: var(--fig-accent);
+    color: var(--fig-fg);
   }
 }
 @media (min-width: 48rem) {
@@ -2824,7 +2774,7 @@ main:has([data-slot='journey-bar']) {
   font-size: 1.35em;
 }
 
-/* The brand: three values, and the page that takes them. */
+/* To the reader's taste: three values, and the page that takes them. */
 [data-slot='scene-brand'] {
   position: absolute;
   inset: 0;
@@ -2842,17 +2792,64 @@ main:has([data-slot='journey-bar']) {
   display: flex;
   gap: 0.6rem;
 }
+/* A button that stands out of the card and sinks under the finger. The one still untouched hops, then rests. */
+[data-pushy] {
+  --push-edge: color-mix(in srgb, var(--push) 62%, #000000);
+  border: 0;
+  background: linear-gradient(rgb(255 255 255 / 0.18), transparent 60%) var(--push);
+  box-shadow:
+    0 0.3rem 0 var(--push-edge),
+    0 0.6rem 0.9rem -0.2rem rgb(0 0 0 / 0.35);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+[data-pushy]:is(:active, [aria-pressed='true']) {
+  transform: translateY(0.22rem);
+  box-shadow: 0 0.08rem 0 var(--push-edge);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-pushy] {
+    transition:
+      transform 0.12s ease-out,
+      box-shadow 0.12s ease-out;
+  }
+  [data-slot='cards-item']:not([inert]) [data-invite]:not(:hover, :focus-visible, :active) {
+    animation: pushy-hop 1.6s 0.8s 4;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-pushy]:not([aria-pressed='true'], :active):hover {
+    transform: translateY(-0.1rem);
+    box-shadow:
+      0 0.4rem 0 var(--push-edge),
+      0 0.8rem 1.1rem -0.2rem rgb(0 0 0 / 0.4);
+  }
+}
+@keyframes pushy-hop {
+  0%,
+  55%,
+  100% {
+    translate: 0 0;
+  }
+  15% {
+    translate: 0 -0.45rem;
+  }
+  30% {
+    translate: 0 0.1rem;
+  }
+  42% {
+    translate: 0 -0.15rem;
+  }
+}
 [data-slot='brand-choices'] > button {
   width: 2.5rem;
   height: 2.5rem;
   padding: 0;
-  border: 3px solid #ffffff;
   border-radius: 50%;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
-  cursor: pointer;
 }
 [data-slot='brand-choices'] > button[aria-pressed='true'] {
-  box-shadow: 0 0 0 3px #17181a;
+  outline: 3px solid #17181a;
+  outline-offset: 2px;
 }
 [data-slot='brand-sheet'] > dl {
   display: grid;
@@ -2862,14 +2859,23 @@ main:has([data-slot='journey-bar']) {
   font-family: var(--fig-font);
   font-weight: 700;
 }
+/* Boxes of a fixed size: a change of style changes what they hold, and moves nothing around. */
 [data-slot='brand-sheet'] dd {
-  display: flex;
+  display: grid;
+  grid-template-columns: 2.2em 6em;
   align-items: center;
   gap: 0.6em;
+  height: 1.8em;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 [data-slot='brand-sheet'] dd > b {
+  height: 1em;
+  overflow: visible;
+  font-family: var(--font);
   font-size: 1.6em;
-  line-height: 1.1;
+  line-height: 1;
 }
 [data-slot='brand-color'] {
   width: 1.7em;
@@ -2902,7 +2908,7 @@ main:has([data-slot='journey-bar']) {
   border-radius: var(--radius);
 }
 
-/* Every screen: the same page on a computer and on a phone. */
+/* On mobile: the same page on a computer and on a phone. */
 [data-slot='scene-screens'] {
   position: absolute;
   inset: 0;
@@ -2987,19 +2993,6 @@ main:has([data-slot='journey-bar']) {
 [data-slot='scene-night'] [data-slot='scene-cover'] {
   padding: 1.6em 1.6em 1.6em 0;
   box-sizing: border-box;
-}
-
-[data-slot='scene-sky'] {
-  position: absolute;
-  inset-block-end: 1em;
-  width: 2.8em;
-  height: 2.8em;
-}
-[data-part='day'] > [data-slot='scene-sky'] {
-  inset-inline-start: 1.4em;
-}
-[data-part='night'] > [data-slot='scene-sky'] {
-  inset-inline-end: 1.4em;
 }
 
 /* Layouts: a column to read, a wall to browse. */
@@ -3124,7 +3117,7 @@ main:has([data-slot='journey-bar']) {
 [data-part='react'] > [data-slot='scene-words'] {
   padding-inline: 2em;
 }
-[data-slot='naps'] {
+[data-slot='visits'] {
   align-self: stretch;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -3135,36 +3128,24 @@ main:has([data-slot='journey-bar']) {
   border-radius: 0.9em;
   background: color-mix(in srgb, var(--accent) 7%, var(--page));
 }
-[data-slot='naps-days'] {
-  display: grid;
-  gap: 0.5rem;
-}
-[data-slot='naps-days'] > button {
-  min-height: 2.25rem;
-  padding: 0.25rem 0.9rem;
-  border: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
-  border-radius: 999px;
-  background: var(--page);
-  color: var(--ink);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-}
-[data-slot='naps-days'] > button[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--accent);
+[data-slot='visits'] > button {
+  --push: var(--accent);
+  min-height: 2.75rem;
+  padding: 0.5rem 1.2rem;
+  border-radius: 0.9rem;
   color: var(--accent-ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 800;
 }
-[data-slot='naps'] > ul {
+[data-slot='visits'] > ul {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.8em;
   height: 12em;
   list-style: none;
 }
-[data-slot='naps'] li {
+[data-slot='visits'] li {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3172,18 +3153,17 @@ main:has([data-slot='journey-bar']) {
   gap: 0.25em;
   margin: 0;
 }
-[data-slot='naps'] li > i {
+[data-slot='visits'] li > i {
   width: 70%;
-  height: calc(var(--naps) * 1.25em);
+  height: calc(var(--visits) * 1.25em);
   border-radius: 0.35em 0.35em 0 0;
   background: var(--accent);
 }
-[data-slot='naps'] li > img {
-  width: 2.6em;
-  height: 2.6em;
-  object-fit: contain;
+[data-slot='visits'] li > span {
+  font-size: 0.95em;
+  white-space: nowrap;
 }
-[data-slot='naps'] > small {
+[data-slot='visits'] > small {
   grid-column: 2;
   font-size: 0.95em;
   text-align: center;
@@ -3268,7 +3248,6 @@ main:has([data-slot='journey-bar']) {
     width: 14.5em;
     height: 26em;
     margin-inline-start: -7.25em;
-    transform-origin: 50% 125%;
   }
   [data-slot='scene-brand'] {
     grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
@@ -3282,6 +3261,9 @@ main:has([data-slot='journey-bar']) {
   }
   [data-slot='brand-sheet'] > dl {
     gap: 0.2em;
+  }
+  [data-slot='brand-sheet'] dd {
+    grid-template-columns: 2em 4.2em;
   }
   [data-slot='brand-sheet'] dt,
   [data-slot='brand-sheet'] dl > :first-child {
@@ -3323,10 +3305,9 @@ main:has([data-slot='journey-bar']) {
     font-size: 1.6em;
   }
   [data-slot='scene-night'] [data-slot='scene-words'] > p,
-  [data-part='day'] > [data-slot='scene-sky'],
   [data-slot='scene-layouts'] [data-slot='scene-bar'] > :is(span, b),
   [data-slot='scene-grid'] b,
-  [data-part='react'] [data-slot='naps'] + p,
+  [data-part='react'] [data-slot='visits'] + p,
   [data-slot='share-chat'] > img {
     display: none;
   }
@@ -3337,21 +3318,13 @@ main:has([data-slot='journey-bar']) {
   [data-slot='scene-column'] {
     padding-inline: 14%;
   }
-  [data-slot='naps'] {
+  [data-slot='visits'] {
     grid-template-columns: minmax(0, 1fr);
   }
-  [data-slot='naps-days'] {
-    grid-auto-flow: column;
-    justify-content: center;
-  }
-  [data-slot='naps-days'] > button {
-    padding-inline: 0.6rem;
-    font-size: 0.8rem;
-  }
-  [data-slot='naps'] > ul {
+  [data-slot='visits'] > ul {
     height: 11em;
   }
-  [data-slot='naps'] > small {
+  [data-slot='visits'] > small {
     grid-column: 1;
   }
   [data-part='react'] {
@@ -3377,7 +3350,7 @@ main:has([data-slot='journey-bar']) {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-slot='naps'] li > i {
+  [data-slot='visits'] li > i {
     transition: height 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
   }
   [data-part='brand'] :is([data-slot='scene-button'], [data-slot='scene-cover']),
@@ -3393,7 +3366,7 @@ main:has([data-slot='journey-bar']) {
   display: none;
 }
 @media print, (scripting: none) {
-  :is([data-slot='cards-interactive'], [data-slot='cards-progress']) {
+  [data-slot='cards-interactive'] {
     display: none;
   }
   [data-slot='cards-static-list'] {

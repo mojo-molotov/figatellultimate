@@ -126,7 +126,7 @@ A question about the content's structure, asked by a newcomer, is the structure'
 
 ### Skits of the home page
 
-In the step « Donnez votre couleur à votre site. », each Corsicamon has one benefit of figatellultimate to itself, read in the documentation, and all of them are about how the site looks. Four lines tell it: the reader's situation, what figatellultimate does, a detail, what the reader gains. General advice that would hold for any site (how to title a page, how to crop a photo) is off the subject. A benefit that the TV, the questions or another Corsicamon already tells is not told again. Figatellu alone shouts, once (checked by `tooling/__tests__/home-dialogue.test.ts`).
+In the step « Donnez votre couleur à votre site », each Corsicamon has one benefit of figatellultimate to itself, read in the documentation, and all of them are about how the site looks. Four lines tell it: the reader's situation, what figatellultimate does, a detail, what the reader gains. General advice that would hold for any site (how to title a page, how to crop a photo) is off the subject. A benefit that the TV, the questions or another Corsicamon already tells is not told again. Figatellu alone shouts, once (checked by `tooling/__tests__/home-dialogue.test.ts`).
 
 ## 5. Moods: which face
 

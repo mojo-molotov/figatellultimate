@@ -413,7 +413,7 @@ export const journey = {
   },
   intro: {
     label: 'A site you enjoy building',
-    title: 'Get your weekends back.',
+    title: 'Get your weekends back',
     promise: 'Your blog or docs, on Next.js',
     bubbles: ['Write in plain files', 'Every link checked', 'Translate at your pace', 'Free, no subscription'],
     tv: {
@@ -455,10 +455,10 @@ export const journey = {
   },
   customize: {
     label: 'A look that feels like you',
-    title: 'Make your site unmistakably yours.',
+    title: 'Make your site unmistakably yours',
   },
   dialogue: {
-    title: 'The maquis crew has plenty to say.',
+    title: 'The maquis crew has plenty to say',
     lead: 'Click any Corsicamon to open their frame, then click again to cycle through their lines.',
     next: 'Next',
     cast: {
@@ -488,7 +488,7 @@ export const journey = {
         lines: [
           {
             mood: 'smiling',
-            text: 'Does your brand have a color? You write it in one place.',
+            text: 'Got a favorite color? You write it in one place.',
           },
           {
             mood: 'winking',
@@ -633,27 +633,24 @@ export const journey = {
     },
   },
   cards: {
-    title: 'Every Corsicamon is hiding a card.',
-    lead: 'Listen to one, and its card turns over to show you what your site will be able to do.',
+    title: 'Eight ideas to steal for your site',
     secret: 'Secret card',
-    listen: 'Listen to {name}',
+    listen: 'Hear {name} out',
     previous: 'Previous card',
     next: 'Next card',
-    progress: 'Cards: {unlocked} of {count}',
-    fresh: 'New card: {title}',
     position: 'Card {rank} of {count}: {title}',
     unlocked: '{name} gives you a card: {title}',
     items: {
       figatellu: {
         title: 'Themes',
-        text: 'Three palettes, light and dark. Your readers pick their own.',
+        text: 'Three palettes as an example. Add your own, as many as you want.',
       },
       'donkey-sausage': {
-        title: 'Your brand',
-        text: 'One color, one font, one corner radius, and every page looks like you.',
+        title: 'To your taste',
+        text: 'Colors, fonts, layout, components: change any of it, nothing is forced on you.',
       },
       castagna: {
-        title: 'Every screen',
+        title: 'Just as good on mobile',
         text: 'The menu fits in a button, and the wide table scrolls inside its frame.',
       },
       'casu-martzu': {
@@ -670,7 +667,7 @@ export const journey = {
       },
       fiadone: {
         title: 'React',
-        text: 'A chart that answers back, right between two paragraphs. Try it.',
+        text: 'Your readers play with your numbers instead of skimming past them.',
       },
       prisuttu: {
         title: 'Open Graph',
@@ -679,7 +676,7 @@ export const journey = {
     },
   },
   prompts: {
-    title: 'Hand the rest to your AI assistant.',
+    title: 'Hand the rest to your AI assistant',
     siteNameLabel: 'Your site’s name',
     siteNamePlaceholder: 'Your site',
     items: [

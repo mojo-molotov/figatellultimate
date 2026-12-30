@@ -20,6 +20,12 @@ Each piece of information has one page, and the home page is not the documentati
 
 The test: could a reader who has never opened a terminal understand every sentence of the page? A word like "MDX" or "Next.js" names the category the reader is choosing in, and stays; a word like `frontmatter`, `Standard Schema` or `generateStaticParams` explains how, and goes to the documentation.
 
+**It looks like a sales page, and sells nothing.** Its readers use open source tools: speak of their taste, their style, their site, never of "your brand" (« votre marque »), customers or an offer.
+
+**An example is never a limit.** A picture shows three palettes or three settings; its text says that there are as many as the reader wants, and that the rest changes too. « Une couleur, une police, un arrondi, et toutes les pages vous ressemblent » read as the whole of what figatellultimate lets them change.
+
+**Samples are real ones.** A preview on this page shows titles, a table and a chart that a professional site publishes, and a picture that says the same as its title. The blog's placeholder posts (« La farine du build ») stay on the blog.
+
 ## Order of the page
 
 1. **Headline** (the `h1`): what the project is, as a category and a difference. "A static site generator, built on Next.js." Not the project's name alone, not a slogan, not a promise of speed. It is the one heading that is a sentence: the scanner's `heading-long` finding on it is expected.

@@ -5,17 +5,17 @@
  *
  * Key design decisions:
  *     - Drawn with HTML and not from screenshots: they stay sharp at any size and speak the page's language. Their
- *       posts, table, palettes and layouts are the site's own.
+ *       palettes and layouts are the site's own, their posts those of a made-up magazine, one a visitor would read.
  *     - Sized by the card (`cqmin`), so that a phone shows the same scene, arranged for its shape.
- *     - Two of them answer the reader, since that is what they show: the brand, and the React component. The others
+ *     - Two of them answer the reader, since that is what they show: the style, and the React component. The others
  *       are pictures: the card's title and sentence say what they show, and assistive technologies skip them.
  */
 import { THEME_SWATCHES, type SitePalette } from '@figatellultimate/themes';
-import { MoonIcon, SunIcon, SwatchIcon } from '@heroicons/react/24/outline';
+import { SwatchIcon } from '@heroicons/react/24/outline';
 import Image from 'next/image';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 
-import { BRANDS, CARD_SCENES_COPY, NAPS, type CardScenesCopy, type ScenePost } from './home-card-scenes-copy';
+import { BRANDS, CARD_SCENES_COPY, VISITS, type CardScenesCopy, type ScenePost } from './home-card-scenes-copy';
 import type { DialogueId } from './home-dialogue-state';
 
 /** The same widths for every picture: the image service keeps few versions. */
@@ -95,9 +95,9 @@ function Site({
 
 function Themes({ copy }: { readonly copy: CardScenesCopy }): ReactNode {
   const pages = [
-    ['maquis', 'Maquis', copy.posts.harbor],
-    ['scandola', 'Scandola', copy.posts.chestnut],
-    ['calanque', 'Calanque', copy.posts.coppa],
+    ['maquis', 'Maquis', copy.posts.aurora],
+    ['scandola', 'Scandola', copy.posts.birds],
+    ['calanque', 'Calanque', copy.posts.train],
   ] as const;
 
   return (
@@ -117,13 +117,14 @@ function Themes({ copy }: { readonly copy: CardScenesCopy }): ReactNode {
 
 function Brand({ copy }: { readonly copy: CardScenesCopy }): ReactNode {
   const [chosen, setChosen] = useState(0);
+  const [touched, setTouched] = useState(false);
   const { accent, font, fontName, radius } = BRANDS[chosen] ?? BRANDS[0];
 
   const look: SceneStyle = {
     ...colorsOf('maquis', false),
     '--accent': accent,
     '--radius': `${String(radius)}em`,
-    fontFamily: font,
+    '--font': font,
   };
 
   return (
@@ -134,10 +135,16 @@ function Brand({ copy }: { readonly copy: CardScenesCopy }): ReactNode {
             <button
               key={brand.accent}
               type="button"
+              data-pushy=""
+              // The first style is shown: the one beside it asks for the first press.
+              data-invite={!touched && index === 1 ? '' : undefined}
               aria-pressed={index === chosen}
               aria-label={copy.brand.names[index]}
-              style={{ backgroundColor: brand.accent }}
-              onClick={() => setChosen(index)}
+              style={{ '--push': brand.accent } as SceneStyle}
+              onClick={() => {
+                setTouched(true);
+                setChosen(index);
+              }}
             />
           ))}
         </div>
@@ -165,15 +172,15 @@ function Brand({ copy }: { readonly copy: CardScenesCopy }): ReactNode {
           </div>
         </dl>
       </div>
-      <Site copy={copy} colors={look} part="brand">
+      <Site copy={copy} colors={{ ...look, fontFamily: font }} part="brand">
         <div data-slot="scene-words" aria-hidden="true">
-          <strong>{copy.posts.fiadone.title}</strong>
-          <p>{copy.posts.fiadone.summary}</p>
+          <strong>{copy.posts.ski.title}</strong>
+          <p>{copy.posts.ski.summary}</p>
           <span data-slot="scene-button">{copy.read}</span>
         </div>
         <div data-slot="scene-row" aria-hidden="true">
-          <Cover post={copy.posts.fiadone} />
-          <Cover post={copy.posts.flour} />
+          <Cover post={copy.posts.ski} />
+          <Cover post={copy.posts.lakes} />
         </div>
       </Site>
     </div>
@@ -206,12 +213,12 @@ function Table({ copy }: { readonly copy: CardScenesCopy }): ReactNode {
 }
 
 function Screens({ copy }: { readonly copy: CardScenesCopy }): ReactNode {
-  const { harvest } = copy.posts;
+  const { reef } = copy.posts;
 
   const page = (
     <>
-      <strong>{harvest.title}</strong>
-      <p>{harvest.summary}</p>
+      <strong>{reef.title}</strong>
+      <p>{reef.summary}</p>
       <Table copy={copy} />
     </>
   );
@@ -238,13 +245,12 @@ function Night({ copy }: { readonly copy: CardScenesCopy }): ReactNode {
         <Site key={String(night)} copy={copy} colors={colorsOf('scandola', night)} part={night ? 'night' : 'day'}>
           <div data-slot="scene-split">
             <div data-slot="scene-words">
-              <strong>{copy.posts.harvest.title}</strong>
-              <p>{copy.posts.harvest.summary}</p>
+              <strong>{copy.posts.lakes.title}</strong>
+              <p>{copy.posts.lakes.summary}</p>
               <span data-slot="scene-button">{copy.read}</span>
             </div>
-            <Cover post={copy.posts.harvest} />
+            <Cover post={copy.posts.lakes} />
           </div>
-          {night ? <MoonIcon data-slot="scene-sky" /> : <SunIcon data-slot="scene-sky" />}
         </Site>
       ))}
     </div>
@@ -252,17 +258,17 @@ function Night({ copy }: { readonly copy: CardScenesCopy }): ReactNode {
 }
 
 function Layouts({ copy }: { readonly copy: CardScenesCopy }): ReactNode {
-  const { harbor, chestnut, harvest, fiadone, flour, coppa } = copy.posts;
+  const { aurora, train, reef, ski, birds, lakes } = copy.posts;
 
   return (
     <div data-slot="scene-layouts" aria-hidden="true">
       <figure>
         <Site copy={copy} colors={colorsOf('maquis', false)} part="centered">
           <div data-slot="scene-column">
-            <strong>{chestnut.title}</strong>
-            <Cover post={chestnut} />
-            <p>{chestnut.summary}</p>
-            <p>{flour.summary}</p>
+            <strong>{birds.title}</strong>
+            <Cover post={birds} />
+            <p>{birds.summary}</p>
+            <p>{copy.layouts.text}</p>
           </div>
         </Site>
         <figcaption>{copy.layouts.centered}</figcaption>
@@ -270,8 +276,8 @@ function Layouts({ copy }: { readonly copy: CardScenesCopy }): ReactNode {
       <figure>
         <Site copy={copy} colors={colorsOf('maquis', false)} part="full">
           <div data-slot="scene-grid">
-            {[harbor, chestnut, harvest, fiadone, flour, coppa].map((post) => (
-              <span key={post.file}>
+            {[aurora, reef, ski, train, birds, lakes].map((post) => (
+              <span key={post.cover}>
                 <Cover post={post} />
                 <b>{post.title}</b>
               </span>
@@ -289,10 +295,10 @@ function Parts({ copy }: { readonly copy: CardScenesCopy }): ReactNode {
     <div data-slot="scene-parts" aria-hidden="true">
       <Site copy={copy} colors={colorsOf('scandola', false)} part="parts">
         <div data-slot="scene-split">
-          <Cover post={copy.posts.flour} />
+          <Cover post={copy.posts.train} />
           <div data-slot="scene-words">
-            <strong>{copy.posts.flour.title}</strong>
-            <p>{copy.posts.flour.summary}</p>
+            <strong>{copy.posts.train.title}</strong>
+            <p>{copy.posts.train.summary}</p>
           </div>
         </div>
         <div data-slot="parts-theirs">{copy.footer.theirs}</div>
@@ -309,38 +315,37 @@ function Parts({ copy }: { readonly copy: CardScenesCopy }): ReactNode {
   );
 }
 
-function Naps({ copy }: { readonly copy: CardScenesCopy['chart'] }): ReactNode {
-  const [day, setDay] = useState(0);
+function Visits({ copy }: { readonly copy: CardScenesCopy['chart'] }): ReactNode {
+  const [day, setDay] = useState<0 | 1>(0);
+  const [asked, setAsked] = useState(false);
 
   return (
-    <div data-slot="naps">
-      <div data-slot="naps-days" role="group" aria-label={copy.title}>
-        {copy.days.map((label, index) => (
-          <button key={label} type="button" aria-pressed={index === day} onClick={() => setDay(index)}>
-            {label}
-          </button>
-        ))}
-      </div>
+    <div data-slot="visits">
+      <button
+        type="button"
+        data-pushy=""
+        data-invite={asked ? undefined : ''}
+        onClick={() => {
+          setAsked(true);
+          setDay(day === 0 ? 1 : 0);
+        }}
+      >
+        {copy.asks[day]}
+      </button>
       <ul>
-        {NAPS.map(({ id, naps }) => {
-          const count = naps[day] ?? naps[0];
+        {VISITS.map(({ hour, visits }) => {
+          const count = visits[day];
 
           return (
-            <li key={id}>
+            <li key={hour}>
               <b>{count}</b>
-              <i style={{ '--naps': String(count) } as SceneStyle} aria-hidden="true" />
-              <Image
-                src={`/corsicamojis/${id}/mini/${count > 3 ? 'sleepy' : 'neutral'}.png`}
-                alt={id === 'casu-martzu' ? 'Casu Martzu' : `${id.charAt(0).toUpperCase()}${id.slice(1)}`}
-                width={40}
-                height={40}
-                draggable={false}
-              />
+              <i style={{ '--visits': String(count) } as SceneStyle} aria-hidden="true" />
+              <span>{hour}&nbsp;h</span>
             </li>
           );
         })}
       </ul>
-      <small>{copy.unit}</small>
+      <small role="status">{copy.units[day]}</small>
     </div>
   );
 }
@@ -352,7 +357,7 @@ function Component({ copy }: { readonly copy: CardScenesCopy }): ReactNode {
         <div data-slot="scene-words">
           <strong>{copy.chart.title}</strong>
           <p>{copy.chart.before}</p>
-          <Naps copy={copy.chart} />
+          <Visits copy={copy.chart} />
           <p>{copy.chart.after}</p>
         </div>
       </Site>
@@ -361,8 +366,7 @@ function Component({ copy }: { readonly copy: CardScenesCopy }): ReactNode {
 }
 
 function Share({ copy }: { readonly copy: CardScenesCopy }): ReactNode {
-  const { harbor } = copy.posts;
-  const domain = 'figatellultimate.vercel.app';
+  const { aurora } = copy.posts;
 
   return (
     <div data-slot="scene-share" aria-hidden="true">
@@ -376,19 +380,19 @@ function Share({ copy }: { readonly copy: CardScenesCopy }): ReactNode {
         </div>
         <p>{copy.share.message}</p>
         <div data-slot="share-link">
-          <Cover post={harbor} />
+          <Cover post={aurora} />
           <span>
-            <b>{harbor.title}</b>
-            {domain}
+            <b>{aurora.title}</b>
+            {copy.share.domain}
           </span>
         </div>
       </div>
       <div data-slot="share-chat">
         <small>Discord</small>
         <span>{copy.share.author}</span>
-        <b>{harbor.title}</b>
-        <p>{harbor.summary}</p>
-        <Cover post={harbor} />
+        <b>{aurora.title}</b>
+        <p>{aurora.summary}</p>
+        <Cover post={aurora} />
       </div>
     </div>
   );

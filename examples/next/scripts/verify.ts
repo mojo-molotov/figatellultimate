@@ -1771,6 +1771,15 @@ for (const url of ['/docs', '/en/docs', '/', '/en']) {
   );
 }
 
+// A heading is not a sentence: none ends with a period, on any page. Three dots stay.
+for (const { url } of mountedUrls) {
+  const headings = [...(htmlOf(url) ?? '').matchAll(/<h([1-6])\b[^>]*>(.*?)<\/h\1>/gs)];
+  const texts = headings.map(([, , inner = '']) => inner.replaceAll(/<[^>]+>/g, '').trim());
+
+  for (const text of texts.filter((heading) => /[^.]\.$/.test(heading)))
+    check(false, `${url}: the heading "${text}" ends with a period`);
+}
+
 // A home page's headings are its parts, not sections to link to: none links to itself (`createNextSite`).
 for (const url of ['/', '/en']) {
   const body = htmlOf(url)?.match(/data-pagefind-body.*/s)?.[0] ?? '';

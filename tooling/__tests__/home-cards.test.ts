@@ -2,28 +2,24 @@
  * Geometry, memory and contents of the home page's deck of cards
  * (`examples/next/components/content/home-cards-state.ts` and `home-card-scenes-copy.ts`).
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { parse } from 'yaml';
 
 import { CARD_SCENES_COPY } from '../../examples/next/components/content/home-card-scenes-copy.ts';
-import { landingOf, offsetOf, parseUnlocked, poseAt } from '../../examples/next/components/content/home-cards-state.ts';
+import {
+  CARD_STEP,
+  dealMs,
+  landingOf,
+  offsetOf,
+  parseUnlocked,
+  poseAt,
+} from '../../examples/next/components/content/home-cards-state.ts';
 import { DIALOGUE_IDS } from '../../examples/next/components/content/home-dialogue-state.ts';
 
 const EXAMPLE_DIR = join(import.meta.dirname, '..', '..', 'examples', 'next');
-
-/** A post's own fields: a translation leaves out those it shares with the French file. */
-function frontmatterOf(file: string): Readonly<Record<string, unknown>> {
-  const source = readFileSync(join(EXAMPLE_DIR, 'content', 'blog', `${file}.mdx`), 'utf8');
-  const fields: unknown = parse(source.split('---\n')[1] ?? '');
-
-  if (typeof fields !== 'object' || fields === null) throw new Error(`${file}.mdx has no frontmatter.`);
-
-  return { ...fields };
-}
 
 describe('the home page’s deck of cards', () => {
   it('sees each card by its shortest way round, however far the deck has gone', () => {
@@ -37,13 +33,20 @@ describe('the home page’s deck of cards', () => {
     );
   });
 
-  it('parts two cards by more than a card before one passes in front of the other', () => {
-    const leaving = poseAt(-0.5);
-    const coming = poseAt(0.5);
+  it('slides in a straight row at the pace of the drag, no card over another', () => {
+    fc.assert(
+      fc.property(fc.double({ min: -3, max: 3, noNaN: true }), (offset) => {
+        const [card, next] = [poseAt(offset), poseAt(offset + 1)];
 
-    expect(coming.x - leaving.x).toBeGreaterThan(1);
-    expect(poseAt(0.49).order).toBeGreaterThan(poseAt(-0.51).order);
-    expect(poseAt(-0.49).order).toBeGreaterThan(poseAt(0.51).order);
+        expect(card.x).toBeCloseTo(offset * CARD_STEP, 10);
+        expect(next.x - next.scale / 2).toBeGreaterThan(card.x + card.scale / 2);
+      }),
+    );
+  });
+
+  it('settles a card let go sooner than it brings a new one', () => {
+    expect(dealMs(0.2)).toBeLessThan(dealMs(1));
+    expect(dealMs(-0.8)).toBeLessThanOrEqual(300);
   });
 
   it('moves without a jump, and hides a card before it comes round from the other side', () => {
@@ -70,44 +73,20 @@ describe('the home page’s deck of cards', () => {
     expect(parseUnlocked([...DIALOGUE_IDS].reverse().join(' '))).toEqual(DIALOGUE_IDS);
   });
 
-  it('shows posts of this site, as their files give them', () => {
-    for (const { file, cover, title, summary } of Object.values(CARD_SCENES_COPY.fr.posts)) {
-      const post = frontmatterOf(file);
+  it('shows posts a visitor understands, not the placeholders of this site’s blog', () => {
+    const { fr, en } = CARD_SCENES_COPY;
 
-      expect(
-        { cover: post['featuredPictureUrl'], title: post['title'], summary: post['metadescription'] },
-        file,
-      ).toEqual({ cover, title, summary });
+    expect(JSON.stringify([fr, en])).not.toMatch(/corsicamon|maquis|figatell|châtaign|chestnut|kvas|sieste|\bnaps?\b/i);
+
+    for (const [name, { cover }] of Object.entries(fr.posts)) {
       expect(existsSync(join(EXAMPLE_DIR, 'public', cover)), cover).toBe(true);
-    }
-
-    for (const [name, { file, cover, title, summary }] of Object.entries(CARD_SCENES_COPY.en.posts)) {
-      const post = frontmatterOf(file.replace(/([^/]+)$/, 'en/$1'));
-
-      expect({ title: post['title'], summary: post['metadescription'] }, file).toEqual({ title, summary });
-      expect(Object.entries(CARD_SCENES_COPY.fr.posts).find(([key]) => key === name)?.[1]).toMatchObject({
-        file,
-        cover,
-      });
+      expect(Object.entries(en.posts).find(([key]) => key === name)?.[1].cover).toBe(cover);
     }
   });
 
-  it('shows the table of the post it is taken from', () => {
-    for (const locale of ['fr', 'en'] as const) {
-      const { table, posts } = CARD_SCENES_COPY[locale];
-      const file = locale === 'fr' ? posts.harvest.file : posts.harvest.file.replace(/([^/]+)$/, 'en/$1');
-
-      const rows = readFileSync(join(EXAMPLE_DIR, 'content', 'blog', `${file}.mdx`), 'utf8')
-        .split('\n')
-        .filter((line) => line.startsWith('|') && !line.startsWith('| -'))
-        .map((line) =>
-          line
-            .split('|')
-            .slice(1, -1)
-            .map((cell) => cell.trim()),
-        );
-
-      expect(rows).toEqual([table.head, ...table.rows]);
+  it('fills every cell of its table', () => {
+    for (const { table } of Object.values(CARD_SCENES_COPY)) {
+      for (const row of table.rows) expect(row).toHaveLength(table.head.length);
     }
   });
 });

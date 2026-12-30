@@ -2137,7 +2137,7 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       branding.first &&
         branding.alt === 'figatellultimate' &&
         branding.loaded &&
-        branding.title === 'Retrouvez vos dimanches.' &&
+        branding.title === 'Retrouvez vos dimanches' &&
         branding.hasSubtitle,
       `/: ${layout}: the home hero TV, logo, title or subtitle is misplaced (${JSON.stringify(branding)})`,
     );
@@ -3427,7 +3427,7 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
       Math.abs(slotBefore.height - slotAfter.height) <= 0.5,
     `/: AI-ready verb slot shifted size during rotation (${JSON.stringify(slotBefore)} → ${JSON.stringify(slotAfter)})`,
   );
-  // The pretend chat types, sends and answers, always as tall; a hover in its box makes it wait.
+  // The pretend chat types, sends and answers, always as tall, and goes on under the pointer.
   const chat = moving.locator('[data-slot="home-ai-chat"]');
 
   await chat.scrollIntoViewIfNeeded();
@@ -3435,10 +3435,9 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
 
   await chat.locator('[data-slot="ai-chat-send"][data-ready="true"]').waitFor();
   await chat.locator('[data-slot="ai-chat-box"]').hover();
-  const held = await chat.locator('[data-slot="ai-chat-input"]').textContent();
+  const typed = await chat.textContent();
 
-  await moving.waitForTimeout(1200);
-  const stillHeld = await chat.locator('[data-slot="ai-chat-input"]').textContent();
+  const goesOn = await until(moving, async () => (await chat.textContent()) !== typed);
 
   await moving.mouse.move(0, 0);
   await chat.locator('[data-slot="ai-chat-line"][data-live="true"]').first().waitFor();
@@ -3452,8 +3451,8 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
 
   check(margins[0] === margins[1], `/: the pretend chat’s messages are not centered (${margins.join(' and ')} px)`);
   check(
-    held === stillHeld && (await chat.boundingBox())?.height === chatHeight,
-    `/: the pretend chat goes on under the pointer (${String(held)} → ${String(stillHeld)}), or changes height`,
+    goesOn && (await chat.boundingBox())?.height === chatHeight,
+    '/: the pretend chat stops under the pointer, or changes height',
   );
   await chat.locator('[data-slot="ai-chat-exchange"][data-last="true"] [data-slot="ai-word"]').first().hover();
   check(
@@ -3663,7 +3662,7 @@ scenario('Effects', 'A Corsicamon gives its card', async (browser) => {
 
   const deck = page.locator('[data-slot="home-cards"]');
   const front = deck.locator('[data-slot="cards-item"]:not([inert])');
-  const signal = deck.locator('[data-slot="cards-progress"] button');
+  const status = deck.getByRole('status');
   const placed = async () => deck.evaluate((section) => [window.scrollY, section.clientHeight].join());
 
   const shows = async (title: string) =>
@@ -3679,25 +3678,69 @@ scenario('Effects', 'A Corsicamon gives its card', async (browser) => {
 
   const before = await placed();
 
-  await page.locator('[data-slot="dialogue-panel"]').nth(6).click();
-  await signal.waitFor();
-  check((await signal.textContent()) === 'Nouvelle carte\u00a0: React', '/: an unlocked card is not announced');
+  const hear = async (rank: number, lines: number): Promise<void> => {
+    for (let line = 0; line < lines; line += 1) await page.locator('[data-slot="dialogue-panel"]').nth(rank).click();
+  };
+
+  await hear(6, 3);
+  check((await status.textContent()) === '', '/: a Corsicamon gives its card before its last line');
+  await hear(6, 1);
+  check(
+    await until(page, async () => (await status.textContent()) === 'Fiadone vous donne sa carte\u00a0: React'),
+    '/: an unlocked card is not announced to a screen reader',
+  );
   check((await placed()) === before, `/: an unlocked card moves the page (${before} → ${await placed()})`);
-  await signal.click();
+  await deck.locator('[data-slot="cards-deck"]').scrollIntoViewIfNeeded();
   check(await shows('React'), '/: the card of an opened Corsicamon does not turn over');
 
-  await front.getByRole('button', { name: 'Le dimanche' }).click();
+  await front.getByRole('button', { name: 'Et le week-end' }).click();
   check(
-    (await front.locator('[data-slot="naps"] li b').allTextContents()).join() === '4,3,5,6,5',
+    (await front.locator('[data-slot="visits"] li b').allTextContents()).join() === '1,6,5,4,3',
     '/: the component on the React card does not answer',
   );
 
-  await deck.getByRole('button', { name: 'Carte suivante' }).click();
+  await hear(1, 4);
+  await deck.locator('[data-slot="cards-deck"]').scrollIntoViewIfNeeded();
+  check(await shows('À votre goût'), '/: the card of a second Corsicamon does not turn over');
+
+  // The names of the settings once trembled as the font changed: each keeps its place in all three styles.
+  const labels = async (): Promise<string> =>
+    front.locator('[data-slot="brand-sheet"]').evaluate((sheet) => {
+      const card = sheet.getBoundingClientRect();
+
+      return [...sheet.querySelectorAll('dt, dd, dd > *')]
+        .map((node) => node.getBoundingClientRect())
+        .map(({ x, y, height }) => [x - card.x, y - card.y, height].map((side) => side.toFixed(1)).join(' '))
+        .join();
+    });
+
+  const places = new Set<string>();
+
+  for (const name of ['Framboise', 'Encre', 'Sapin']) {
+    await front.getByRole('button', { name }).click();
+    places.add(await labels());
+  }
+
+  check(places.size === 1, `/: the settings move when the style changes (${[...places].join(' | ')})`);
+
+  await deck.getByRole('button', { name: 'Carte précédente' }).click();
+  await deck.getByRole('button', { name: 'Carte précédente' }).click();
   await front.getByRole('button', { name: 'Écouter Prisuttu' }).click();
   check(
     (await page.evaluate(() => document.activeElement?.textContent ?? '')).startsWith('Prisuttu'),
     '/: a secret card does not lead to its Corsicamon',
   );
+
+  // Its top once stopped at the screen's own, under the bar of the steps.
+  const isClear = async (): Promise<boolean> =>
+    page.locator('[data-slot="home-dialogue"]').evaluate((section) => {
+      const { top, bottom } = section.getBoundingClientRect();
+
+      return top >= 80 && bottom <= window.innerHeight;
+    });
+
+  check(await until(page, isClear), '/: a secret card scrolls to a Corsicamon stuck to the top of the screen');
+  await hear(7, 3);
   await deck.locator('[data-slot="cards-deck"]').scrollIntoViewIfNeeded();
   check(await shows('Open Graph'), '/: a secret card does not turn over once its Corsicamon talks');
 
@@ -3713,7 +3756,7 @@ scenario('Effects', 'A Corsicamon gives its card', async (browser) => {
 
   await page.reload({ waitUntil: 'networkidle' });
   check(
-    await until(page, async () => (await deck.locator('[data-face="front"]').count()) === 2),
+    await until(page, async () => (await deck.locator('[data-face="front"]').count()) === 3),
     '/: the unlocked cards are lost on the next visit',
   );
   await page.close();

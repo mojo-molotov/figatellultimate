@@ -7,11 +7,12 @@
  * Key design decisions:
  *     - One card per Corsicamon, in the order of their strip: a character and its card share an id.
  *     - The deck goes round: its place is any real number, and each card is seen by its shortest way to the front.
- *     - The front card and the one replacing it part to both sides, and change order where they no longer overlap: a
- *       card never passes through another.
+ *     - The cards stand in a row and slide along it, one card away for one card of drag: the front one stays under the
+ *       finger, and the next one is seen coming from its own side. No curve, no tilt, no change of depth: with them, a
+ *       reader could not tell that they had gone to the next card.
  *
  * Invariants, checked by `home-cards.test.ts`:
- *     - Two cards that trade the front are a whole card apart when their order changes.
+ *     - Cards move in a straight line at the pace of the drag, and never overlap.
  *     - A stored value written by hand or by another version unlocks only cards that exist.
  */
 import { DIALOGUE_IDS, type DialogueId } from './home-dialogue-state.ts';
@@ -22,39 +23,26 @@ export const HOME_CARDS_STORAGE_KEY = 'figatellultimate-home-cards';
 /** How long after a character starts talking its card turns over, in milliseconds: the time to read a few words. */
 export const UNLOCK_DELAY_MS = 700;
 
-/** How long the deck takes to bring another card to the front, in milliseconds. */
-export const DEAL_MS = 520;
+/** How long the deck takes to bring the card beside the front one, in milliseconds. */
+const DEAL_MS = 300;
 
-/** In card widths, the drag that brings the next card: the front one then follows the finger. */
-export const DRAG_SPAN = 1.4;
+/** From one card to the next, in card widths: the card itself, then the gap. A drag of as much brings the next one. */
+export const CARD_STEP = 1.04;
 
 /** From this many cards away from the front, a card is not drawn. */
-const HIDDEN_FROM = 3;
+const HIDDEN_FROM = 2;
 
-/** How a card rests, by its distance to the front: shift in card widths, fall in card heights, tilt in degrees. */
-const RESTS = [
-  { shift: 0, fall: 0, tilt: 0, scale: 1 },
-  { shift: 0.085, fall: 0.012, tilt: 4, scale: 0.94 },
-  { shift: 0.15, fall: 0.034, tilt: 7.5, scale: 0.88 },
-  { shift: 0.17, fall: 0.05, tilt: 9, scale: 0.84 },
-] as const;
-
-/** Of the width of a card, how far each of two cards goes aside at the middle of their exchange. */
-const ASIDE = 0.52;
+/** How much smaller the cards beside the front one are. */
+const BESIDE_SCALE = 0.94;
 
 /** How one card is seen. */
 export interface CardPose {
   /** Sideways, in card widths. */
   readonly x: number;
-  /** Down, in card heights. */
-  readonly y: number;
-  /** In degrees, clockwise. */
-  readonly tilt: number;
   readonly scale: number;
   readonly opacity: number;
-  /** How much the card is in the shade of those before it, from `0` to `1`. */
+  /** How much the card is in the shade, from `0` at the front to `1`. */
   readonly shade: number;
-  readonly order: number;
 }
 
 /**
@@ -78,30 +66,34 @@ export function offsetOf(index: number, place: number, count: number): number {
  * How a card is seen at a distance from the front.
  *
  * @param offset - Signed distance to the front, in cards.
- * @returns Its place, tilt, size and order.
+ * @returns Its place in the row, its size and its shade.
  *
  * @example
- * poseAt(0); // { x: 0, y: 0, tilt: 0, scale: 1, opacity: 1, shade: 0, order: 4 }
+ * poseAt(0); // { x: 0, scale: 1, opacity: 1, shade: 0 }
  */
 export function poseAt(offset: number): CardPose {
   const distance = Math.min(Math.abs(offset), HIDDEN_FROM);
-  const side = Math.sign(offset);
-  const near = Math.min(Math.floor(distance), RESTS.length - 2);
-  const share = distance - near;
-  const from = RESTS[near] ?? RESTS[0];
-  const to = RESTS[near + 1] ?? from;
-  const between = (start: number, end: number): number => start + (end - start) * share;
-  const aside = distance < 1 ? Math.sin(Math.PI * distance) * ASIDE : 0;
+  const beside = Math.min(distance, 1);
 
   return {
-    x: side * (between(from.shift, to.shift) + aside) || 0,
-    y: between(from.fall, to.fall),
-    tilt: side * between(from.tilt, to.tilt) || 0,
-    scale: between(from.scale, to.scale),
+    x: offset * CARD_STEP || 0,
+    scale: 1 - (1 - BESIDE_SCALE) * beside,
     opacity: Math.min(1, HIDDEN_FROM - distance),
-    shade: Math.min(1, distance / 2),
-    order: HIDDEN_FROM + 1 - Math.round(distance),
+    shade: beside,
   };
+}
+
+/**
+ * How long the deck takes to slide, by what is left of the way: a card let go near its place arrives at once.
+ *
+ * @param distance - In cards.
+ * @returns A duration in milliseconds.
+ *
+ * @example
+ * dealMs(1); // 300
+ */
+export function dealMs(distance: number): number {
+  return DEAL_MS * Math.max(0.5, Math.sqrt(Math.abs(distance)));
 }
 
 /**

@@ -1,17 +1,17 @@
 'use client';
 
 /**
- * The home page's deck of cards, held like a hand of cards: one per Corsicamon, face down until the reader has talked
+ * The home page's deck of cards, set side by side in a row: one per Corsicamon, face down until the reader has talked
  * to its character, then a preview of what a site can do.
  *
  *     `pending` card ──> the deck brings it to the front ──> it turns over ──> `onTurned`
  *
  * Key design decisions:
- *     - Opening a character is enough to unlock its card. The line that names the subject would leave a reader who
- *       opens the eight once with a deck that stays shut.
- *     - A card turns over only once the deck is in view, so that nobody misses it. Until then, the counter beside the
- *       title says that it is there and leads to it: under the open character, a laptop shows the title and little of
- *       the deck. Several cards unlocked meanwhile turn together, the last one shown.
+ *     - A character gives its card with its last line, whether the reader pressed for it or let it talk. Given at the
+ *       first press, the cards were all turned before anyone had read a word.
+ *     - A card turns over only once the deck is in view, so that nobody misses it. Nothing else on the screen says that
+ *       it waits: the turn is the message, and a screen reader is told. Several cards unlocked meanwhile turn
+ *       together, the last one shown.
  *     - Every card has the same size: the page below never moves.
  *     - A secret card says who holds it, in a button that opens that character: a keyboard or a screen reader needs
  *       nothing else than the deck. Only the front card can be reached.
@@ -35,7 +35,7 @@ import {
   type ReactNode,
 } from 'react';
 
-import { DEAL_MS, DRAG_SPAN, landingOf, offsetOf, poseAt, UNLOCK_DELAY_MS } from './home-cards-state';
+import { CARD_STEP, dealMs, landingOf, offsetOf, poseAt, UNLOCK_DELAY_MS } from './home-cards-state';
 import { DIALOGUE_PANELS, type DialogueId, type DialoguePanelSpec } from './home-dialogue-state';
 
 const COUNT = DIALOGUE_PANELS.length;
@@ -70,17 +70,12 @@ export function preloadCardScenes(): void {
 /** Localized texts rendered by `<HomeCards>`. */
 export interface HomeCardsCopy {
   readonly title: string;
-  readonly lead: string;
   /** Names a card still face down. */
   readonly secret: string;
   /** The button of a secret card, with `{name}`. */
   readonly listen: string;
   readonly previous: string;
   readonly next: string;
-  /** Counts the unlocked cards, with `{unlocked}` and `{count}`. */
-  readonly progress: string;
-  /** The button that leads to a card about to turn over, with `{title}`. */
-  readonly fresh: string;
   /** Read out as the front card changes, with `{rank}`, `{count}` and `{title}`. */
   readonly position: string;
   /** Read out as a card is unlocked, with `{name}` and `{title}`. */
@@ -99,18 +94,18 @@ interface CardStyle extends InkStyle {
 
 const mod = (place: number): number => ((Math.round(place) % COUNT) + COUNT) % COUNT;
 
-const ease = (share: number): number => (share < 0.5 ? 4 * share ** 3 : 1 - (2 - 2 * share) ** 3 / 2);
+/** Fast at once, then settling: a card let go by a finger never stops before it leaves. */
+const ease = (share: number): number => 1 - (1 - share) ** 3;
 
-function poseStyle(offset: number): Pick<CSSProperties, 'transform' | 'opacity' | 'visibility' | 'zIndex'> & {
+function poseStyle(offset: number): Pick<CSSProperties, 'transform' | 'opacity' | 'visibility'> & {
   readonly '--shade': number;
 } {
-  const { x, y, tilt, scale, opacity, shade, order } = poseAt(offset);
+  const { x, scale, opacity, shade } = poseAt(offset);
 
   return {
-    transform: `translate(${String(x * 100)}%, ${String(y * 100)}%) rotate(${String(tilt)}deg) scale(${String(scale)})`,
+    transform: `translateX(${String(x * 100)}%) scale(${String(scale)})`,
     opacity,
     visibility: opacity === 0 ? 'hidden' : 'visible',
-    zIndex: order,
     '--shade': shade,
   };
 }
@@ -291,12 +286,11 @@ export function HomeCards({
     for (const [index, card] of cardRefs.current.entries()) {
       if (card === null) continue;
 
-      const { transform, opacity, visibility, zIndex, '--shade': shade } = poseStyle(offsetOf(index, place, COUNT));
+      const { transform, opacity, visibility, '--shade': shade } = poseStyle(offsetOf(index, place, COUNT));
 
       card.style.setProperty('transform', String(transform));
       card.style.setProperty('opacity', String(opacity));
       card.style.setProperty('visibility', String(visibility));
-      card.style.setProperty('z-index', String(zIndex));
       card.style.setProperty('--shade', String(shade));
     }
   }, []);
@@ -316,7 +310,7 @@ export function HomeCards({
         return;
       }
 
-      const duration = DEAL_MS * Math.max(0.6, Math.sqrt(Math.abs(target - from)));
+      const duration = dealMs(target - from);
       let start: number | null = null;
 
       const step = (now: number): void => {
@@ -361,7 +355,6 @@ export function HomeCards({
   }, []);
 
   const waiting = pending.at(-1);
-  const waitingSpec = DIALOGUE_PANELS.find(({ id }) => id === waiting);
 
   const unlockedText =
     waiting === undefined
@@ -413,12 +406,6 @@ export function HomeCards({
       );
   };
 
-  const showDeck = (): void => {
-    // The button goes as the card turns over: the focus goes where the reader looks.
-    deckRef.current?.focus({ preventScroll: true });
-    deckRef.current?.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
-  };
-
   const cardWidth = (): number => cardRefs.current[0]?.offsetWidth ?? 1;
 
   const onPointerDown = ({ pointerId, clientX, clientY, isPrimary, button, timeStamp }: PointerEvent): void => {
@@ -463,7 +450,7 @@ export function HomeCards({
       return;
     }
 
-    const span = cardWidth() * DRAG_SPAN;
+    const span = cardWidth() * CARD_STEP;
     const elapsed = Math.max(1, timeStamp - drag.lastTime);
     const speed = ((drag.lastX - clientX) / span / elapsed) * 1000;
 
@@ -490,14 +477,14 @@ export function HomeCards({
     else step(landing > drag.rest ? 1 : -1);
   };
 
-  // The cards behind are inert: a press on one reaches the deck itself, on one side of the front card.
+  // The cards beside are inert: a press on one reaches the deck itself, on one side of the front card.
   const onDeckClick = ({ target, currentTarget, clientX }: MouseEvent): void => {
     if (target !== currentTarget) return;
 
     const box = currentTarget.getBoundingClientRect();
     const aside = clientX - (box.left + box.width / 2);
 
-    if (Math.abs(aside) > cardWidth() / 2 && Math.abs(aside) < cardWidth() * 0.65) step(aside > 0 ? 1 : -1);
+    if (Math.abs(aside) > cardWidth() / 2) step(aside > 0 ? 1 : -1);
   };
 
   return (
@@ -506,21 +493,6 @@ export function HomeCards({
         <h3 data-slot="mdx-h3" id="home-cards-title">
           {copy.title}
         </h3>
-        <p data-slot="mdx-p">{copy.lead}</p>
-        <div data-slot="cards-progress">
-          {waitingSpec === undefined ? (
-            <span>
-              {copy.progress.replace('{unlocked}', String(unlocked.length)).replace('{count}', String(COUNT))}
-            </span>
-          ) : (
-            <button key={waitingSpec.id} type="button" style={inkOf(waitingSpec)} onClick={showDeck}>
-              {copy.fresh.replace('{title}', copy.items[waitingSpec.id].title)}
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
-                <path d="m5 9 7 7 7-7" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-              </svg>
-            </button>
-          )}
-        </div>
       </div>
 
       <div data-slot="cards-interactive">
@@ -571,8 +543,14 @@ export function HomeCards({
         </ul>
         <div data-slot="cards-controls">
           <button type="button" data-slot="cards-arrow" aria-label={copy.previous} onClick={() => step(-1)}>
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
-              <path d="m15 5-7 7 7 7" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+              <path
+                d="m15 5-7 7 7 7"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
             </svg>
           </button>
           <div data-slot="cards-pips" aria-hidden="true">
@@ -586,8 +564,14 @@ export function HomeCards({
             ))}
           </div>
           <button type="button" data-slot="cards-arrow" aria-label={copy.next} onClick={() => step(1)}>
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
-              <path d="m9 5 7 7-7 7" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+              <path
+                d="m9 5 7 7-7 7"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
             </svg>
           </button>
         </div>

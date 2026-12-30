@@ -1,10 +1,10 @@
 'use client';
 
 /**
- * The home page's Corsicamons and their deck of cards: a character the reader opens gives its card.
+ * The home page's Corsicamons and their deck of cards: a character heard to its last line gives its card.
  *
- *     a press on a character ──> `unlockCard` ──> pending until the deck has turned the card over
- *     a press on a secret card ──> the dialogue opens its character ──> the same path
+ *     a character's last line ──> `unlockCard` ──> pending until the deck has turned the card over
+ *     a press on a secret card ──> the dialogue opens its character, at its first line or where it stopped
  */
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 
@@ -40,17 +40,20 @@ export function HomeShowcase({
     setPending([]);
   }, []);
 
-  const give = (id: DialogueId): void => {
-    if (unlocked.includes(id)) return;
+  const give = useCallback(
+    (id: DialogueId): void => {
+      if (unlocked.includes(id)) return;
 
-    preloadCardScenes();
-    setPending((waiting) => [...waiting, id]);
-    unlockCard(id);
-  };
+      preloadCardScenes();
+      setPending((waiting) => [...waiting, id]);
+      unlockCard(id);
+    },
+    [unlocked],
+  );
 
   return (
     <>
-      <HomeDialogue ref={dialogueRef} copy={dialogue} onTalk={give} />
+      <HomeDialogue ref={dialogueRef} copy={dialogue} onHeard={give} />
       <HomeCards
         copy={cards}
         cast={dialogue.cast}

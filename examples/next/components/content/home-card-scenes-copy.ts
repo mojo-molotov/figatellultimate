@@ -1,23 +1,26 @@
 /**
- * Texts and figures of the previews on the home page's cards (`home-card-scenes.tsx`).
+ * Texts and figures of the previews on the home page's cards (`home-card-scenes.tsx`): a travel magazine made up for
+ * them, with the titles, the table and the chart that a site of that kind publishes.
  *
- * The posts shown are posts of this site: `home-cards.test.ts` compares their titles, pictures and summaries with the
- * content. They are not in the messages, which the page itself carries: a preview is loaded with the first card.
+ * Not the posts of this site's blog: those are placeholders, and a visitor who reads « La farine du build » on a card
+ * looks for a meaning instead of seeing what the card shows. `home-cards.test.ts` keeps them out. The texts are not in
+ * the messages, which the page itself carries: a preview is loaded with the first card.
  */
 
-/** A post of this site, as its frontmatter gives it. */
+/** A post of the magazine: its cover shows what its title says. */
 export interface ScenePost {
-  /** Its file under `content/blog`, without its language nor its extension. */
-  readonly file: string;
   readonly cover: string;
   readonly title: string;
   readonly summary: string;
 }
 
+/** The six posts of the magazine. */
+export type ScenePostName = 'aurora' | 'train' | 'reef' | 'ski' | 'birds' | 'lakes';
+
 /** The texts of the previews in one language. */
 export interface CardScenesCopy {
   readonly nav: { readonly docs: string; readonly blog: string };
-  readonly posts: Readonly<Record<'harbor' | 'chestnut' | 'harvest' | 'fiadone' | 'flour' | 'coppa', ScenePost>>;
+  readonly posts: Readonly<Record<ScenePostName, ScenePost>>;
   readonly read: string;
   readonly brand: {
     readonly group: string;
@@ -28,28 +31,29 @@ export interface CardScenesCopy {
     readonly names: readonly [string, string, string];
   };
   readonly table: { readonly head: readonly string[]; readonly rows: readonly (readonly string[])[] };
-  readonly layouts: { readonly centered: string; readonly full: string };
+  readonly layouts: { readonly centered: string; readonly full: string; readonly text: string };
   readonly footer: { readonly theirs: string; readonly yours: string; readonly sign: string; readonly note: string };
   readonly chart: {
     readonly title: string;
     readonly before: string;
     readonly after: string;
-    readonly days: readonly [string, string];
-    readonly unit: string;
+    /** What the button asks, on a weekday then at the weekend: it leads to the other one. */
+    readonly asks: readonly [string, string];
+    readonly units: readonly [string, string];
   };
-  readonly share: { readonly author: string; readonly message: string };
+  readonly share: { readonly author: string; readonly message: string; readonly domain: string };
 }
 
-/** Naps a day, on a weekday then on a Sunday. */
-export const NAPS = [
-  { id: 'figatellu', naps: [2, 4] },
-  { id: 'castagna', naps: [1, 3] },
-  { id: 'casu-martzu', naps: [3, 5] },
-  { id: 'pietra', naps: [2, 6] },
-  { id: 'fiadone', naps: [4, 5] },
+/** Visits by hour, in thousands, on a weekday then at the weekend. */
+export const VISITS = [
+  { hour: 8, visits: [4, 1] },
+  { hour: 12, visits: [3, 6] },
+  { hour: 16, visits: [2, 5] },
+  { hour: 20, visits: [6, 4] },
+  { hour: 22, visits: [5, 3] },
 ] as const;
 
-/** Three brands a site could have, each a color, a font and a radius. */
+/** Three styles a reader could like, each a color, a font and a radius. */
 export const BRANDS = [
   { accent: '#0f766e', font: "Georgia, 'Times New Roman', serif", fontName: 'Georgia', radius: 0.25 },
   {
@@ -66,145 +70,149 @@ export const CARD_SCENES_COPY: Readonly<Record<'en' | 'fr', CardScenesCopy>> = {
   fr: {
     nav: { docs: 'Documentation', blog: 'Blog' },
     posts: {
-      harbor: {
-        file: 'maquis/corsicamon/castagna-in-a-tournament',
+      aurora: {
         cover: '/covers/placeholder-63.jpeg',
-        title: 'Castagna en tournoi',
-        summary: 'Tout sur Castagna\u00a0: son habitat dans le maquis, ses attaques, et le kvas qu’il préfère.',
+        title: 'Voir les aurores boréales sans se ruiner',
+        summary: 'Où aller, quand partir et combien prévoir pour une semaine en Laponie.',
       },
-      chestnut: {
-        file: 'maquis/chestnut-grove/chestnut-compiled-by-hand',
-        cover: '/covers/placeholder-208.jpeg',
-        title: 'La châtaigne compilée à la main',
-        summary: 'Dans la châtaigneraie, la châtaigne compilée à la main.',
-      },
-      harvest: {
-        file: 'maquis/chestnut-grove/harvest-that-delayed-work',
-        cover: '/covers/placeholder-256.jpeg',
-        title: 'La récolte qui a retardé le chantier',
-        summary: 'Dans la châtaigneraie, la récolte qui a retardé le chantier.',
-      },
-      fiadone: {
-        file: 'maquis/corsicamon/evolving-fiadone-without-spilling-your-kvass',
-        cover: '/covers/placeholder-142.jpeg',
-        title: 'Faire évoluer Fiadone sans renverser son kvas',
-        summary: 'Tout sur Fiadone\u00a0: son habitat dans le maquis, ses attaques, et le kvas qu’il préfère.',
-      },
-      flour: {
-        file: 'maquis/chestnut-grove/flour-of-build',
-        cover: '/covers/placeholder-158.jpeg',
-        title: 'La farine du build',
-        summary: 'Dans la châtaigneraie, la farine du build.',
-      },
-      coppa: {
-        file: 'maquis/corsicamon/coppa-strengths-and-weaknesses',
+      train: {
         cover: '/covers/placeholder-59.jpeg',
-        title: 'Coppa\u00a0: forces et faiblesses',
-        summary: 'Tout sur Coppa\u00a0: son habitat dans le maquis, ses attaques, et le kvas qu’il préfère.',
+        title: 'Traverser l’Europe en train de nuit',
+        summary: 'Les lignes, les couchettes, et ce qu’il faut réserver à l’avance.',
+      },
+      reef: {
+        cover: '/covers/placeholder-226.jpeg',
+        title: 'Débuter la plongée\u00a0: le guide',
+        summary: 'Les niveaux, le matériel et les bons endroits pour une première fois.',
+      },
+      ski: {
+        cover: '/covers/placeholder-34.jpeg',
+        title: 'Apprendre à skier à l’âge adulte',
+        summary: 'Choisir sa station, ses cours et son matériel dès le premier jour.',
+      },
+      birds: {
+        cover: '/covers/placeholder-238.jpeg',
+        title: 'Photographier les oiseaux\u00a0: les bases',
+        summary: 'Les réglages, la distance et les heures où la lumière vous aide.',
+      },
+      lakes: {
+        cover: '/covers/placeholder-256.jpeg',
+        title: 'Cinq lacs où passer l’été',
+        summary: 'Baignade, randonnées et campings, loin de la foule.',
       },
     },
     read: 'Lire l’article',
     brand: {
-      group: 'Essayer une marque',
+      group: 'Style affiché',
       color: 'Couleur',
       font: 'Police',
       corners: 'Arrondi',
       names: ['Sapin', 'Framboise', 'Encre'],
     },
     table: {
-      head: ['Corsicamon', 'Type', 'Attaque favorite'],
+      head: ['Niveau', 'Profondeur', 'Durée'],
       rows: [
-        ['Figatellu', 'Charcuterie', 'Grillade éternelle'],
-        ['Pietra', 'Boisson, dessert', 'Mousse dorée'],
-        ['Casu Martzu', 'Fromage, insecte', 'Bug en production'],
+        ['Baptême', '6 m', '30 minutes'],
+        ['Open Water', '18 m', '4 jours'],
+        ['Advanced', '30 m', '2 jours'],
       ],
     },
-    layouts: { centered: 'Centré', full: 'Plein' },
+    layouts: {
+      centered: 'Centré',
+      full: 'Plein',
+      text: 'Commencez dans un parc. Les oiseaux y laissent approcher les promeneurs.',
+    },
     footer: {
       theirs: 'Le pied de page du thème',
       yours: 'Le vôtre',
-      sign: 'Fait à Corte',
-      note: 'Entre deux siestes et trois figatelli.',
+      sign: 'Carnets de route',
+      note: 'Un voyage par mois, dans votre boîte mail.',
     },
     chart: {
-      title: 'Qui fait le plus de siestes\u00a0?',
-      before: 'Nous avons compté pendant un mois, depuis la place Paoli.',
-      after: 'Le dimanche, Pietra prend la tête sans se lever.',
-      days: ['En semaine', 'Le dimanche'],
-      unit: 'siestes par jour',
+      title: 'À quelle heure nos lecteurs nous lisent',
+      before: 'Un mois de visites, heure par heure.',
+      after: 'Le week-end, le pic passe du soir à midi.',
+      asks: ['Et le week-end\u00a0?', 'Et en semaine\u00a0?'],
+      units: ['milliers de visites, en semaine', 'milliers de visites, le week-end'],
     },
-    share: { author: 'Igor', message: 'Le tournoi que personne n’a vu venir. Les photos valent le détour.' },
+    share: {
+      author: 'Igor',
+      message: 'Une semaine en Laponie sans vider son compte\u00a0? On a fait le calcul.',
+      domain: 'votre-site.fr',
+    },
   },
   en: {
     nav: { docs: 'Documentation', blog: 'Blog' },
     posts: {
-      harbor: {
-        file: 'maquis/corsicamon/castagna-in-a-tournament',
+      aurora: {
         cover: '/covers/placeholder-63.jpeg',
-        title: 'Castagna in a tournament',
-        summary: 'All about Castagna: its habitat in the maquis, its moves, and the kvass it prefers.',
+        title: 'See the northern lights on a budget',
+        summary: 'Where to go, when to leave and what a week in Lapland costs.',
       },
-      chestnut: {
-        file: 'maquis/chestnut-grove/chestnut-compiled-by-hand',
-        cover: '/covers/placeholder-208.jpeg',
-        title: 'The chestnut compiled by hand',
-        summary: 'In the chestnut grove, the chestnut compiled by hand.',
-      },
-      harvest: {
-        file: 'maquis/chestnut-grove/harvest-that-delayed-work',
-        cover: '/covers/placeholder-256.jpeg',
-        title: 'The harvest that delayed the work',
-        summary: 'In the chestnut grove, the harvest that delayed the work.',
-      },
-      fiadone: {
-        file: 'maquis/corsicamon/evolving-fiadone-without-spilling-your-kvass',
-        cover: '/covers/placeholder-142.jpeg',
-        title: 'Evolving Fiadone without spilling your kvass',
-        summary: 'All about Fiadone: its habitat in the maquis, its moves, and the kvass it prefers.',
-      },
-      flour: {
-        file: 'maquis/chestnut-grove/flour-of-build',
-        cover: '/covers/placeholder-158.jpeg',
-        title: 'The flour of the build',
-        summary: 'In the chestnut grove, the flour of the build.',
-      },
-      coppa: {
-        file: 'maquis/corsicamon/coppa-strengths-and-weaknesses',
+      train: {
         cover: '/covers/placeholder-59.jpeg',
-        title: 'Coppa: strengths and weaknesses',
-        summary: 'All about Coppa: its habitat in the maquis, its moves, and the kvass it prefers.',
+        title: 'Across Europe by night train',
+        summary: 'The routes, the berths, and what to book ahead.',
+      },
+      reef: {
+        cover: '/covers/placeholder-226.jpeg',
+        title: 'Learn to dive: the guide',
+        summary: 'The levels, the gear and the right places for a first time.',
+      },
+      ski: {
+        cover: '/covers/placeholder-34.jpeg',
+        title: 'Learning to ski as an adult',
+        summary: 'Pick your resort, your lessons and your gear from day one.',
+      },
+      birds: {
+        cover: '/covers/placeholder-238.jpeg',
+        title: 'Bird photography: the basics',
+        summary: 'The settings, the distance and the hours when the light helps you.',
+      },
+      lakes: {
+        cover: '/covers/placeholder-256.jpeg',
+        title: 'Five lakes for the summer',
+        summary: 'Swimming, hikes and campsites, away from the crowds.',
       },
     },
     read: 'Read the post',
     brand: {
-      group: 'Try a brand',
+      group: 'Style shown',
       color: 'Color',
       font: 'Font',
       corners: 'Corners',
       names: ['Pine', 'Raspberry', 'Ink'],
     },
     table: {
-      head: ['Corsicamon', 'Type', 'Favourite move'],
+      head: ['Level', 'Depth', 'Time'],
       rows: [
-        ['Figatellu', 'Charcuterie', 'Eternal grill'],
-        ['Pietra', 'Drink, dessert', 'Golden froth'],
-        ['Casu Martzu', 'Cheese, bug', 'Bug in production'],
+        ['First dive', '6 m', '30 minutes'],
+        ['Open Water', '18 m', '4 days'],
+        ['Advanced', '30 m', '2 days'],
       ],
     },
-    layouts: { centered: 'Centered', full: 'Full' },
+    layouts: {
+      centered: 'Centered',
+      full: 'Full',
+      text: 'Start in a park. The birds there let walkers come close.',
+    },
     footer: {
       theirs: 'The theme’s footer',
       yours: 'Yours',
-      sign: 'Made in Corte',
-      note: 'Between two naps and three figatelli.',
+      sign: 'Travel notes',
+      note: 'One trip a month, in your inbox.',
     },
     chart: {
-      title: 'Who takes the most naps?',
-      before: 'We counted for a month, from Paoli square.',
-      after: 'On Sundays, Pietra takes the lead without getting up.',
-      days: ['Weekdays', 'Sundays'],
-      unit: 'naps a day',
+      title: 'When our readers read us',
+      before: 'A month of visits, hour by hour.',
+      after: 'At the weekend, the peak moves from evening to noon.',
+      asks: ['And at the weekend?', 'And on weekdays?'],
+      units: ['thousand visits, on weekdays', 'thousand visits, at the weekend'],
     },
-    share: { author: 'Igor', message: 'The tournament nobody saw coming. Worth it for the pictures alone.' },
+    share: {
+      author: 'Igor',
+      message: 'A week in Lapland without emptying your account? We did the maths.',
+      domain: 'your-site.com',
+    },
   },
 };

@@ -217,16 +217,17 @@ export interface HomeDialogueHandle {
 /**
  * Interactive Corsicamon dialogue strip with desktop flex accordion, bust framing, emotion swaps and mobile card.
  *
- * @param props - Localized cast dialogue and UI labels, and what to do when the reader opens a character.
+ * @param props - Localized cast dialogue and UI labels, and what to do once a character has said its last line.
  * @returns The dialogue section (`data-slot="home-dialogue"`).
  */
 export function HomeDialogue({
   copy,
-  onTalk,
+  onHeard,
   ref,
 }: {
   readonly copy: HomeDialogueCopy;
-  readonly onTalk?: ((id: DialogueId) => void) | undefined;
+  /** Called as a character says its last line, pressed for or on its own. */
+  readonly onHeard?: ((id: DialogueId) => void) | undefined;
   readonly ref?: Ref<HomeDialogueHandle> | undefined;
 }): ReactNode {
   const desktop = useMedia(DESKTOP_WIDTH_MEDIA, false);
@@ -337,12 +338,16 @@ export function HomeDialogue({
 
   const speak = useCallback(
     (id: DialogueId): void => {
+      const next = selectOrAdvanceDialogue(state, id, lineCounts);
+
       setLeavingId(null);
-      setState((current) => selectOrAdvanceDialogue(current, id, lineCounts));
+      setState(next);
       setBubbleTick((tick) => tick + 1);
       setRevealedCount(progressiveWords ? 1 : Number.POSITIVE_INFINITY);
+
+      if (next.lineIndex[id] === lineCounts[id] - 1) onHeard?.(id);
     },
-    [lineCounts, progressiveWords],
+    [lineCounts, onHeard, progressiveWords, state],
   );
 
   useEffect(() => {
@@ -432,14 +437,14 @@ export function HomeDialogue({
     setAutomatic(false);
     speak(id);
     playBubbleSfx();
-    onTalk?.(id);
   };
 
   useImperativeHandle(ref, () => ({
     listenTo: (id) => {
       handleSelect(id);
       triggerRefs.current[DIALOGUE_IDS.indexOf(id)]?.focus({ preventScroll: true });
-      stageRef.current?.scrollIntoView({ block: 'nearest', behavior: reducedMotion ? 'auto' : 'smooth' });
+      // In the middle of the screen: at its nearest edge, the character stopped under the bar of the steps.
+      stageRef.current?.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
     },
   }));
 

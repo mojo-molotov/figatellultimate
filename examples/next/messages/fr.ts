@@ -405,7 +405,7 @@ export const journey = {
   },
   intro: {
     label: 'Un site que vous aimez créer',
-    title: 'Retrouvez vos dimanches.',
+    title: 'Retrouvez vos dimanches',
     promise: 'Votre blog ou votre doc, sur Next.js',
     bubbles: [
       'Écrivez dans de simples fichiers',
@@ -452,10 +452,10 @@ export const journey = {
   },
   customize: {
     label: 'Un style qui vous ressemble',
-    title: 'Donnez votre couleur à votre site.',
+    title: 'Donnez votre couleur à votre site',
   },
   dialogue: {
-    title: 'La bande du maquis a son mot à dire.',
+    title: 'La bande du maquis a son mot à dire',
     lead: 'Cliquez sur un Corsicamon pour l’écouter, puis cliquez encore pour faire défiler ses répliques.',
     next: 'Suivant',
     cast: {
@@ -485,7 +485,7 @@ export const journey = {
         lines: [
           {
             mood: 'smiling',
-            text: 'Votre marque a sa couleur\u00a0? Vous l’écrivez à un seul endroit.',
+            text: 'Vous avez une couleur préférée\u00a0? Vous l’écrivez à un seul endroit.',
           },
           {
             mood: 'winking',
@@ -630,27 +630,24 @@ export const journey = {
     },
   },
   cards: {
-    title: 'Chaque Corsicamon cache une carte.',
-    lead: 'Écoutez-le\u00a0: sa carte se retourne et vous montre ce que votre site saura faire.',
+    title: 'Huit idées à piquer pour votre site',
     secret: 'Carte secrète',
-    listen: 'Écouter {name}',
+    listen: 'Écouter {name} jusqu’au bout',
     previous: 'Carte précédente',
     next: 'Carte suivante',
-    progress: 'Cartes\u00a0: {unlocked} sur {count}',
-    fresh: 'Nouvelle carte\u00a0: {title}',
     position: 'Carte {rank} sur {count}\u00a0: {title}',
     unlocked: '{name} vous donne sa carte\u00a0: {title}',
     items: {
       figatellu: {
         title: 'Thèmes',
-        text: 'Trois palettes, claires et sombres. Vos lecteurs choisissent la leur.',
+        text: 'Trois palettes en exemple. Ajoutez les vôtres, autant que vous voulez.',
       },
       'donkey-sausage': {
-        title: 'Votre marque',
-        text: 'Une couleur, une police, un arrondi, et toutes les pages vous ressemblent.',
+        title: 'À votre goût',
+        text: 'Couleurs, polices, mise en page, composants\u00a0: tout se change, rien ne vous est imposé.',
       },
       castagna: {
-        title: 'Tous les écrans',
+        title: 'Aussi beau sur mobile',
         text: 'Le menu tient dans un bouton, le grand tableau défile.',
       },
       'casu-martzu': {
@@ -667,7 +664,7 @@ export const journey = {
       },
       fiadone: {
         title: 'React',
-        text: 'Un graphique qui répond, posé entre deux paragraphes. Essayez-le.',
+        text: 'Vos lecteurs jouent avec vos chiffres au lieu de les survoler.',
       },
       prisuttu: {
         title: 'Open Graph',
@@ -676,7 +673,7 @@ export const journey = {
     },
   },
   prompts: {
-    title: 'Confiez la suite à votre assistant IA.',
+    title: 'Confiez la suite à votre assistant IA',
     siteNameLabel: 'Le nom de votre site',
     siteNamePlaceholder: 'Votre site',
     items: [

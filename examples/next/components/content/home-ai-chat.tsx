@@ -6,8 +6,8 @@
  *
  * Key design decisions:
  *     - It is one picture to assistive technology, with a name: letters announced one by one would be noise.
- *     - It plays in view only, and waits while the pointer is in the box, so that a word can be hovered in peace. The
- *       effects are CSS alone (`globals.css`).
+ *     - It plays in view only, and nothing the pointer does stops it: a hovered word plays its effect, in CSS alone
+ *       (`globals.css`), while the typing goes on.
  *     - Before hydration, without scripts and with reduced motion, it shows the first prompt and its whole answer.
  *     - The effects under the pointer are always there, invisible: they come and go by transitions. Mounted or animated
  *       on hover alone, they were cut short the moment the pointer left.
@@ -128,7 +128,6 @@ export function HomeAiChat({ copy }: { readonly copy: HomeAiChatCopy }): ReactNo
 
   const reducedMotion = useMedia(REDUCED_MOTION_MEDIA, true);
   const [inView, setInView] = useState(false);
-  const [hovered, setHovered] = useState(false);
 
   /** Prompts begun since the page opened, and the frame of the last one; `null`, its last frame. */
   const [scene, setScene] = useState<{ readonly count: number; readonly frame: number | null }>({
@@ -162,7 +161,7 @@ export function HomeAiChat({ copy }: { readonly copy: HomeAiChatCopy }): ReactNo
     };
   }, []);
 
-  const playing = inView && !hovered && !reducedMotion;
+  const playing = inView && !reducedMotion;
 
   useEffect(() => {
     if (!playing) return undefined;
@@ -230,16 +229,7 @@ export function HomeAiChat({ copy }: { readonly copy: HomeAiChatCopy }): ReactNo
           })}
         </div>
       </div>
-      <div
-        data-slot="ai-chat-box"
-        data-sent={sent && replied === 0}
-        onPointerEnter={() => {
-          setHovered(true);
-        }}
-        onPointerLeave={() => {
-          setHovered(false);
-        }}
-      >
+      <div data-slot="ai-chat-box" data-sent={sent && replied === 0}>
         <p data-slot="ai-chat-input">
           {typed === '' ? null : <ChatText text={typed} />}
           <span data-slot="ai-chat-caret" data-busy={playing && typed !== '' && wait < 300} />
