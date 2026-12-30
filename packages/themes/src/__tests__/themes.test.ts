@@ -238,6 +238,15 @@ describe('base.css', () => {
   const source = sourceOf('base');
   const rules = rulesOf(source);
 
+  it('keeps the line highlight stripe outside the first code token @allure.label.tag:accessibility', () => {
+    const line = "[data-slot='code-block-pre'] .line.highlighted";
+    const stripe = rules.find(({ selector }) => selector === line + '::before')?.body;
+
+    expect(rules.find(({ selector }) => selector === line)?.body).not.toContain('box-shadow: inset');
+    expect(stripe).toContain('inset-inline-start: -0.65rem');
+    expect(stripe).toContain('border-inline-start: 3px solid');
+  });
+
   it('is shared: no theme gate, no color of its own outside the print margins', () => {
     // No gate (`[data-site-theme='…']`): the change of theme's own mark (`data-site-theme-switch`) is shared.
     expect(source).not.toMatch(/\[data-site-theme=/);

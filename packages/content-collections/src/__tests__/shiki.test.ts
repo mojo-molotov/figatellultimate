@@ -7,9 +7,9 @@ type Tree = Parameters<ReturnType<typeof rehypeHighlight>>[0];
 const THEMES = { light: 'github-light', dark: 'github-dark' } as const;
 
 /** A page holding one block per `[language, code]`, as the MDX compiler gives it to rehype plugins. */
-const pageOf = (...blocks: readonly (readonly [language: string, code: string])[]): Tree => ({
+const pageOf = (...blocks: readonly (readonly [language: string, code: string, meta?: string])[]): Tree => ({
   type: 'root',
-  children: blocks.map(([language, value]) => ({
+  children: blocks.map(([language, value, meta]) => ({
     type: 'element',
     tagName: 'pre',
     properties: {},
@@ -17,6 +17,7 @@ const pageOf = (...blocks: readonly (readonly [language: string, code: string])[
       {
         type: 'element',
         tagName: 'code',
+        ...(meta === undefined ? {} : { data: { meta } }),
         properties: { className: [`language-${language}`] },
         children: [{ type: 'text', value }],
       },
@@ -49,6 +50,37 @@ const PAGES = {
 };
 
 describe('rehypeHighlight', () => {
+  it('labels the file and marks only the requested one-based lines while preserving site transformers', async () => {
+    const meta = JSON.stringify({ filename: 'my file.ts', highlight: [2, 0, 9, '1'] });
+    const page = pageOf(['ts', 'const a = 1;\nconst b = 2;', meta]);
+
+    const html = await colored(page, 'auto-optimized', {
+      transformers: [
+        {
+          pre(node) {
+            node.properties['data-site'] = 'kept';
+          },
+        },
+      ],
+    });
+
+    expect(html).toContain('"data-filename":"my file.ts"');
+    expect(html).toContain('"data-site":"kept"');
+    expect(html.match(/"role":"mark"/g)).toHaveLength(1);
+    expect(html).toContain('highlighted');
+    expect(html.indexOf('highlighted')).toBeGreaterThan(html.indexOf('const'));
+    expect(html.indexOf('highlighted')).toBeLessThan(html.lastIndexOf('const'));
+  });
+
+  it.each(['npm', '{invalid}', '{"filename":4,"highlight":"1"}'])(
+    'leaves unrelated fence metadata %s alone',
+    async (meta) => {
+      const page = pageOf(['ts', 'let i = 1;', meta]);
+
+      expect(await colored(page, 'auto-optimized')).toBe(await colored(pageOf(['ts', 'let i = 1;']), 'auto-optimized'));
+    },
+  );
+
   it('colors a page as Shiki with every language does, whatever was compiled before it', async () => {
     const names = Object.entries(PAGES);
     const optimized = new Map<string, string>();
