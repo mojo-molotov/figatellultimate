@@ -8,7 +8,7 @@ import { createMdxTransform, type CacheFn } from '../mdx.js';
 
 const page = {
   _meta: { filePath: 'page.mdx', fileName: 'page.mdx', extension: 'mdx', path: 'page', directory: '' },
-  content: 'Note[^citation-1]. First [@a], again [@a]. `[@missing]` [link [@missing]](/x)\n\n[^citation-1]: Written.',
+  content: 'Note[^citation-a]. First [@a], again [@a]. `[@missing]` [link [@missing]](/x)\n\n[^citation-a]: Written.',
 };
 
 function descendants(node: HastNode): HastNode[] {
@@ -133,10 +133,53 @@ it('keeps the numbers of the notes out of the headings and their anchors', async
   ]);
 });
 
-it('gives the Markdown for LLMs the same sources', () => {
-  const markdown = llmsMarkdownOf('See [@a], not \\[@b].', { remarkPlugins: [[remarkCitations, { a: 'Atlas' }]] });
+/** A page's Markdown for LLMs, with these sources. */
+const forLlms = (content: string, components = {}) =>
+  llmsMarkdownOf(content, {
+    components,
+    remarkPlugins: [[remarkCitations, { a: 'Atlas', A: 'Upper', b: 'Book', 'a b': 'Spaced' }]],
+  });
 
-  expect(markdown).toBe('See [^citation-1], not \\[@b].\n\n[^citation-1]: Atlas\n');
+it('gives the Markdown for LLMs the same sources', () => {
+  expect(forLlms('See [@a], not \\[@b].')).toBe('See [^citation-a], not \\[@b].\n\n[^citation-a]: Atlas\n');
+});
+
+it('names a source by its key, so that pages joined in one file never swap theirs', () => {
+  const joined = ['[@a]', '[@b]', '[@A]', '[@a b]'].map((page) => forLlms(page)).join('\n');
+  const sources = [...joined.matchAll(/^\[\^(.+)\]: (.+)$/gm)].map(([, name, source]) => [name, source]);
+
+  expect(sources.map(([, source]) => source)).toEqual(['Atlas', 'Book', 'Upper', 'Spaced']);
+  expect(new Set(sources.map(([name]) => name?.toLowerCase())).size).toBe(4);
+});
+
+it.each([
+  ['an email address', 'Write \\[@zz] at docs/me@x.com, then [@a].'],
+  ['a bare address', '**Bold** \\[@zz] on site:www.x.com, then [@a].'],
+  ['a component', '<Note title="[@zz]">Write \\[@zz] to docs/me@x.com, then [@a].</Note>'],
+  ['an escaped @', 'Write [\\@zz], then [@a].'],
+  ['an entity', 'Write &#91;@zz], then [@a].'],
+])('keeps an escaped marker beside %s', async (_, content) => {
+  const { nodes, text } = await rendered(content);
+
+  expect(text).toContain('[@zz]');
+  expect(text).toContain('Atlas');
+  expect(nodes.filter((node) => node.properties?.['dataFootnoteRef'] !== undefined)).toHaveLength(1);
+});
+
+it('leaves out of the Markdown for LLMs a note that only a removed passage cites', () => {
+  const markdown = forLlms(
+    [
+      'Text [@b] <llm-exclude>and [@a], or [^mine]</llm-exclude> <Gone>[@A]</Gone> <Kept>[@a b]</Kept> end.',
+      '[^mine]: For readers, as [^other] says.',
+      '[^other]: Too.',
+      '[^unused]: Written.',
+    ].join('\n\n'),
+    { Gone: () => '', Kept: (_: unknown, content: string) => content },
+  );
+
+  for (const kept of ['Book', 'Spaced', 'Written.']) expect(markdown).toContain(kept);
+
+  for (const gone of ['Atlas', 'Upper', 'For readers', 'Too.']) expect(markdown).not.toContain(gone);
 });
 
 it('keys cached pages by their labels and source data', async () => {
