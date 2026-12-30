@@ -2261,10 +2261,45 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
     const barSearch = bar.locator('[data-slot="journey-search"]');
 
     check(!(await barSearch.isVisible()), layout + ': the step bar repeats the search under the navbar');
-    await home.evaluate(() => window.scrollTo(0, 200));
-    await barSearch.waitFor({ state: 'visible' });
+
+    // They come one at a time: the appearance, the search well after it, then the action.
+    const arrivals = await home.evaluate(async () => {
+      const names = ['appearance', 'search', 'action'];
+      const at: Record<string, number> = {};
+      const shades = new Set<number>();
+
+      for (let scroll = 0; scroll <= 2000 && Object.keys(at).length < names.length; scroll += 20) {
+        window.scrollTo({ top: scroll, behavior: 'instant' });
+
+        for (let frame = 0; frame < 3; frame += 1) await new Promise(requestAnimationFrame);
+
+        for (const name of names) {
+          const button = document.querySelector<HTMLElement>(`[data-slot="journey-${name}"]`);
+
+          if (button?.dataset['hidden'] === 'false') at[name] ??= scroll;
+
+          if (name === 'search') shades.add(Number(button?.style.opacity));
+        }
+      }
+
+      window.scrollTo({ top: (at['action'] ?? 0) - 20, behavior: 'instant' });
+
+      return {
+        shades: shades.size,
+        appearance: at['appearance'] ?? NaN,
+        search: at['search'] ?? NaN,
+        action: at['action'] ?? NaN,
+      };
+    });
+
     check(
-      !(await bar.locator('[data-slot="journey-action"]').isVisible()),
+      arrivals.shades > 5 && arrivals.search - arrivals.appearance >= 100 && arrivals.action - arrivals.search >= 100,
+      `${layout}: the step bar’s buttons do not fade in one after the other (${JSON.stringify(arrivals)})`,
+    );
+    await barSearch.waitFor({ state: 'visible' });
+    // Passed by the measure above, it fades out first.
+    check(
+      await until(home, async () => !(await bar.locator('[data-slot="journey-action"]').isVisible())),
       layout + ': the step bar action appeared before the hero CTA scrolled out of view',
     );
     await barSearch.click();
@@ -2352,16 +2387,6 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
         (await intro.evaluate((video: HTMLVideoElement) => !video.controls && !video.muted && video.playsInline)) &&
           (await home.locator('[data-slot="hero-tv-close"]').count()) === 0,
         layout + ': TV intro can be skipped or lost its inline audio',
-      );
-      await bgmToggle.click();
-      check(
-        await intro.evaluate((video: HTMLVideoElement) => video.muted && !video.paused),
-        layout + ': muting the page must silence the clip without interrupting it',
-      );
-      await bgmToggle.click();
-      check(
-        await intro.evaluate((video: HTMLVideoElement) => !video.muted && !video.paused),
-        layout + ': turning sound back on must restore the playing clip',
       );
       await home.locator('[data-slot="hero-tv-stage"]').waitFor();
       check(
@@ -2453,7 +2478,7 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
         await one.click();
         starts.add(
           await promptsSection
-            .locator('[data-slot="code-block"]')
+            .locator('> [data-slot="code-block"]')
             .evaluate((block) =>
               Math.round(
                 (block.querySelector('pre')?.getBoundingClientRect().top ?? NaN) - block.getBoundingClientRect().top,
@@ -2741,7 +2766,8 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   const mascot = moving.locator('[data-slot="home-cta-mascot"]');
 
   // Without music, it wobbles under the pointer as the logo does; its top is clear of the button.
-  await mascot.hover({ position: { x: 60, y: 40 } });
+  // Forced: with music it dances, and Playwright would wait for it to stand still.
+  await mascot.hover({ position: { x: 60, y: 40 }, force: true });
   check(
     await mascot.evaluate(
       async (element) =>
@@ -2926,6 +2952,13 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   const secondPanel = dialogueSection.locator('[data-slot="dialogue-panel"]').nth(1);
   const line = dialogueSection.locator('[data-slot="dialogue-bubble"] p');
 
+  const faces = async () =>
+    dialogueSection
+      .locator('[data-slot="dialogue-panel"] [data-slot="dialogue-sprite"]:not([data-waiting])')
+      .evaluateAll((sprites) => sprites.map((sprite) => sprite.getAttribute('src')));
+
+  const facesOnArrival = await faces();
+
   await firstPanel.click();
   const firstLine = await line.textContent();
 
@@ -2985,14 +3018,69 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   );
 
   // The step's own heading is empty space: a press there closes the open character.
+  const heightOf = async () => dialogueSection.evaluate((section) => section.getBoundingClientRect().height);
+  const openHeight = await heightOf();
+
+  // Its bubble once vanished at once: the page below jumped. Read halfway through, whatever the machine's speed.
+  const halfway = dialogueSection.evaluate(async (section) => {
+    while (section.querySelector('[data-slot="dialogue-panel"][data-active="true"]') !== null)
+      await new Promise(requestAnimationFrame);
+
+    const bubble = section.querySelector('[data-slot="dialogue-bubble"]');
+
+    for (const motion of bubble?.getAnimations() ?? []) {
+      motion.pause();
+      motion.currentTime = Number(motion.effect?.getComputedTiming().duration) / 2;
+    }
+
+    const { height } = section.getBoundingClientRect();
+
+    const face = section
+      .querySelector('[data-slot="dialogue-panel"]:nth-child(2) [data-slot="dialogue-sprite"]:not([data-waiting])')
+      ?.getAttribute('src');
+
+    for (const motion of bubble?.getAnimations() ?? []) motion.play();
+
+    return { height, face };
+  });
+
+  const speakingFace = (await faces())[1];
+
   await moving.locator('#customize h2').click();
+  const { height: closing, face: closingFace } = await halfway;
+
+  check(
+    closingFace === speakingFace && speakingFace !== facesOnArrival[1],
+    `/: a character changes face before its panel is closed (${String(speakingFace)} → ${String(closingFace)})`,
+  );
+
+  await dialogueSection.locator('[data-slot="dialogue-bubble"]').waitFor({ state: 'detached' });
+  const closedHeight = await heightOf();
+
+  check(
+    closing < openHeight && closing > closedHeight,
+    `/: closing a character makes the page jump (${[openHeight, closing, closedHeight].map(Math.round).join(' → ')})`,
+  );
   check(
     (await dialogueSection.locator('[data-slot="dialogue-panel"][data-active="true"]').count()) === 0,
     '/: a press outside the characters leaves one open',
   );
 
+  // Closed, every character is as on arrival, whatever it said; opened again, the last one goes on from its line.
+  const facesOnceClosed = await faces();
+
+  await secondPanel.click();
+  const resumed = await count.textContent();
+
+  await moving.locator('#customize h2').click();
+  await dialogueSection.locator('[data-slot="dialogue-bubble"]').waitFor({ state: 'detached' });
+  check(
+    facesOnArrival.length === 8 && facesOnceClosed.join(' ') === facesOnArrival.join(' ') && resumed !== '1/4',
+    `/: a closed character keeps the face of its last line, or starts over (${String(resumed)}, ${facesOnceClosed.join(' ')})`,
+  );
+
   const promptsSection = moving.locator('#ai > [data-slot="home-prompts"]');
-  const promptText = promptsSection.locator('[data-slot="code-block-pre"]');
+  const promptText = promptsSection.locator('> [data-slot="code-block"] > [data-slot="code-block-pre"]');
 
   await promptsSection.scrollIntoViewIfNeeded();
   const unnamedPrompt = await promptText.textContent();
@@ -3001,7 +3089,17 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   const namedPrompt = await promptText.textContent();
 
   const blockHeights = await promptsSection.evaluate(async (section) => {
-    const block = section.querySelector('[data-slot="code-block"]');
+    const block = section.querySelector(':scope > [data-slot="code-block"]');
+    const choice = section.querySelector('[data-slot="prompts-choice"]');
+    const room = () => Math.round(section.getBoundingClientRect().height);
+
+    const middle = (element: Element | null) => {
+      const box = element?.getBoundingClientRect();
+
+      return (box?.top ?? NaN) + (box?.height ?? NaN) / 2;
+    };
+
+    const kept = room();
     const height = () => Math.round(block?.getBoundingClientRect().height ?? NaN);
     const before = height();
     const option = section.querySelector<HTMLElement>('[data-slot="prompts-option"]:last-child');
@@ -3025,14 +3123,55 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
 
     await new Promise(requestAnimationFrame);
 
-    return { before, between, after: height(), still: place() === placed };
+    return {
+      before,
+      between,
+      after: height(),
+      still: place() === placed && room() === kept,
+      offCenter: Math.round(Math.abs(middle(block) - middle(choice))),
+    };
   });
 
   check(
     blockHeights.between < blockHeights.before && blockHeights.between > blockHeights.after,
     `/: the prompt’s block jumps to its next height (${JSON.stringify(blockHeights)})`,
   );
-  check(blockHeights.still, '/: choosing another prompt moves its button or scrolls the page');
+  check(blockHeights.still, '/: choosing another prompt moves its button, the page below, or scrolls the page');
+  check(
+    blockHeights.offCenter <= 1,
+    `/: the shortest prompt is ${String(blockHeights.offCenter)}px off the middle of the choices`,
+  );
+
+  // The page stands still while the block changes height, then scrolls again.
+  await moving.mouse.move(700, 400);
+  const pageAt = async () => moving.evaluate(() => window.scrollY);
+
+  await promptsSection.locator('[data-slot="prompts-option"]').first().click();
+  const heldAt = await pageAt();
+
+  await moving.mouse.wheel(0, 120);
+  await moving.keyboard.press('PageDown');
+
+  // Read once the block is still, in the frame that ends its movement.
+  const stoodAt = await promptsSection.evaluate(async (section) => {
+    const block = section.querySelector(':scope > [data-slot="code-block"]');
+    let last = window.scrollY;
+
+    while ((block?.getAnimations().length ?? 0) > 0) {
+      last = window.scrollY;
+      await new Promise(requestAnimationFrame);
+    }
+
+    return last;
+  });
+
+  await moving.mouse.move(700, 400);
+  await moving.mouse.wheel(0, 120);
+  check(
+    stoodAt === heldAt && (await until(moving, async () => (await pageAt()) > heldAt)),
+    `/: the page scrolls while the prompt’s block changes height, or no longer does after (${String(heldAt)}, ${String(stoodAt)})`,
+  );
+  await promptsSection.locator('[data-slot="prompts-option"]').last().click();
 
   await moving.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
   await promptsSection.getByRole('button', { name: 'Copier le texte' }).click();
@@ -3156,10 +3295,152 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   await still.close();
 });
 
+// The clip once played to its end however far the reader had scrolled. It is slowed down like a tape, its pitch falling,
+// then snow, much softer from further away, then the TV as it was, ready for another go. Coming back to it stops nothing.
+// Muted, it ends the same way, heard to the end.
+scenario('Effects', 'The TV clip cut when it is scrolled away or muted', async (browser) => {
+  for (const way of ['scroll', 'mute'] as const) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+
+    await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+
+    const seen = await page.evaluate(async (cut) => {
+      const tv = document.querySelector<HTMLElement>('[data-slot="home-hero-tv"]');
+      const video = tv?.querySelector('video');
+      const random = Math.random;
+
+      if (!tv || !video) return null;
+
+      const modes: (string | undefined)[] = [];
+      // The snow's sound is in no document: its volume is read as it starts, over the clip then after it.
+      const snow: number[] = [];
+      const play = HTMLAudioElement.prototype.play;
+
+      HTMLAudioElement.prototype.play = async function () {
+        if (this.src.endsWith('tv-noise.ogg')) snow.push(this.volume);
+
+        return play.call(this);
+      };
+
+      new MutationObserver(() => {
+        if (modes.at(-1) !== tv.dataset['mode']) modes.push(tv.dataset['mode']);
+      }).observe(tv, { attributes: true });
+
+      Math.random = () => 0;
+      tv.querySelector<HTMLElement>('[data-slot="hero-tv-standby"]')?.click();
+      Math.random = random;
+
+      const deadline = performance.now() + 30_000;
+      const next = async () => new Promise(requestAnimationFrame);
+
+      while (video.currentTime < 0.3 && performance.now() < deadline) await next();
+
+      const toggle = document.querySelector<HTMLElement>('[data-slot="home-bgm-toggle"]');
+
+      if (cut === 'scroll') window.scrollTo({ top: document.documentElement.scrollHeight / 2, behavior: 'instant' });
+      else {
+        // The music may not have started: the sound is turned on, then off.
+        if (toggle?.getAttribute('aria-pressed') === 'false') toggle.click();
+
+        await next();
+        toggle?.click();
+        await next();
+      }
+
+      const left = performance.now();
+      let back = false;
+      let slowest = 1;
+      let silenced = false;
+      // The picture, sampled over time: it moves, and it is stuck now and then.
+      const pictures: string[] = [];
+      let sampledAt = 0;
+      let keepsPitch = true;
+
+      while (tv.dataset['mode'] !== 'standby' && performance.now() < deadline) {
+        slowest = Math.min(slowest, video.playbackRate);
+        silenced ||= tv.dataset['mode'] === 'intro' && video.muted;
+
+        if (video.playbackRate < 0.9) keepsPitch = video.preservesPitch;
+
+        const tape = tv.querySelector<HTMLCanvasElement>('canvas[data-slot="hero-tv-tape"]');
+
+        if (tape && performance.now() - sampledAt > 300) {
+          sampledAt = performance.now();
+          pictures.push(tape.toDataURL());
+        }
+
+        if (!back && performance.now() - left > 1500) {
+          back = true;
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+
+        await next();
+      }
+
+      const lasted = performance.now() - left;
+
+      return {
+        modes,
+        snow,
+        lasted,
+        back,
+        silenced,
+        pictures: new Set(pictures).size,
+        tapeLeft: tv.querySelector('[data-slot="hero-tv-tape"]') !== null,
+        sound: toggle?.getAttribute('aria-pressed'),
+        slowest,
+        keepsPitch,
+        paused: video.paused,
+        ended: video.ended,
+        rate: video.playbackRate,
+      };
+    }, way);
+
+    check(
+      seen?.modes.join(' ') === 'intro static standby' &&
+        seen.slowest < 0.5 &&
+        seen.snow.length === 2 &&
+        Math.abs((seen.snow[0] ?? 0) / 4 - (seen.snow[1] ?? 0)) < 0.01 &&
+        seen.back &&
+        !seen.silenced &&
+        seen.pictures > 5 &&
+        !seen.tapeLeft &&
+        (way === 'scroll' || seen.sound === 'false') &&
+        seen.lasted > 4500 &&
+        !seen.keepsPitch &&
+        seen.paused &&
+        !seen.ended &&
+        seen.rate === 1,
+      `/: the TV clip is not cut like a tape by a ${way} (${JSON.stringify(seen)})`,
+    );
+    await page.close();
+  }
+});
+
 // A walker of the parade is caught, carried and dropped: it follows the pointer, frightened, its shadow below it, falls
-// onto that shadow and goes on. A plain click still reaches what it walks over.
+// onto that shadow and goes on. Held at an edge of the screen, it scrolls the page. A plain click still reaches what it walks over.
 scenario('Effects', 'A walker caught and dropped elsewhere', async (browser) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+
+  // What loops, on which clock: the music, then the sound of the one held, 4.6 seconds long.
+  await page.addInitScript(() => {
+    const start = AudioBufferSourceNode.prototype.start;
+
+    AudioBufferSourceNode.prototype.start = function (...when) {
+      if (this.loop && (this.buffer?.duration ?? 0) < 5) Reflect.set(window, '__held', this.context);
+
+      start.apply(this, when);
+    };
+  });
+
+  const heldSound = async (state: string) =>
+    until(page, async () =>
+      page.evaluate((wanted) => {
+        const context: unknown = Reflect.get(window, '__held');
+
+        return context instanceof AudioContext && context.state === wanted;
+      }, state),
+    );
 
   await page.goto(`${base}/`, { waitUntil: 'networkidle' });
   await page.locator('#launch').scrollIntoViewIfNeeded();
@@ -3168,7 +3449,7 @@ scenario('Effects', 'A walker caught and dropped elsewhere', async (browser) => 
 
   await figure.waitFor({ state: 'attached' });
 
-  // From halfway, where it is in full view.
+  // In front of a link, in full view: the browser once dragged that link instead, and the walker was let go at once.
   const walk = await figure.evaluateHandle((element) => element.closest('[data-slot="corsicamon-walk"]'));
 
   const read = async () =>
@@ -3188,22 +3469,72 @@ scenario('Effects', 'A walker caught and dropped elsewhere', async (browser) => 
       };
     });
 
-  await walk.evaluate((strip) => {
+  const overLink = await walk.evaluate((strip) => {
     const crossing = strip?.firstElementChild?.getAnimations()[0];
+    const body = strip?.querySelector('[data-slot="corsicamon-walk-body"]');
+    const link = document.querySelector('#launch a[href]');
 
-    if (crossing) crossing.currentTime = Number(crossing.effect?.getComputedTiming().duration) / 2;
+    if (!(strip instanceof HTMLElement) || !crossing || !body || !link) return false;
+
+    link.scrollIntoView({ block: 'center', behavior: 'instant' });
+    crossing.pause();
+
+    const duration = Number(crossing.effect?.getComputedTiming().duration);
+
+    const centerAt = (share: number): number => {
+      crossing.currentTime = duration * share;
+
+      const { left, width } = body.getBoundingClientRect();
+
+      return left + width / 2;
+    };
+
+    const target = link.getBoundingClientRect();
+    const [early, late] = [centerAt(0.25), centerAt(0.75)];
+    const x = target.left + target.width / 2;
+
+    centerAt(0.25 + (0.5 * (x - early)) / (late - early));
+
+    const box = body.getBoundingClientRect();
+    const y = target.top + target.height / 2;
+
+    strip.style.top = `${String(strip.offsetTop + y - (box.top + box.height / 2))}px`;
+
+    return document.elementsFromPoint(x, y).some((one) => link.contains(one) || one === link);
   });
+
+  check(overLink, '/: no link behind the walker to catch it in front of');
 
   const at = await read();
 
+  const scrolled = async () => page.evaluate(() => window.scrollY);
+
   await page.mouse.move(at.x, at.y);
   await page.mouse.down();
+  // Held at the top of the screen, it scrolls the page up; brought back from the edge, it leaves it still.
+  const arrival = await scrolled();
+
+  await page.mouse.move(300, 4, { steps: 6 });
+  await page.waitForFunction((from) => window.scrollY < from - 300, arrival);
   await page.mouse.move(300, 300, { steps: 6 });
+  await frames(page, 2);
+
+  const stopped = await scrolled();
+
   await frames(page, 12);
 
   const held = await read();
+  const rested = await scrolled();
+
+  check(
+    rested === stopped,
+    `/: a walker held away from the edges scrolls the page (${String(stopped)} to ${String(rested)})`,
+  );
+
+  check(await heldSound('running'), '/: a caught walker makes no sound');
 
   await page.mouse.up();
+  check(await heldSound('suspended'), '/: a dropped walker is still heard');
   await page.waitForFunction((strip) => strip?.firstElementChild?.getAnimations()[0]?.playState === 'running', walk);
 
   const landed = await read();
@@ -3219,6 +3550,29 @@ scenario('Effects', 'A walker caught and dropped elsewhere', async (browser) => 
   check(
     Math.abs(landed.ground - held.ground) < 2 && !/scared/.test(landed.face),
     `/: a dropped walker does not land on its shadow (${JSON.stringify({ held, landed })})`,
+  );
+
+  // Carried to the very top of the page, it passes under the navbar, as it does under the bar that follows.
+  const layers = await walk.evaluate((strip) => {
+    const body = strip?.querySelector('[data-slot="corsicamon-walk-body"]');
+    const crossing = strip?.firstElementChild?.getAnimations()[0];
+
+    if (!(strip instanceof HTMLElement) || !body || !crossing) return null;
+
+    crossing.pause();
+    crossing.currentTime = Number(crossing.effect?.getComputedTiming().duration) / 2;
+    strip.style.top = '-60px';
+    window.scrollTo({ top: 0, behavior: 'instant' });
+
+    const box = body.getBoundingClientRect();
+    const stack = document.elementsFromPoint(box.left + box.width / 2, 30);
+
+    return { walker: stack.indexOf(body), bar: stack.findIndex((one) => one.closest('[data-slot="navbar"]') !== null) };
+  });
+
+  check(
+    layers !== null && layers.bar === 0 && layers.walker > 0,
+    `/: a walker passes over the navbar (${JSON.stringify(layers)})`,
   );
   await page.close();
 });
@@ -3302,19 +3656,23 @@ scenario('Effects', 'Walkers stay in view while the window changes size', async 
       // The reader scrolling on, the layout settled: the walker stays in the page, as its text does.
       const before = await settled(page, () => walker.evaluate((element) => element.getBoundingClientRect().top));
 
-      const moved = await page.evaluate(() => {
-        const from = window.scrollY;
+      // Up from the bottom of the home page, whose height decides what is left under it.
+      const moved = await page.evaluate(
+        (distance) => {
+          const from = window.scrollY;
 
-        window.scrollBy(0, 300);
+          window.scrollBy(0, distance);
 
-        return window.scrollY - from;
-      });
+          return window.scrollY - from;
+        },
+        url === '/' ? -300 : 300,
+      );
 
       await frames(page);
       const after = await walker.evaluate((element) => element.getBoundingClientRect().top);
 
       check(
-        moved > 100 && Math.abs(before - moved - after) < 2,
+        Math.abs(moved) > 100 && Math.abs(before - moved - after) < 2,
         `${url} (scrolled by ${String(part)}): a walker followed the reader instead of the page (${String(moved)} pixels)`,
       );
       await page.close();

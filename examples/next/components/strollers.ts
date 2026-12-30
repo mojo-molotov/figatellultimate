@@ -162,6 +162,30 @@ export function crossingShare(
   return rightward ? share : 1 - share;
 }
 
+/** How far from the screen's edges a held walker scrolls the page: a share of the screen's height, and a limit. */
+const EDGE = { share: 0.2, most: 140 } as const;
+/** The page's speed with the pointer on the edge, in pixels per second. */
+const EDGE_SPEED = 1100;
+
+/**
+ * How fast the page scrolls under a walker held near the top or the bottom of the screen: gently at first, faster and
+ * faster toward the edge.
+ *
+ * @param y - The pointer's height, in pixels from the screen's top. Past an edge, it counts as on it.
+ * @param screen - The screen's height, in pixels.
+ * @returns Pixels per second: negative upward, 0 away from the edges.
+ *
+ * @example
+ * edgeScrollSpeed(450, 900); // 0
+ * edgeScrollSpeed(900, 900); // 1100
+ */
+export function edgeScrollSpeed(y: number, screen: number): number {
+  const zone = Math.min(EDGE.most, screen * EDGE.share);
+  const depth = (distance: number): number => Math.min(1, Math.max(0, 1 - distance / zone)) ** 2;
+
+  return EDGE_SPEED * (depth(screen - y) - depth(y));
+}
+
 /**
  * The next walker of the parade and its way.
  *

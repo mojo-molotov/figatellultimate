@@ -3,6 +3,8 @@
 /**
  * The home page's sections and the bar that names the one being read. The bar sits under the site navbar at the page's
  * top; the navbar then slides away with the page, and this bar stays in its place at the top of the screen.
+ * Its buttons fade in with the scroll, one after the other: the appearance, the search, then the call to action, well
+ * after the hero's own is gone.
  *
  * Native fragment links work before hydration and without an observer.
  */
@@ -12,7 +14,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNod
 
 import { HomeBgmToggle, type HomeBgmCopy } from './home-bgm';
 import { HomeSoundContext } from './home-sound-context';
-import { stepAt } from './home-journey-state';
+import { REVEALS, revealAt, stepAt } from './home-journey-state';
 
 interface Step {
   readonly id: string;
@@ -56,6 +58,7 @@ export function JourneyTracker({
   const bar = useRef<HTMLElement>(null);
   const disclosure = useRef<HTMLDetailsElement>(null);
   const summary = useRef<HTMLElement>(null);
+  const actionLink = useRef<HTMLAnchorElement>(null);
   const searchButton = useRef<HTMLButtonElement>(null);
   const appearanceButton = useRef<HTMLButtonElement>(null);
   const links = useRef<(HTMLAnchorElement | null)[]>([]);
@@ -63,10 +66,6 @@ export function JourneyTracker({
   // PC / fine-pointer detection: music keeps playing even when a desktop window is resized narrow, and stays off on mobile.
   const finePointer = useMedia(DESKTOP_MEDIA, false);
   const [active, setActive] = useState<number | null>(null);
-  // Whether the bar has taken the navbar's place at the top of the window (reveals Search immediately).
-  const [alone, setAlone] = useState(false);
-  // Whether the hero's own primary CTA has scrolled out of view (reveals "Create my site" later than Search).
-  const [pastHero, setPastHero] = useState(false);
   // A tap on the TV can play its own audio on touch devices unless the visitor explicitly muted the site.
   const [soundEnabled, setSoundEnabled] = useState<boolean | null>(null);
   const [introPlaying, setIntroPlaying] = useState(false);
@@ -98,8 +97,21 @@ export function JourneyTracker({
       const atBottom =
         window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
 
-      setAlone(stuck);
-      setPastHero(stuck && heroBottom <= (barRect?.bottom ?? 0));
+      // Written on the buttons, not kept in the state: it changes at each frame of a scroll.
+      const introTop = intro?.getBoundingClientRect().top ?? 0;
+      const travelled = stuck ? ((barRect?.bottom ?? 0) - introTop) / Math.max(1, heroBottom - introTop) : 0;
+
+      for (const [button, range] of [
+        [appearanceButton.current, REVEALS.appearance],
+        [searchButton.current, REVEALS.search],
+        [actionLink.current, REVEALS.action],
+      ] as const) {
+        const reveal = revealAt(travelled, range);
+
+        button?.style.setProperty('opacity', String(reveal));
+        button?.setAttribute('data-hidden', String(reveal === 0));
+      }
+
       setActive(
         atBottom ? steps.length - 1 : stepAt(tops, (bar.current?.offsetHeight ?? 0) + 32, window.innerHeight * 0.6),
       );
@@ -230,10 +242,10 @@ export function JourneyTracker({
             ))}
           </ol>
         </details>
-        <a href={href} data-slot="journey-action" data-hidden={!pastHero}>
+        <a ref={actionLink} href={href} data-slot="journey-action" data-hidden="true">
           {action}
         </a>
-        <button ref={searchButton} type="button" data-slot="journey-search" data-hidden={!alone} onClick={openSearch}>
+        <button ref={searchButton} type="button" data-slot="journey-search" data-hidden="true" onClick={openSearch}>
           <span data-slot="search-dialog-icon" aria-hidden="true" />
           {search}
         </button>
@@ -241,7 +253,7 @@ export function JourneyTracker({
           ref={appearanceButton}
           type="button"
           data-slot="journey-appearance"
-          data-hidden={!alone}
+          data-hidden="true"
           aria-label={appearance}
           title={appearance}
           onClick={openAppearance}

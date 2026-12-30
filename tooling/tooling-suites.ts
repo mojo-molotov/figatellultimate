@@ -135,6 +135,7 @@ export const TOOLING_SUITES: Readonly<Record<string, readonly string[]>> = {
     'tooling/__tests__/docs.test.ts',
     'tooling/__tests__/example-docs.test.ts',
     'tooling/__tests__/home-prompts.test.ts',
+    'tooling/__tests__/home-tv.test.ts',
     'tooling/__tests__/journey-steps.test.ts',
     'tooling/__tests__/installs.test.ts',
     'tooling/__tests__/popups.test.ts',

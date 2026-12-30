@@ -131,6 +131,7 @@ export function HomeFinale({
       <div data-slot="home-finale-portrait" aria-hidden="true">
         <Image
           src={NAPOLEON_PORTRAIT.src}
+          draggable={false}
           alt=""
           width={NAPOLEON_PORTRAIT.width}
           height={NAPOLEON_PORTRAIT.height}

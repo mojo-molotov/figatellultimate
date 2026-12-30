@@ -3,7 +3,12 @@
 /**
  * Hero CRT television set on the home page: shows the beat-synced figatellultimate logo in standby (blinking like a
  * play cue), occasionally runs a short video with CRT snow, then broadcasts Figatellu explaining the essentials with
- * TV-style dialogues and emotion sways. Only the presenter resets when the TV scrolls out of view.
+ * TV-style dialogues and emotion sways.
+ *
+ * Scrolled out of view, it goes back to standby: the presenter at once; the clip like a VHS tape that slows down, its
+ * sound and its picture with it (`home-tv-state.ts`, `home-tv-picture.ts`), then a burst of soft snow. The clip muted
+ * by the reader ends the same way, still heard until the TV is back on standby. Nothing stops a tape that slows down,
+ * not even coming back to it.
  */
 import { REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
 import Image from 'next/image';
@@ -21,8 +26,14 @@ import {
 } from './home-dialogue-state';
 import { HomeLogo } from './home-logo';
 import { useHomeSound } from './home-sound-context';
+import { tapePainter, type DrawTape } from './home-tv-picture';
+import { TAPE_MS, tapeAt } from './home-tv-state';
 
 const STATIC_MS = 380;
+/** The snow after a clip cut short: longer, since it is only heard. */
+const CUT_STATIC_MS = 700;
+/** The share of the TV in view under which its clip is scrolled away. */
+const AWAY = 0.25;
 /** How long the snow stays thick over the start of the clip (`hero-tv-tune` in `globals.css`). */
 const TUNE_MS = 420;
 /** On a slow connection, the snow waits this long at most for its sound. */
@@ -120,15 +131,23 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
   const reducedMotion = useMedia(REDUCED_MOTION_MEDIA, true);
   const { setIntroPlaying, videoMuted } = useHomeSound();
   const videoRef = useRef<HTMLVideoElement>(null);
+  const tapeRef = useRef<HTMLCanvasElement>(null);
   const noiseRef = useRef<HTMLAudioElement | null>(null);
   const standbyRef = useRef<HTMLButtonElement>(null);
   const stageRef = useRef<HTMLButtonElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const actorRef = useRef<HTMLSpanElement>(null);
   const [mode, setMode] = useState<TvMode>('standby');
+  /** The clip is slowing down, scrolled away or muted. */
+  const [slowing, setSlowing] = useState(false);
+  /** The snow ends on standby, not on the presenter. */
+  const cutRef = useRef(false);
   const [lineIndex, setLineIndex] = useState(0);
   const [beat, setBeat] = useState(0);
   const [revealedCount, setRevealedCount] = useState(Number.POSITIVE_INFINITY);
+
+  // Muted while it plays, the clip is cut too. Set in the same render, or its sound would drop out for a moment.
+  if (videoMuted && mode === 'intro' && !slowing) setSlowing(true);
 
   const currentLine = copy.lines[lineIndex] ?? copy.lines[0];
   const nextLine = copy.lines[(lineIndex + 1) % copy.lines.length] ?? copy.lines[0];
@@ -138,7 +157,8 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
   const playNoise = useCallback(async (): Promise<void> => {
     const noise = (noiseRef.current ??= new Audio(NOISE_SRC));
 
-    noise.volume = NOISE_VOLUME;
+    // The snow of a clip cut short is a faint one: the reader has gone further, or wants silence.
+    noise.volume = cutRef.current ? NOISE_VOLUME / 4 : NOISE_VOLUME;
     noise.currentTime = 0;
 
     // A refused or missing sound leaves the snow silent.
@@ -157,13 +177,23 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
   }, []);
 
   const finishIntro = useCallback((): void => {
+    setSlowing(false);
+
+    if (cutRef.current && reducedMotion) {
+      resetTv();
+
+      return;
+    }
+
     setMode((current) => (current === 'intro' ? (reducedMotion ? 'playing' : 'static') : current));
-  }, [reducedMotion]);
+  }, [reducedMotion, resetTv]);
 
   const startBroadcast = (): void => {
     const video = videoRef.current;
 
     if (mode !== 'standby' || video === null) return;
+
+    cutRef.current = false;
 
     setLineIndex(0);
     setBeat((count) => count + 1);
@@ -227,12 +257,16 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
 
     const clearSnow = (): void => {
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        setMode('playing');
-      }, STATIC_MS);
+      timer = window.setTimeout(
+        () => {
+          if (cutRef.current) resetTv();
+          else setMode('playing');
+        },
+        cutRef.current ? CUT_STATIC_MS : STATIC_MS,
+      );
     };
 
-    if (videoMuted) {
+    if (videoMuted && !cutRef.current) {
       clearSnow();
     } else {
       let waiting = true;
@@ -256,7 +290,72 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
     return () => {
       window.clearTimeout(timer);
     };
-  }, [mode, playNoise, stopNoise, videoMuted]);
+  }, [mode, playNoise, resetTv, stopNoise, videoMuted]);
+
+  // The clip scrolled away is cut: started out of view, it plays until it has been seen once.
+  useEffect(() => {
+    const node = rootRef.current;
+
+    if (node === null || mode !== 'intro') return undefined;
+
+    let before = 0;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const ratio = entries.at(-1)?.intersectionRatio ?? 0;
+
+        if (ratio < before && ratio < AWAY) setSlowing(true);
+
+        before = ratio;
+      },
+      { threshold: [0, AWAY] },
+    );
+
+    observer.observe(node);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [mode]);
+
+  // The tape slows down, its sound getting lower and lower, then the snow takes over.
+  useEffect(() => {
+    const video = videoRef.current;
+
+    if (!slowing || video === null) return undefined;
+
+    cutRef.current = true;
+
+    const start = performance.now();
+    let frame = 0;
+    let draw: DrawTape | null = null;
+
+    const slow = (now: number): void => {
+      const progress = (now - start) / TAPE_MS;
+      const { rate, volume } = tapeAt(progress);
+
+      video.playbackRate = rate;
+      video.volume = volume;
+
+      // Cut before its first frame, the clip has no picture yet.
+      if (tapeRef.current !== null) draw ??= tapePainter(tapeRef.current, video);
+
+      draw?.(progress, now / 1000);
+
+      if (progress >= 1) finishIntro();
+      else frame = window.requestAnimationFrame(slow);
+    };
+
+    video.preservesPitch = false;
+    frame = window.requestAnimationFrame(slow);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      video.pause();
+      video.playbackRate = 1;
+      video.volume = 1;
+    };
+  }, [finishIntro, slowing]);
 
   // If the clip ends offscreen, keep the presenter ready until the viewer returns.
   useEffect(() => {
@@ -338,7 +437,7 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
   };
 
   return (
-    <div ref={rootRef} data-slot="home-hero-tv" data-mode={mode}>
+    <div ref={rootRef} data-slot="home-hero-tv" data-mode={mode} data-tape={slowing ? 'slowing' : undefined}>
       <div data-slot="hero-tv-bezel">
         <div data-slot="hero-tv-screen">
           {/* Keep HomeLogo mounted so home-bgm.tsx keeps its beat dance synchronized across standby/reset cycles. */}
@@ -364,7 +463,7 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
           <video
             ref={videoRef}
             data-slot="hero-tv-intro"
-            muted={videoMuted}
+            muted={videoMuted && !slowing}
             playsInline
             preload="none"
             disablePictureInPicture
@@ -373,6 +472,7 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
             onEnded={finishIntro}
             onError={finishIntro}
           />
+          {slowing && !reducedMotion ? <canvas ref={tapeRef} data-slot="hero-tv-tape" aria-hidden="true" /> : null}
           {!reducedMotion && (mode === 'intro' || mode === 'static') ? <TvStaticSnow /> : null}
 
           {mode === 'playing' ? (
@@ -445,7 +545,7 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
         </div>
 
         <div data-slot="hero-tv-chin" aria-hidden="true">
-          <span data-slot="hero-tv-brand">FIGATELLU TV</span>
+          <span data-slot="hero-tv-brand">EMPIRE TV</span>
           <span data-slot="hero-tv-led" />
         </div>
       </div>

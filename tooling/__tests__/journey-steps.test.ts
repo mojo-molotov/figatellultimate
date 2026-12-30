@@ -1,10 +1,10 @@
 /**
- * The step the home page's bar names while the page scrolls (`examples/next/components/content/home-journey-
- * state.ts`).
+ * The step the home page's bar names while the page scrolls, and how its buttons fade in
+ * (`examples/next/components/content/home-journey-state.ts`).
  */
 import { describe, expect, it } from 'vitest';
 
-import { stepAt } from '../../examples/next/components/content/home-journey-state.ts';
+import { REVEALS, revealAt, stepAt } from '../../examples/next/components/content/home-journey-state.ts';
 
 const HEIGHTS = [900, 250, 1200, 800];
 
@@ -30,5 +30,20 @@ describe('step named by the home page’s bar', () => {
     for (const [index, top] of topsAt(0).entries()) expect(stepAt(topsAt(top), 80, 500)).toBe(index);
 
     expect(stepAt([200, 900], 80, 500)).toBe(0);
+  });
+});
+
+describe('buttons of the home page’s bar', () => {
+  it('fade in one after the other, the call to action once the hero’s own is gone', () => {
+    const { appearance, search, action } = REVEALS;
+
+    expect(search[0]).toBeGreaterThan(appearance[1]);
+    expect(action[0]).toBeGreaterThan(Math.max(1, search[1]));
+  });
+
+  it('follow the scroll both ways, from hidden to whole', () => {
+    expect([-1, 0.2, 0.3, 0.4, 0.6, 5].map((at) => Number(revealAt(at, [0.2, 0.6]).toFixed(2)))).toEqual([
+      0, 0, 0.25, 0.5, 1, 1,
+    ]);
   });
 });

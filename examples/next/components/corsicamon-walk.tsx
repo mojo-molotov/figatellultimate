@@ -35,6 +35,9 @@
  *       (`catchable`) takes the pointer, but hands a plain click to the link or button it walks over.
  *     - Caught, it trembles under the pointer while its shadow stays on the ground below: the gap says where it will
  *       land. Dropped, it falls onto its shadow, then goes on its way from there.
+ *     - Carried to the top or the bottom of the screen, it scrolls the page, so that it can be dropped anywhere on it:
+ *       only once the pointer has moved, since one caught near an edge must not carry the page away.
+ *     - Held, it is heard (`held-sound.ts`), unless the reader turned the home page's sound off.
  *     - A mood held for a few hops, not one per hop: changing at every hop reads as a flicker, not as a mood. The
  *       first mood is the first of its list, so that the first render draws nothing.
  *     - Facing where it goes: the sprites face the reader; walking right, it is mirrored.
@@ -42,7 +45,16 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import { STROLLERS, crossingShare, drawIn, frightsOf, resizedOffset, type CorsicamonName } from './strollers';
+import { playHeldSound, prepareHeldSound } from './held-sound';
+import {
+  STROLLERS,
+  crossingShare,
+  drawIn,
+  edgeScrollSpeed,
+  frightsOf,
+  resizedOffset,
+  type CorsicamonName,
+} from './strollers';
 
 /** Milliseconds of one hop. */
 const HOP = 500;
@@ -227,6 +239,8 @@ export function CorsicamonWalk({ walk, onDone, catchable = false }: CorsicamonWa
 
     let grip: Grip | null = null;
     let motions: (Animation | undefined)[] = [];
+    let hush: (() => void) | undefined;
+    let scrolling = 0;
 
     /** Replaces what the body and its shadow do over their hops: held, then falling. */
     const act = (...next: (Animation | undefined)[]): void => {
@@ -247,6 +261,42 @@ export function CorsicamonWalk({ walk, onDone, catchable = false }: CorsicamonWa
       crossing.currentTime = walk.duration * crossingShare(grip.x - grip.dx, { width: size, screen }, walk.rightward);
       topRef.current += wanted - top;
       ground.style.top = `${String(topRef.current)}px`;
+    };
+
+    /** Scrolls the page while the walker is held near the top or the bottom of the screen; `carry` follows. */
+    const scrollAtEdges = (): void => {
+      let last = performance.now();
+      // A scroll is a whole number of pixels in some browsers: what is left waits for the next frame.
+      let owed = 0;
+
+      const step = (now: number): void => {
+        scrolling = requestAnimationFrame(step);
+
+        const elapsed = Math.min(50, Math.max(0, now - last));
+
+        last = now;
+
+        if (grip?.moved !== true) return;
+
+        const speed = edgeScrollSpeed(grip.y, document.documentElement.clientHeight);
+
+        owed = speed === 0 ? 0 : owed + (speed * elapsed) / 1000;
+
+        const pixels = Math.trunc(owed);
+
+        if (pixels === 0) return;
+
+        owed -= pixels;
+        window.scrollBy({ top: pixels, behavior: 'instant' });
+      };
+
+      scrolling = requestAnimationFrame(step);
+    };
+
+    const letGo = (): void => {
+      cancelAnimationFrame(scrolling);
+      hush?.();
+      hush = undefined;
     };
 
     const onDown = (event: PointerEvent): void => {
@@ -288,6 +338,14 @@ export function CorsicamonWalk({ walk, onDone, catchable = false }: CorsicamonWa
 
       setMood(frights[Math.floor(Math.random() * frights.length)] ?? moods[0]);
       carry();
+      scrollAtEdges();
+
+      hush = playHeldSound();
+    };
+
+    /** The browser would drag the link or the image left behind, once the walker has moved, and cancel the pointer. */
+    const onPress = (event: MouseEvent): void => {
+      event.preventDefault();
     };
 
     const onMove = (event: PointerEvent): void => {
@@ -305,6 +363,7 @@ export function CorsicamonWalk({ walk, onDone, catchable = false }: CorsicamonWa
       const { moved } = grip;
 
       grip = null;
+      letGo();
 
       const landing = figure.animate(
         [
@@ -353,7 +412,9 @@ export function CorsicamonWalk({ walk, onDone, catchable = false }: CorsicamonWa
     };
 
     if (catchable) {
+      prepareHeldSound();
       figure.addEventListener('pointerdown', onDown);
+      figure.addEventListener('mousedown', onPress);
       figure.addEventListener('pointermove', onMove);
       figure.addEventListener('pointerup', onRelease);
       figure.addEventListener('pointercancel', onRelease);
@@ -387,10 +448,12 @@ export function CorsicamonWalk({ walk, onDone, catchable = false }: CorsicamonWa
       clearInterval(changes);
       resized.disconnect();
       figure.removeEventListener('pointerdown', onDown);
+      figure.removeEventListener('mousedown', onPress);
       figure.removeEventListener('pointermove', onMove);
       figure.removeEventListener('pointerup', onRelease);
       figure.removeEventListener('pointercancel', onRelease);
       window.removeEventListener('scroll', carry);
+      letGo();
       act();
       crossing.cancel();
       hops.cancel();

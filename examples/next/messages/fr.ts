@@ -590,7 +590,7 @@ export const journey = {
         lines: [
           {
             mood: 'smiling',
-            text: 'Dans ma recette de fiadone, j’ai glissé un minuteur au milieu de l’article.',
+            text: 'Certaines choses se montrent mieux qu’elles ne se racontent.',
           },
           {
             mood: 'surprised',
@@ -602,7 +602,7 @@ export const journey = {
           },
           {
             mood: 'grinning',
-            text: 'Vos lecteurs cliquent, et le gâteau sort du four à l’heure.',
+            text: 'Donnez-leur les couleurs du thème, et ils ont l’air d’avoir toujours été là.',
           },
         ],
       },

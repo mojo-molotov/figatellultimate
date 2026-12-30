@@ -8,6 +8,9 @@
  * - Both play like a game's skit: from the first press, the character loops through its lines on its own, moving with
  *   each mood; a press advances at once. It pauses out of view, closes with Escape or a press on empty space, and
  *   never starts by itself.
+ * - Closed on a desktop, the panel shrinks slowly while its bubble fades and gives its room back, so that the
+ *   page below rises instead of jumping.
+ * - A character nobody listens to shows its first mood, as on arrival. Opened again, it goes on from its last line.
  * - Mobile (`< 1024px`): lightweight mini-avatar chip selector and single bust-cropped card revealed on tap.
  * - Without JS / in print: static readable roster with one sample line per character.
  */
@@ -16,6 +19,7 @@ import Image from 'next/image';
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -46,6 +50,10 @@ import { useHomeSound } from './home-sound-context';
 
 const DESKTOP_WIDTH_MEDIA = '(min-width: 1024px)';
 const WORD_REVEAL_MS = 48;
+
+/** How long an open panel takes to close, and how: the panels' transition in `globals.css`. */
+const CLOSE_MS = 600;
+const CLOSE_EASING = 'cubic-bezier(0.45, 0, 0.25, 1)';
 
 /** Where a press leaves the open character alone. */
 const KEEPS_DIALOGUE_OPEN =
@@ -102,8 +110,9 @@ export interface HomeDialogueCopy {
 }
 
 /**
- * A character's picture: it plays each line's mood once, then sways as that mood does while its skit goes on. The next mood waits behind,
- * already loaded, so that the change shows no gap.
+ * A character's picture: it plays each line's mood once, then sways as that mood does while its skit
+ * goes on. Closed, it is back to its first mood. The moods that may follow wait behind, already loaded, so that no
+ * change shows a gap.
  */
 function DialogueActor({
   spec,
@@ -125,8 +134,11 @@ function DialogueActor({
 }): ReactNode {
   const actorRef = useRef<HTMLSpanElement>(null);
   const reducedMotion = useMedia(REDUCED_MOTION_MEDIA, true);
-  const { mood } = lines[lineIndex] ?? lines[0];
+  const resting = lines[0].mood;
+  const speaking = (lines[lineIndex] ?? lines[0]).mood;
+  const mood = open ? speaking : resting;
   const nextMood = (lines[(lineIndex + 1) % lines.length] ?? lines[0]).mood;
+  const moods = new Set([mood, ...(playing ? [nextMood] : []), resting, speaking]);
   const [width, height] = spec.frame;
 
   useEffect(() => {
@@ -142,7 +154,7 @@ function DialogueActor({
 
   return (
     <span ref={actorRef} data-slot="dialogue-actor" data-sway={playing ? swayOf(mood) : undefined}>
-      {(playing && nextMood !== mood ? [mood, nextMood] : [mood]).map((shown) => (
+      {[...moods].map((shown) => (
         <Image
           key={shown}
           data-slot="dialogue-sprite"
@@ -171,6 +183,9 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
   // Only a visitor who turned the sound off hears nothing: a phone has no such button, and a tap asks for the line.
   const { videoMuted: muted } = useHomeSound();
   const [state, setState] = useState(initialDialogueState);
+  /** The character just closed, whose bubble is still fading. */
+  const [leavingId, setLeavingId] = useState<DialogueId | null>(null);
+  const bubbleRef = useRef<HTMLDivElement>(null);
   const [bubbleTick, setBubbleTick] = useState(0);
   const [started, setStarted] = useState(false);
   const [inView, setInView] = useState(false);
@@ -195,11 +210,10 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
     [copy.cast],
   );
 
-  const activeSpec =
-    state.activeId === null ? null : (DIALOGUE_PANELS.find((panel) => panel.id === state.activeId) ?? null);
-
-  const activeCast = state.activeId === null ? null : copy.cast[state.activeId];
-  const activeLineIndex = state.activeId === null ? 0 : state.lineIndex[state.activeId];
+  const shownId = state.activeId ?? leavingId;
+  const activeSpec = shownId === null ? null : (DIALOGUE_PANELS.find((panel) => panel.id === shownId) ?? null);
+  const activeCast = shownId === null ? null : copy.cast[shownId];
+  const activeLineIndex = shownId === null ? 0 : state.lineIndex[shownId];
   const activeBeat = activeCast === null ? null : (activeCast.lines[activeLineIndex] ?? activeCast.lines[0]);
 
   const activeText = activeBeat?.text ?? '';
@@ -272,6 +286,7 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
 
   const speak = useCallback(
     (id: DialogueId): void => {
+      setLeavingId(null);
       setState((current) => selectOrAdvanceDialogue(current, id, lineCounts));
       setBubbleTick((tick) => tick + 1);
       setRevealedCount(progressiveWords ? 1 : Number.POSITIVE_INFINITY);
@@ -323,6 +338,44 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
     };
   }, [bubbleTick, playing, speak, state.activeId]);
 
+  const close = useCallback((): void => {
+    setStarted(false);
+
+    if (desktop && !reducedMotion) setLeavingId(state.activeId);
+
+    setState((current) => ({ ...current, activeId: null }));
+  }, [desktop, reducedMotion, state.activeId]);
+
+  // The bubble fades first, and its room closes at the panels' pace (`--close` in `globals.css`).
+  useLayoutEffect(() => {
+    const bubble = bubbleRef.current;
+
+    if (leavingId === null || bubble === null) return undefined;
+
+    // What it covers of the picture takes no room in the page: only the rest is given back, and the gap above it.
+    const covered = Math.max(0, -Number.parseFloat(getComputedStyle(bubble).marginBlockStart));
+    const timing = { duration: CLOSE_MS, easing: CLOSE_EASING, fill: 'forwards' } as const;
+
+    const room = bubble.animate({ height: [`${String(bubble.offsetHeight)}px`, `${String(covered)}px`] }, timing);
+
+    const gap = stageRef.current?.animate({ rowGap: ['', '0px'] }, timing);
+
+    const fade = bubble.animate(
+      { opacity: [1, 0] },
+      { duration: CLOSE_MS * 0.6, easing: 'ease-out', fill: 'forwards' },
+    );
+
+    room.onfinish = () => {
+      setLeavingId(null);
+    };
+
+    return () => {
+      room.cancel();
+      gap?.cancel();
+      fade.cancel();
+    };
+  }, [leavingId]);
+
   const handleSelect = (id: DialogueId): void => {
     setStarted(true);
     setAutomatic(false);
@@ -369,8 +422,7 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
       )
         return;
 
-      setStarted(false);
-      setState((current) => ({ ...current, activeId: null }));
+      close();
     };
 
     // A finger that scrolls sends `pointercancel` instead of `pointerup`.
@@ -381,7 +433,7 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
       document.removeEventListener('pointerdown', onDown);
       document.removeEventListener('pointerup', onUp);
     };
-  }, [state.activeId]);
+  }, [close, state.activeId]);
 
   const activeAccentStyle: PanelAccentStyle | undefined =
     activeSpec === null
@@ -407,10 +459,7 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
         ref={stageRef}
         data-slot="dialogue-interactive"
         onKeyDown={(event) => {
-          if (event.key === 'Escape') {
-            setStarted(false);
-            setState((current) => ({ ...current, activeId: null }));
-          }
+          if (event.key === 'Escape') close();
         }}
       >
         {desktop ? (
@@ -418,6 +467,8 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
             {DIALOGUE_PANELS.map((panel, index) => {
               const info = copy.cast[panel.id];
               const isActive = panel.id === state.activeId;
+              // It keeps its last face until its panel is closed.
+              const isShown = isActive || panel.id === leavingId;
 
               const style: PanelAccentStyle = {
                 '--character-accent': panel.accent,
@@ -447,7 +498,7 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
                       lineIndex={state.lineIndex[panel.id]}
                       beat={isActive ? bubbleTick : 0}
                       playing={isActive && playing}
-                      open={isActive}
+                      open={isShown}
                       sizes="(min-width: 1024px) 22rem, 12rem"
                     />
                     {isActive ? count : null}
@@ -462,7 +513,7 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
               {DIALOGUE_PANELS.map((panel, index) => {
                 const info = copy.cast[panel.id];
                 const isActive = panel.id === state.activeId;
-                const line = info.lines[state.lineIndex[panel.id]] ?? info.lines[0];
+                const line = (isActive ? info.lines[state.lineIndex[panel.id]] : undefined) ?? info.lines[0];
                 const style: PanelAccentStyle = { '--character-accent': panel.accent };
 
                 return (
@@ -526,6 +577,7 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
 
         {activeCast !== null ? (
           <div
+            ref={bubbleRef}
             data-slot="dialogue-bubble"
             style={activeAccentStyle}
             role="status"

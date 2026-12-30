@@ -7,9 +7,10 @@
  * Key design decisions:
  *     - One tree for every width, laid out by the stylesheet: a phone gets the same prompts.
  *     - The text to copy is the site's own code block, shown whole and wrapped, its title saying where to paste it.
- *     - Beside the choices, the block is centered in the room of the tallest text, reserved by unseen copies of each: a
- *       choice moves neither the buttons nor the page below. Under them, no room is kept, and the page follows.
- *     - From one text to the next, the block changes height smoothly.
+ *     - Beside the choices, the block is centered in the room of the tallest text, reserved by unseen copies: a choice
+ *       moves neither the buttons nor the page below. Under them, no room is kept, and the page follows.
+ *     - From one text to the next, the block changes height smoothly, and the page cannot scroll meanwhile: the two
+ *       movements together were unpleasant. The scroll is given back as soon as the block is still.
  *     - No other choice than the name: the scaffolder and the documentation offer the rest.
  */
 import { CodeBlock } from '@figatellultimate/ui';
@@ -18,7 +19,45 @@ import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'rea
 
 import { renderPromptParts } from './home-prompts-state';
 
-const RESIZE_MS = 320;
+const RESIZE_MS = 700;
+
+/**
+ * Keeps the page where it is: no wheel, key, finger nor scrollbar moves it.
+ *
+ * @returns What gives the scroll back.
+ */
+function holdScroll(): () => void {
+  // As the theme's own lock: on the body, since a clipping root would take the overflow a dialog sets there.
+  const { style: page, clientWidth } = document.documentElement;
+  const { style: body } = document.body;
+  const { overflow } = body;
+  const { scrollbarGutter } = page;
+  const { scrollX: left, scrollY: top } = window;
+
+  const refuse = (event: TouchEvent): void => {
+    if (event.cancelable) event.preventDefault();
+  };
+
+  // Safari still obeys a wheel turned just before the lock: the page goes back to its place.
+  const stay = (): void => {
+    if (window.scrollY !== top) window.scrollTo({ left, top, behavior: 'instant' });
+  };
+
+  // A scrollbar that takes room keeps it, or the page would widen for a moment.
+  if (window.innerWidth > clientWidth) page.scrollbarGutter = 'stable';
+
+  body.overflow = 'hidden';
+  // Older iPhones scroll the page all the same.
+  document.addEventListener('touchmove', refuse, { passive: false });
+  window.addEventListener('scroll', stay);
+
+  return () => {
+    body.overflow = overflow;
+    page.scrollbarGutter = scrollbarGutter;
+    document.removeEventListener('touchmove', refuse);
+    window.removeEventListener('scroll', stay);
+  };
+}
 
 /** One text to copy: its situation, where it goes, and its template. */
 export interface HomePrompt {
@@ -90,10 +129,15 @@ export function HomePrompts({
         { ...frame, height: `${String(from)}px` },
         { ...frame, height: `${String(to)}px` },
       ],
-      { duration: RESIZE_MS, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+      { duration: RESIZE_MS, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' },
     );
 
+    const release = holdScroll();
+
+    animation.onfinish = release;
+
     return () => {
+      release();
       animation.cancel();
     };
   }, [promptIndex, reducedMotion]);

@@ -20,6 +20,7 @@ import {
   STROLLERS,
   WALKERS,
   crossingShare,
+  edgeScrollSpeed,
   frightsOf,
   nextWalker,
   paradeGroupSize,
@@ -134,6 +135,23 @@ describe("the example's strolling Corsicamons", () => {
     // Dropped past an edge, it is brought back inside: neither gone nor at its start.
     expect(crossingShare(5000, size, true)).toBe(crossingShare(900, size, true));
     expect(crossingShare(-5000, size, true)).toBeGreaterThan(0);
+  });
+
+  it('scrolls the page under a walker held near an edge, faster toward it, and leaves it still elsewhere', () => {
+    expect([200, 450, 700].map((y) => edgeScrollSpeed(y, 900))).toEqual([0, 0, 0]);
+    expect(edgeScrollSpeed(880, 900)).toBeGreaterThan(edgeScrollSpeed(800, 900));
+    expect(edgeScrollSpeed(800, 900)).toBeGreaterThan(0);
+    expect(edgeScrollSpeed(20, 900)).toBeCloseTo(-edgeScrollSpeed(880, 900));
+    // Past the edge, the pointer captured outside the window: no faster than on it.
+    expect(edgeScrollSpeed(5000, 900)).toBe(edgeScrollSpeed(900, 900));
+  });
+
+  it('keeps a still place in the middle of the lowest screens', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 100, max: 3000 }), (screen) => {
+        expect(edgeScrollSpeed(screen / 2, screen)).toBe(0);
+      }),
+    );
   });
 
   it.each(WALKERS)('has a frightened face for %s, caught by the reader', (who) => {
