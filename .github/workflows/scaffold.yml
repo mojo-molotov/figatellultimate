@@ -45,4 +45,6 @@ jobs:
       - name: Try the candidate check
         run: >-
           node tooling/release/local-registry.mts "$RUNNER_TEMP/pack" --
-          node tooling/release/smoke-consumer.mts "$RUNNER_TEMP/pack" --build-site
+          node tooling/release/smoke-consumer.mts "$RUNNER_TEMP/pack" --bins --build-site
+          --with @types/react@19 --with @types/react-dom@19 --with use-intl@4 --with icu-minify@4
+          --with shiki@4 --with @shikijs/rehype@4 --with @wrksz/themes@2
