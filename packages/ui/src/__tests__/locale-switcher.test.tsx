@@ -67,14 +67,14 @@ describe('LocaleSwitcher', () => {
 
     expect(await violations()).toEqual([]);
     await user.click(trigger());
-    expect(await violations(screen.getByRole('menu'))).toEqual([]);
+    expect(await violations(await screen.findByRole('menu'))).toEqual([]);
   });
 
   it('links every locale, each name in its own language, the current one marked @allure.label.tag:i18n', async () => {
     const { user, trigger } = renderSwitcher();
 
     await user.click(trigger());
-    const items = screen.getAllByRole('menuitem');
+    const items = await screen.findAllByRole('menuitem');
 
     expect(items.map((item) => item.getAttribute('href'))).toEqual(['/docs/advanced', '/en/docs', '/ar']);
     expect(items.map((item) => item.getAttribute('hreflang'))).toEqual(['fr', 'en', 'ar']);
@@ -86,7 +86,7 @@ describe('LocaleSwitcher', () => {
     const { user, trigger } = renderSwitcher();
 
     await user.click(trigger());
-    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+    expect((await screen.findAllByRole('menuitem')).map((item) => item.textContent)).toEqual([
       '«Français»',
       '«English»',
       '«العربية»',
@@ -98,6 +98,7 @@ describe('LocaleSwitcher', () => {
 
     trigger().focus();
     await user.keyboard('{Enter}');
+    await screen.findByRole('menu');
     expect(document.activeElement?.getAttribute('href')).toBe('/docs/advanced');
     await user.keyboard('{ArrowDown}');
     expect(document.activeElement?.getAttribute('href')).toBe('/en/docs');
@@ -109,6 +110,6 @@ describe('LocaleSwitcher', () => {
     const { user, trigger } = renderSwitcher('rtl');
 
     await user.click(trigger());
-    expect(screen.getByRole('menu').getAttribute('dir')).toBe('rtl');
+    expect((await screen.findByRole('menu')).getAttribute('dir')).toBe('rtl');
   });
 });

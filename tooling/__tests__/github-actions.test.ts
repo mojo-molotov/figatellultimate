@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
 
 import { FULL_MATRIX, isPlatformSensitive, LIGHT_MATRIX, selectCiMatrix } from '../ci-matrix.ts';
+import { diagnostics, verifyInstalled, withCandidates } from '../release/candidate-site.mts';
 import { TOOLING_SUITE_NAMES, TOOLING_SUITES } from '../tooling-suites.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..');
@@ -995,6 +996,83 @@ describe('GitHub Actions', () => {
     });
   });
 
+  it('holds a successful candidate install or build for unexpected output', () => {
+    expect(diagnostics('added 2 packages in 340ms\n', '', true)).toEqual([]);
+    expect(
+      diagnostics(
+        'added 1 package in 1s\n> dep@1 install\nunexpected text',
+        'npm warn deprecated old\r\nnpm warn install-scripts new text',
+        true,
+      ),
+    ).toEqual(['npm warn deprecated old', 'npm warn install-scripts new text', '> dep@1 install', 'unexpected text']);
+    expect(
+      diagnostics(
+        'Compiled successfully\n\u001b[33m⚠ New diagnostic\u001b[0m\nERROR in page',
+        'unclassified stderr',
+        false,
+      ),
+    ).toEqual(['unclassified stderr', '⚠ New diagnostic', 'ERROR in page']);
+  });
+
+  it('lets a healthy candidate through, and holds a line that changed', () => {
+    const known = [
+      '⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache',
+      '0 errors, 0 warnings, 4 info in 4 files',
+    ];
+
+    const scripts = [
+      '> esbuild@0.25.12 postinstall',
+      '> node install.js',
+      'npm warn install-scripts   esbuild@0.99.1 (postinstall: node install.js)',
+      'npm warn install-scripts',
+    ];
+
+    expect(diagnostics(known.join('\n'), '', false)).toEqual([]);
+    expect(diagnostics(scripts.join('\r\n'), '', true)).toEqual([]);
+
+    const changed = [
+      '1 errors, 0 warnings, 4 info in 4 files',
+      '0 errors, 1 warnings, 4 info in 4 files',
+      '⚠ No build cache found. Something else.',
+    ];
+
+    const unknown = [
+      '> esbuild@0.25.12 preinstall',
+      '> node install.js --fetch',
+      'npm warn install-scripts   esbuild@0.25.12 (postinstall: node other.js)',
+      'npm warn install-scripts   other@1.0.0 (postinstall: node install.js)',
+      'npm warn install-scripts 5 packages have install scripts not yet covered by allowScripts:',
+      'npm warn deprecated uuid@8.0.0: uuid@10 and below is no longer supported.',
+    ];
+
+    expect(diagnostics(changed.join('\n'), '', false)).toEqual(changed);
+    expect(diagnostics('', unknown.join('\n'), true)).toEqual(unknown);
+  });
+
+  it('moves a site made by the published scaffolder to the packages being released', () => {
+    const site = { name: 'site', dependencies: { '@example/ui': '0.1.0', next: '16.0.0' }, devDependencies: {} };
+
+    expect(withCandidates(site, [{ name: '@example/ui', version: '0.1.1' }])).toEqual({
+      ...site,
+      dependencies: { '@example/ui': '0.1.1', next: '16.0.0' },
+    });
+  });
+
+  it('checks nested and direct candidate bytes while allowing unchanged packages from npm', () => {
+    const candidate = { name: '@example/site', version: '1.2.3', integrity: 'sha512-candidate' };
+    const installed = { 'node_modules/@example/site': candidate, 'node_modules/other': { version: '1.0.0' } };
+
+    expect(() => {
+      verifyInstalled(installed, [candidate]);
+    }).not.toThrow();
+
+    for (const entry of [{ ...candidate, integrity: 'sha512-other' }, { ...candidate, version: '1.2.2' }, {}]) {
+      expect(() => {
+        verifyInstalled({ ...installed, 'node_modules/other/node_modules/@example/site': entry }, [candidate]);
+      }).toThrow('Expected the packed @example/site@1.2.3');
+    }
+  });
+
   it('publishes to npm by hand only, what was verified, the right to publish given to one job @allure.label.tag:security', async () => {
     const release = readFileSync(join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
     const [head = '', ...jobs] = release.split(/^(?= {2}\w+:\n {4}name: )/m);
@@ -1045,8 +1123,20 @@ describe('GitHub Actions', () => {
     // What npm serves is read back after the publish, by a job that holds no right to publish.
     expect(published).toContain('needs: [publish]');
     const step = v.object({ run: v.optional(v.string()), 'working-directory': v.optional(v.string()) });
-    const schema = v.object({ jobs: v.object({ published: v.object({ steps: v.array(step) }) }) });
-    const { steps } = v.parse(schema, parseYaml(release)).jobs.published;
+
+    const schema = v.object({
+      jobs: v.object({
+        verify: v.object({ steps: v.array(step) }),
+        published: v.object({ steps: v.array(step) }),
+      }),
+    });
+
+    const { verify, published: after } = v.parse(schema, parseYaml(release)).jobs;
+
+    expect(verify.steps.at(-1)?.run).toContain(
+      'node tooling/release/local-registry.mts "$RUNNER_TEMP/pack" -- node tooling/release/smoke-consumer.mts "$RUNNER_TEMP/pack" --bins --build-site',
+    );
+    const { steps } = after;
     const [install, verifyStep, create, build, browse] = steps.slice(-5);
 
     expect(install?.run).toContain('pnpm exec playwright install --with-deps chromium');

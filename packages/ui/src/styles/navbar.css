@@ -301,6 +301,22 @@
   overscroll-behavior: contain;
 }
 
+/* What stands for the menu when its script did not load: the same links, under their button. Whatever holds the two is
+   what they are placed from, unless it already has a place of its own. */
+:where(:has(> [data-slot='locale-switcher-links'])) {
+  position: relative;
+}
+
+[data-slot='locale-switcher-links'] {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  display: grid;
+  max-block-size: min(24rem, 50dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 [data-slot='locale-switcher-item'][data-current] {
   font-weight: 600;
 }

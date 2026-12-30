@@ -34,7 +34,7 @@ Before merging a major dependency bump:
 
 ## Security updates (expedited path)
 
-GitHub security updates **bypass the 7-day cooldown**. When a high or critical advisory affects a runtime dependency:
+GitHub security updates **bypass the 7-day cooldown**. A security update may still wait when the version is only days old, scanners have no data on it yet and the vulnerability does not affect this project. Record the reason, exposure, checks performed and date for reconsideration on the pull request, as the [Dependabot procedure](../../.claude/skills/dependabot/SKILL.md) requires. When a high or critical advisory affects a runtime dependency:
 
 1. Prioritize reviewing and merging the security update pull request as soon as required CI checks pass.
 2. Follow [`SECURITY.md`](../../SECURITY.md) for privately reported vulnerabilities and [`docs/operations/releases.md`](releases.md) if a patched npm release is needed immediately.
