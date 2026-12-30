@@ -55,6 +55,10 @@ const WORD_REVEAL_MS = 48;
 const CLOSE_MS = 600;
 const CLOSE_EASING = 'cubic-bezier(0.45, 0, 0.25, 1)';
 
+/** The same when another panel opens in its place. */
+const SWITCH_MS = 180;
+const SWITCH_EASING = 'cubic-bezier(0.2, 0.9, 0.3, 1)';
+
 /** Where a press leaves the open character alone. */
 const KEEPS_DIALOGUE_OPEN =
   'a, button, input, label, header, dialog, [role="dialog"], [data-slot="dialogue-card"], [data-slot="corsicamon-walk"]';
@@ -112,7 +116,8 @@ export interface HomeDialogueCopy {
 /**
  * A character's picture: it plays each line's mood once, then sways as that mood does while its skit
  * goes on. Closed, it is back to its first mood. The moods that may follow wait behind, already loaded, so that no
- * change shows a gap.
+ * change shows a gap. When its last line has the first one's mood, the picture stays: it slides to its closed place while
+ * the panel shrinks, in one movement.
  */
 function DialogueActor({
   spec,
@@ -120,6 +125,7 @@ function DialogueActor({
   lineIndex,
   beat,
   playing,
+  active,
   open,
   sizes,
 }: {
@@ -129,6 +135,9 @@ function DialogueActor({
   /** Changes with each line spoken; `0` before the first. */
   readonly beat: number;
   readonly playing: boolean;
+  /** Whether it is the one speaking. */
+  readonly active: boolean;
+  /** Whether it shows its last line's mood: still true while its panel closes. */
   readonly open: boolean;
   readonly sizes: string;
 }): ReactNode {
@@ -137,6 +146,8 @@ function DialogueActor({
   const resting = lines[0].mood;
   const speaking = (lines[lineIndex] ?? lines[0]).mood;
   const mood = open ? speaking : resting;
+  const settling = !active && speaking === resting;
+  const settledRef = useRef(settling);
   const nextMood = (lines[(lineIndex + 1) % lines.length] ?? lines[0]).mood;
   const moods = new Set([mood, ...(playing ? [nextMood] : []), resting, speaking]);
   const [width, height] = spec.frame;
@@ -152,6 +163,28 @@ function DialogueActor({
     };
   }, [beat, mood, reducedMotion]);
 
+  // By script and not by a CSS transition, which WebKit does not start here: the picture would jump at once.
+  useLayoutEffect(() => {
+    const starts = settling && !settledRef.current;
+
+    settledRef.current = settling;
+
+    if (!starts || reducedMotion) return undefined;
+
+    const placeOf = (wide: boolean): string => `translateX(${String(-framingOf(spec, resting, wide)['--face-x'])}%)`;
+
+    const slide = actorRef.current
+      ?.querySelector('[data-slot="dialogue-sprite"]:not([data-waiting])')
+      ?.animate(
+        { transform: [placeOf(true), placeOf(false)] },
+        open ? { duration: CLOSE_MS, easing: CLOSE_EASING } : { duration: SWITCH_MS, easing: SWITCH_EASING },
+      );
+
+    return () => {
+      slide?.cancel();
+    };
+  }, [open, reducedMotion, resting, settling, spec]);
+
   return (
     <span ref={actorRef} data-slot="dialogue-actor" data-sway={playing ? swayOf(mood) : undefined}>
       {[...moods].map((shown) => (
@@ -164,7 +197,7 @@ function DialogueActor({
           width={width}
           height={height}
           sizes={sizes}
-          style={framingOf(spec, shown, open)}
+          style={framingOf(spec, shown, open && !settling)}
         />
       ))}
     </span>
@@ -498,6 +531,7 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
                       lineIndex={state.lineIndex[panel.id]}
                       beat={isActive ? bubbleTick : 0}
                       playing={isActive && playing}
+                      active={isActive}
                       open={isShown}
                       sizes="(min-width: 1024px) 22rem, 12rem"
                     />
@@ -552,6 +586,7 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
                     lineIndex={activeLineIndex}
                     beat={bubbleTick}
                     playing={playing}
+                    active
                     open
                     sizes="12rem"
                   />

@@ -3178,6 +3178,41 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
     `/: a closed character keeps the face of its last line, or starts over (${String(resumed)}, ${facesOnceClosed.join(' ')})`,
   );
 
+  // Casu Martzu's third line has the picture of its first. Closed there, it once jumped sideways after its panel had
+  // closed: the picture has to slide as the panel shrinks, for as long.
+  const fourthPanel = dialogueSection.locator('[data-slot="dialogue-panel"]').nth(3);
+
+  for (let press = 0; press < 3; press += 1) await fourthPanel.click();
+
+  const thirdLine = await fourthPanel.locator('[data-slot="dialogue-count"]').textContent();
+
+  const sliding = fourthPanel.evaluate(async (panel) => {
+    while (panel.getAttribute('data-active') === 'true') await new Promise(requestAnimationFrame);
+
+    const lasting = (element: Element | null, property: string) =>
+      element
+        ?.getAnimations()
+        .find(
+          ({ effect }) => effect instanceof KeyframeEffect && effect.getKeyframes().some((frame) => property in frame),
+        )
+        ?.effect?.getComputedTiming().duration;
+
+    return {
+      // Its own share of the width stays: the others take theirs back.
+      panel: lasting(panel.nextElementSibling, 'flexGrow'),
+      picture: lasting(panel.querySelector('[data-slot="dialogue-sprite"]:not([data-waiting])'), 'transform'),
+    };
+  });
+
+  await moving.locator('#customize h2').click();
+  const slide = await sliding;
+
+  await dialogueSection.locator('[data-slot="dialogue-bubble"]').waitFor({ state: 'detached' });
+  check(
+    thirdLine === '3/4' && slide.panel !== undefined && slide.picture === slide.panel,
+    `/: a character closed on its first picture jumps to its place after its panel (${String(thirdLine)}, ${JSON.stringify(slide)})`,
+  );
+
   const promptsSection = moving.locator('#ai > [data-slot="home-prompts"]');
 
   const promptText = promptsSection.locator(
