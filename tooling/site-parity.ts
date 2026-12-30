@@ -33,8 +33,10 @@ async function measure(page: Page, path: string, copy?: string) {
 
       await image.decode();
 
-      if (!decodeURIComponent(image.currentSrc).includes('/covers/placeholder-77.jpeg'))
-        throw new Error('Unexpected documentation cover');
+      const source = new URL(image.currentSrc);
+      const cover = source.pathname === '/_next/image' ? source.searchParams.get('url') : source.pathname;
+
+      if (cover !== '/covers/placeholder-77.jpeg') throw new Error('Unexpected documentation cover');
 
       // Give both grids a single item and both cards the same line breaks, without replacing their markup.
       if (description !== undefined) {
