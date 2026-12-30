@@ -10,11 +10,10 @@ import subprocess
 import sys
 import time
 from contextlib import contextmanager
+from http.client import HTTPConnection, HTTPException
 from pathlib import Path
 from typing import TYPE_CHECKING
-from urllib.error import URLError
 from urllib.parse import urlsplit
-from urllib.request import urlopen
 
 from ocarina.dsl.testing.oc_test_cycle import TestCycle, has_test_cycle_failed
 from ocarina.infra.playwright.create_drivers_pool import create_playwright_drivers_pool
@@ -49,6 +48,7 @@ def _served_site() -> Iterator[None]:
         return
 
     port = str(urlsplit(BASE_URL).port)
+    site = HTTPConnection("localhost", int(port), timeout=_START_TIMEOUT_S)
     next_cli = _EXAMPLE / "node_modules" / "next" / "dist" / "bin" / "next"
     server = subprocess.Popen(["node", next_cli, "start", "-p", port], cwd=_EXAMPLE, stdout=subprocess.DEVNULL)
     try:
@@ -57,12 +57,15 @@ def _served_site() -> Iterator[None]:
             if server.poll() is not None:
                 sys.exit(f"next start stopped with code {server.returncode}: is the site built, the port {port} free?")
             try:
-                urlopen(BASE_URL).close()
+                site.request("GET", "/")
+                site.getresponse()
                 break
-            except URLError:
+            except OSError, HTTPException:
+                site.close()
                 if time.monotonic() > deadline:
                     sys.exit(f"next start did not answer on {BASE_URL} within {_START_TIMEOUT_S} s")
                 time.sleep(0.2)
+        site.close()
         yield
     finally:
         server.terminate()
