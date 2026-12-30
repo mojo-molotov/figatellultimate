@@ -83,7 +83,7 @@ Each with its cases in `references/snippets.md`.
 - **Prerequisites are a short list** of hard constraints, a version written « Node.js ≥ 24 ».
 - **Every fact is run or read in the code**, never reasoned: snippets are built (`scripts/extract-snippets.mts`), numbers recomputed, tables read beside their type, the page followed in a fresh project down to the production build.
 - **What a page lacks is looked for from the code**: search the documentation for each public option.
-- **Pages of the documentation never link each other**, the overview aside (checked by the same test). A reference page can link to the example site's pages that show its snippets at work, once each URL answers 200 in both languages.
+- **Pages of the documentation never link each other**, the overview and a page that was cut aside (checked by the same test). A reference page can link to the example site's pages that show its snippets at work, once each URL answers 200 in both languages.
 - **Callouts are short and never folded**, for a warning or a tip.
 
 ## Across the documentation
