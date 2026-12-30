@@ -3478,6 +3478,42 @@ scenario('Content', 'The closing band fills the end of the page', async (browser
   await page.close();
 });
 
+// The button that slides under a still pointer once loaded and played its full-screen confetti in the middle of the scroll.
+scenario('Effects', 'Scrolling past the call to action starts no confetti', async (browser) => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+
+  await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+
+  const button = page.locator('#ai [data-slot="call-to-action-button"]');
+  const confetti = page.locator('[data-slot="confetti-viewport"]');
+
+  await button.evaluate((one) => {
+    window.scrollTo({ top: one.getBoundingClientRect().top + window.scrollY - 850, behavior: 'instant' });
+    one.addEventListener('pointerenter', () => {
+      one.setAttribute('data-entered', '');
+    });
+  });
+  await page.mouse.move(720, 450);
+
+  for (let turn = 0; turn < 40; turn += 1) {
+    await page.mouse.wheel(0, 20);
+    await page.waitForTimeout(16);
+  }
+
+  const entered = await button.evaluate((one) => one.hasAttribute('data-entered'));
+  const onTheWay = await confetti.count();
+
+  await button.hover();
+
+  const asked = await until(page, async () => (await confetti.count()) > 0);
+
+  check(
+    entered && onTheWay === 0 && asked,
+    `/: the confetti plays as the page scrolls, or not on a real hover (${JSON.stringify({ entered, onTheWay, asked })})`,
+  );
+  await page.close();
+});
+
 // The chat's lines slide up as others come. The browser once followed one of them, and the page went up by itself.
 scenario('Effects', 'The pretend chat leaves the page where it is', async (browser) => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });

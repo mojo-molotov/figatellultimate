@@ -19,6 +19,8 @@
  *     - Confetti loads only on the first hover or keyboard focus. Every CTA shares one scheduler; particles finish
  *       after the pointer leaves, with reduced motion and touch screens never loading it. The theme provider only
  *       creates the sunburst when it resolves to dark; confetti plays in both brightnesses.
+ *     - Scrolled under a still pointer, the button is entered but not hovered on purpose: it waits for the pointer to
+ *       move. Its full-screen confetti would start in the middle of the scroll, and make it stutter.
  *     - Prettier puts the button's words on their own line in the MDX, which MDX then wraps in a paragraph, kept
  *       without margins.
  *
@@ -28,11 +30,14 @@ import { REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
 import { LightBulbIcon } from '@heroicons/react/24/outline';
 import { useTheme } from '@wrksz/themes/client';
 import Link from 'next/link';
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 
 import { CTA_GLINT, CTA_PULSE, ctaGlints, ctaPulseDelay } from './home-cta-pulse-state';
 
 const Confetti = lazy(async () => ({ default: (await import('@figatellultimate/visual-effects')).Confetti }));
+
+/** How long after a scroll a pointer that has not moved is taken for one the page slid under, in milliseconds. */
+const SCROLLED_MS = 150;
 
 /** What a `<CallToAction>` receives. */
 export interface CallToActionProps {
@@ -61,8 +66,21 @@ export function CallToAction({ href, children, sunburst = true, silhouette = fal
   const [hovered, setHovered] = useState(false);
   const [keyboardFocused, setKeyboardFocused] = useState(false);
   const buttonRef = useRef<HTMLAnchorElement>(null);
+  const scrolledAt = useRef(-Infinity);
   const reducedMotion = useMedia(REDUCED_MOTION_MEDIA, true);
   const active = hovered || keyboardFocused;
+
+  useEffect(() => {
+    const onScroll = (): void => {
+      scrolledAt.current = performance.now();
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, []);
 
   useEffect(() => {
     if (reducedMotion) return undefined;
@@ -119,6 +137,14 @@ export function CallToAction({ href, children, sunburst = true, silhouette = fal
     }
   };
 
+  const onPointer = (event: PointerEvent): void => {
+    const moved = event.movementX !== 0 || event.movementY !== 0;
+
+    if (event.pointerType !== 'mouse' || hovered) return;
+
+    if (moved || performance.now() - scrolledAt.current > SCROLLED_MS) celebrate(setHovered);
+  };
+
   return (
     <div data-slot="call-to-action" className="relative mx-auto my-10 flex w-fit max-w-full justify-center">
       <Link
@@ -126,9 +152,8 @@ export function CallToAction({ href, children, sunburst = true, silhouette = fal
         href={href}
         data-slot="call-to-action-button"
         className="relative inline-flex max-w-full overflow-hidden rounded-full p-[3px] no-underline"
-        onPointerEnter={(event) => {
-          if (event.pointerType === 'mouse') celebrate(setHovered);
-        }}
+        onPointerEnter={onPointer}
+        onPointerMove={onPointer}
         onPointerLeave={() => setHovered(false)}
         onFocus={(event) => {
           if (event.currentTarget.matches(':focus-visible')) celebrate(setKeyboardFocused);
