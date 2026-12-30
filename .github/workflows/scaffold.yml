@@ -177,6 +177,21 @@ jobs:
       - name: Install Chromium for accessibility check
         if: matrix.name == 'every section and brick'
         run: pnpm exec playwright install --with-deps chromium
+      - name: Compare the generated documentation with the example
+        if: matrix.name == 'every section and brick'
+        shell: bash
+        run: |
+          pnpm --filter figatellultimate-example-next example:build
+          (cd "$RUNNER_TEMP/site" && exec node node_modules/next/dist/bin/next start -H localhost -p 4392) &
+          starter=$!
+          (cd examples/next && exec node node_modules/next/dist/bin/next start -H localhost -p 4393) &
+          example=$!
+          trap 'kill "$starter" "$example" || true' EXIT
+          for port in 4392 4393; do
+            curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 1 "http://localhost:$port/docs" -o /dev/null
+          done
+          kill -0 "$starter" "$example"
+          node tooling/site-parity.ts
       - id: a11y
         name: Check accessibility with axe-core
         if: matrix.name == 'every section and brick'
