@@ -33,16 +33,14 @@ export interface DialoguePanelSpec {
   readonly sprite: CorsicamonName;
   readonly accent: string;
   readonly frame: readonly [number, number];
-  /**
-   * Its face's center in each mood it plays, across and down that picture, in percent. Measured one by one: the pictures
-   * were not all cut alike, and an arm or a headband's knot moves the middle of a picture away from its character's.
-   */
-  readonly faces: Readonly<Record<string, readonly [number, number]>>;
-  /**
-   * Optional framing override when the panel is collapsed narrow, ensuring at least one eye/pupil remains clearly
-   * visible inside the resting slice (e.g. wide-faced characters like Fiadone).
-   */
-  readonly closedFace?: readonly [number, number];
+  /** Face center for the square card and eye line for the tall strip, measured in each pose as percentages. */
+  readonly faces: Readonly<Record<string, readonly [x: number, y: number, eyes: number]>>;
+  /** Minimum image height in panel heights, accounting for ears, hats and other space above the eyes. */
+  readonly portraitHeight: number;
+  /** Lower bound on width / height across poses so the open strip covers the panel without zooming between lines. */
+  readonly portraitRatio: number;
+  /** Horizontal anchor for the narrow slice of a closed portrait. */
+  readonly closedX?: number;
 }
 
 /** Ordered panel definitions. */
@@ -52,61 +50,77 @@ export const DIALOGUE_PANELS: readonly DialoguePanelSpec[] = [
     sprite: 'figatellu',
     accent: '#c2410c',
     frame: STROLLERS.figatellu.frame,
-    faces: { grinning: [50, 36], smug: [50, 36], winking: [50, 36], furious: [50, 37] },
+    portraitHeight: 1.24,
+    portraitRatio: 0.89,
+    faces: { grinning: [50, 36, 31], smug: [50, 36, 33], winking: [50, 36, 32], furious: [50, 37, 31] },
   },
   {
     id: 'donkey-sausage',
     sprite: 'donkey-sausage',
     accent: '#57534e',
     frame: STROLLERS['donkey-sausage'].frame,
-    faces: { smiling: [50, 55], thinking: [50, 55], winking: [50, 55], grinning: [50, 55] },
-    closedFace: [37, 55],
+    portraitHeight: 1.46,
+    portraitRatio: 0.69,
+    faces: { smiling: [50, 55, 50], thinking: [50, 55, 46], winking: [50, 55, 50], grinning: [50, 55, 48] },
+    closedX: 37,
   },
   {
     id: 'castagna',
     sprite: 'castagna',
     accent: '#b45309',
     frame: STROLLERS.castagna.frame,
-    faces: { smiling: [42.5, 53], surprised: [42.5, 56], winking: [42.5, 53], grinning: [42.5, 55] },
-    closedFace: [57, 53],
+    portraitHeight: 1.19,
+    portraitRatio: 1.08,
+    faces: { smiling: [42.5, 53, 48], surprised: [42.5, 56, 50], winking: [42.5, 53, 48], grinning: [42.5, 55, 47] },
+    closedX: 57,
   },
   {
     id: 'casu-martzu',
     sprite: 'casu-martzu',
     accent: '#15803d',
     frame: STROLLERS['casu-martzu'].frame,
-    faces: { suspicious: [45, 48], mocking: [45, 48], smug: [45, 48], angry: [45, 48] },
-    closedFace: [54, 48],
+    portraitHeight: 1.13,
+    portraitRatio: 1.12,
+    faces: { suspicious: [45, 48, 43], mocking: [45, 48, 41], smug: [45, 48, 43], angry: [45, 48, 43] },
+    closedX: 54,
   },
   {
     id: 'pietra',
     sprite: 'pietra',
     accent: '#1d4ed8',
     frame: STROLLERS.pietra.frame,
-    faces: { thinking: [45, 50], smiling: [50, 50], winking: [50.5, 50], grinning: [50, 50] },
+    portraitHeight: 1.13,
+    portraitRatio: 0.69,
+    faces: { thinking: [45, 50, 45], smiling: [50, 50, 46], winking: [50.5, 50, 47], grinning: [50, 50, 46] },
   },
   {
     id: 'coppa',
     sprite: 'coppa',
     accent: '#9f1239',
     frame: STROLLERS.coppa.frame,
-    faces: { smug: [46, 50], smiling: [49.5, 50], mocking: [59.5, 50], winking: [55, 50] },
-    closedFace: [58, 50],
+    portraitHeight: 1.18,
+    portraitRatio: 0.92,
+    faces: { smug: [46, 50, 45], smiling: [49.5, 50, 45], mocking: [59.5, 50, 42], winking: [55, 50, 45] },
+    closedX: 58,
   },
   {
     id: 'fiadone',
     sprite: 'fiadone',
     accent: '#a16207',
     frame: STROLLERS.fiadone.frame,
-    faces: { smiling: [50, 56], winking: [50, 56], surprised: [50, 56], grinning: [50, 56] },
-    closedFace: [35, 54],
+    portraitHeight: 1.39,
+    portraitRatio: 1.48,
+    faces: { smiling: [50, 56, 55], winking: [50, 56, 55], surprised: [50, 56, 48], grinning: [50, 56, 48] },
+    closedX: 35,
   },
   {
     id: 'prisuttu',
     sprite: 'prisuttu',
     accent: '#7f1d1d',
     frame: STROLLERS.prisuttu.frame,
-    faces: { grinning: [49, 56], smug: [49, 56], furious: [49, 56], winking: [49, 56] },
+    portraitHeight: 1.35,
+    portraitRatio: 0.81,
+    faces: { grinning: [49, 56, 53], smug: [49, 56, 55], furious: [49, 56, 54], winking: [49, 56, 53] },
   },
 ] as const;
 

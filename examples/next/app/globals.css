@@ -2124,6 +2124,18 @@ main:has([data-slot='journey-bar']) {
     flex: 1 1 auto;
     min-height: 0;
   }
+  /* Anchor every pose at the same eye level, even while the panel grows to fit its speaker. */
+  [data-slot='dialogue-panel'] [data-slot='dialogue-sprite'] {
+    --height: max(
+      100cqh * var(--portrait-height),
+      100cqw / var(--portrait-ratio),
+      38cqh / var(--eye-y),
+      62cqh / (1 - var(--eye-y))
+    );
+
+    inset-block-start: calc(38cqh - var(--height) * var(--eye-y));
+    transform-origin: 0 calc(var(--eye-y) * 100%);
+  }
   [data-slot='dialogue-name'] {
     display: flex;
     flex-direction: column;

@@ -136,7 +136,6 @@ describe('home Corsicamon dialogue strip helpers', () => {
     expect(sfx.length).toBeGreaterThan(2000);
     expect(sfx.subarray(0, 4).toString('ascii')).toBe('OggS');
 
-    const spriteById = new Map<string, string>(DIALOGUE_PANELS.map((panel) => [panel.id, panel.sprite]));
     const pngMagic = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
 
     for (const locale of ['fr', 'en'] as const) {
@@ -145,17 +144,23 @@ describe('home Corsicamon dialogue strip helpers', () => {
       expect(refs.length, locale).toBeGreaterThanOrEqual(DIALOGUE_IDS.length * 3);
 
       for (const { id, mood } of refs) {
-        const sprite = spriteById.get(id);
+        const panel = DIALOGUE_PANELS.find((entry) => entry.id === id);
 
-        expect(sprite, `${locale}:${id}`).toBeDefined();
+        expect(panel, `${locale}:${id}`).toBeDefined();
 
-        if (sprite === undefined) continue;
+        if (panel === undefined) continue;
+
+        const { sprite } = panel;
 
         // Each picture was cut its own way: one whose face was not measured would be framed off center.
-        expect(DIALOGUE_PANELS.find((panel) => panel.id === id)?.faces, `${locale}:${id}`).toHaveProperty([mood]);
+        expect(panel.faces, `${locale}:${id}`).toHaveProperty([mood]);
 
         for (const size of ['big', 'mini'] as const) {
           const png = readFileSync(join(EXAMPLE_DIR, 'public', 'corsicamojis', sprite, size, `${mood}.png`));
+
+          if (size === 'big') {
+            expect(png.readUInt32BE(16) / png.readUInt32BE(20)).toBeGreaterThanOrEqual(panel.portraitRatio);
+          }
 
           expect(png.length, `${locale}:${id}:${size}:${mood}`).toBeGreaterThan(size === 'big' ? 5000 : 300);
           expect(png.subarray(0, 4).equals(pngMagic), `${locale}:${id}:${size}:${mood}`).toBe(true);

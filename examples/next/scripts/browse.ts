@@ -2761,15 +2761,25 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   // A character fills its panel, open or not: a short one used to leave the lower half empty.
   const filled = await dialogueSection.locator('[data-slot="dialogue-frame"]').evaluateAll((frames) =>
     frames.every((frame) => {
-      const sprite = frame.querySelector('img');
+      const sprite = frame.querySelector('img:not([data-waiting])');
 
-      return sprite !== null && sprite.offsetHeight >= frame.clientHeight && sprite.offsetWidth >= frame.clientWidth;
+      if (!(sprite instanceof HTMLImageElement)) return false;
+
+      const eyes = Number(getComputedStyle(sprite).getPropertyValue('--eye-y'));
+      const eyeLine = sprite.offsetTop + sprite.offsetHeight * eyes;
+
+      return (
+        Math.abs(eyeLine - frame.clientHeight * 0.38) <= 1 &&
+        sprite.offsetTop <= 0 &&
+        sprite.offsetTop + sprite.offsetHeight >= frame.clientHeight &&
+        sprite.offsetWidth >= frame.clientWidth
+      );
     }),
   );
 
   check(
     firstLine !== nextLine && filled,
-    `/: the dialogue strip does not move to its next line, or a panel is not filled (${String(firstLine)} → ${String(nextLine)}, ${String(filled)})`,
+    `/: the dialogue strip does not move to its next line, or a portrait is misaligned (${String(firstLine)} → ${String(nextLine)}, ${String(filled)})`,
   );
 
   const promptsSection = moving.locator('#ai > [data-slot="home-prompts"]');

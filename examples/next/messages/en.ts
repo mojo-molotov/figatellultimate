@@ -466,19 +466,19 @@ export const journey = {
         lines: [
           {
             mood: 'grinning',
-            text: 'Open Appearance at the top of the page. You can try the colors right here.',
+            text: 'Click the little fan at the top right. On a computer, it’s just left of the sound button.',
           },
           {
             mood: 'smug',
-            text: 'Pick Maquis, then Scandola. Watch the button that invites you to create your site.',
+            text: 'Under Colors, click Maquis, then Scandola. Watch the button that invites you to create your site.',
           },
           {
             mood: 'winking',
-            text: 'Still deciding? Keep the layout the same while you compare the palettes.',
+            text: 'I tried building my own website once, piecing together a whole bunch of parts myself…',
           },
           {
             mood: 'furious',
-            text: 'Hey, you changed the lighting too! Switch it back to see what the color alone does.',
+            text: 'AND IT NEVER FUCKING WORKED!',
           },
         ],
       },
@@ -554,7 +554,7 @@ export const journey = {
           },
           {
             mood: 'smiling',
-            text: 'In Appearance, try the Centered layout for a long story.',
+            text: 'Click the little fan at the top right, then click Centered.',
           },
           {
             mood: 'winking',
@@ -575,7 +575,7 @@ export const journey = {
           },
           {
             mood: 'smiling',
-            text: 'In Appearance, try Light and Dark on the same page.',
+            text: 'Click the little fan at the top right, then try Light and Dark.',
           },
           {
             mood: 'mocking',

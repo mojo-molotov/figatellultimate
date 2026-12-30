@@ -463,19 +463,19 @@ export const journey = {
         lines: [
           {
             mood: 'grinning',
-            text: 'Ouvrez Apparence en haut de la page. Vous pouvez essayer les couleurs ici même.',
+            text: 'Cliquez sur le petit éventail en haut à droite. Sur ordinateur, il est juste à gauche du bouton du son.',
           },
           {
             mood: 'smug',
-            text: 'Choisissez Maquis, puis Scandola. Gardez un œil sur le bouton qui vous invite à créer votre site.',
+            text: 'Sous «\u00a0Couleurs\u00a0», cliquez sur Maquis, puis sur Scandola. Regardez le bouton «\u00a0Créer mon site\u00a0».',
           },
           {
             mood: 'winking',
-            text: 'Vous hésitez\u00a0? Gardez la même mise en page pour comparer les deux palettes.',
+            text: 'Avant, j’avais essayé de faire mon site internet en assemblant moi-même tout un tas de briques…',
           },
           {
             mood: 'furious',
-            text: 'Hé, vous avez changé la lumière aussi\u00a0! Remettez-la comme avant pour voir ce que la couleur change à elle seule.',
+            text: 'ET ÇA MARCHAIT JAMAIS PUTAIN\u00a0!',
           },
         ],
       },
@@ -551,11 +551,11 @@ export const journey = {
           },
           {
             mood: 'smiling',
-            text: 'Dans Apparence, essayez la mise en page Centré pour lire un long récit.',
+            text: 'Cliquez sur le petit éventail en haut à droite, puis sur «\u00a0Centré\u00a0».',
           },
           {
             mood: 'winking',
-            text: 'Passez ensuite à Plein. Regardez la place qu’il reste pour une grande photo.',
+            text: 'Cliquez ensuite sur «\u00a0Plein\u00a0». Vous voyez la place que gagne la photo\u00a0?',
           },
           {
             mood: 'grinning',
@@ -572,7 +572,7 @@ export const journey = {
           },
           {
             mood: 'smiling',
-            text: 'Dans Apparence, essayez Clair puis Sombre sur la même page.',
+            text: 'Cliquez sur le petit éventail en haut à droite, puis sur «\u00a0Clair\u00a0» et «\u00a0Sombre\u00a0».',
           },
           {
             mood: 'mocking',

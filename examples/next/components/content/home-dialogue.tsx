@@ -54,17 +54,27 @@ interface SpriteStyle extends CSSProperties {
   readonly '--ratio': number;
   readonly '--face-x': number;
   readonly '--face-y': number;
+  readonly '--eye-y': number;
+  readonly '--portrait-height': number;
+  readonly '--portrait-ratio': number;
 }
 
-/** What centers a character's face in its frame, using `closedFace` in collapsed panels so an eye stays visible. */
+/** Closing a panel moves the horizontal focus to a visible eye while keeping the pose’s own eye line. */
 function framingOf(
-  { frame: [width, height], faces, closedFace }: DialoguePanelSpec,
+  { frame: [width, height], faces, closedX, portraitHeight, portraitRatio }: DialoguePanelSpec,
   mood: string,
   open: boolean,
 ): SpriteStyle {
-  const [across, down] = (!open && closedFace !== undefined ? closedFace : faces[mood]) ?? [50, 50];
+  const [across, down, eyes] = faces[mood] ?? [50, 50, 50];
 
-  return { '--ratio': width / height, '--face-x': across, '--face-y': down / 100 };
+  return {
+    '--ratio': width / height,
+    '--face-x': open ? across : (closedX ?? across),
+    '--face-y': down / 100,
+    '--eye-y': eyes / 100,
+    '--portrait-height': portraitHeight,
+    '--portrait-ratio': portraitRatio,
+  };
 }
 
 /** Localized cast and UI copy rendered by `<HomeDialogue>`. */
