@@ -208,6 +208,32 @@ describe('compileWithMdxMetadata', () => {
     expect(result).toHaveProperty('mdxIds', ['café', 'café-1', 'written']);
   });
 
+  it('includes named anchors from JSX and HTML alongside element ids', async () => {
+    const { cache } = memoryCache();
+
+    const result = await compileWithMdxMetadata({ cache }, DOCUMENT, (_cache, _headings, [components, usage]) => {
+      components(usage)({
+        type: 'root',
+        children: [
+          {
+            type: 'mdxJsxTextElement',
+            name: 'a',
+            attributes: [
+              { type: 'mdxJsxAttribute', name: 'name', value: 'appendix' },
+              { type: 'mdxJsxAttribute', name: 'id', value: 'details' },
+            ],
+          },
+          { type: 'element', tagName: 'a', properties: { name: 'legacy' } },
+          { type: 'element', tagName: 'input', properties: { name: 'unrelated' } },
+        ],
+      });
+
+      return Promise.resolve('compiled');
+    });
+
+    expect(result).toHaveProperty('mdxIds', ['details', 'appendix', 'legacy']);
+  });
+
   it('reads only literal href attributes from JSX, including on components', async () => {
     const { cache } = memoryCache();
 

@@ -101,6 +101,11 @@ function isDynamicExpression(node: MdxNode, evaluation?: MdxEvaluation): boolean
 }
 
 function rehypeMdxComponents(usage: ComponentUsage): (tree: MdxNode) => void {
+  const collectAnchor = (value: unknown): void => {
+    if (typeof value === 'string') usage.ids?.push(value);
+    else if (value !== undefined) usage.ids = undefined;
+  };
+
   const visit = (node: MdxNode): void => {
     if (node.type === 'mdxjsEsm' || isDynamicExpression(node, usage.evaluation)) usage.complete = false;
 
@@ -121,10 +126,13 @@ function rehypeMdxComponents(usage: ComponentUsage): (tree: MdxNode) => void {
 
     if (typeof href === 'string') usage.hrefs?.push(href);
 
-    const id = node.properties?.['id'] ?? node.attributes?.find((attribute) => attribute.name === 'id')?.value;
+    collectAnchor(node.properties?.['id'] ?? node.attributes?.find((attribute) => attribute.name === 'id')?.value);
 
-    if (typeof id === 'string') usage.ids?.push(id);
-    else if (id !== undefined) usage.ids = undefined;
+    // Browsers also navigate to a named anchor. A form field with the same name is no destination.
+    if (name === 'a')
+      collectAnchor(
+        node.properties?.['name'] ?? node.attributes?.find((attribute) => attribute.name === 'name')?.value,
+      );
 
     for (const child of node.children ?? []) visit(child);
   };
@@ -249,7 +257,7 @@ export async function compileWithMdxMetadata<R>(
 }
 
 const metadataKey = (evaluation: MdxEvaluation | undefined): string =>
-  `${cacheKey()}_components_v4_${String(evaluation?.timeoutMs ?? DEFAULT_MDX_EVALUATION.timeoutMs)}_${String(evaluation?.memoryLimitMb ?? DEFAULT_MDX_EVALUATION.memoryLimitMb)}`;
+  `${cacheKey()}_components_v5_${String(evaluation?.timeoutMs ?? DEFAULT_MDX_EVALUATION.timeoutMs)}_${String(evaluation?.memoryLimitMb ?? DEFAULT_MDX_EVALUATION.memoryLimitMb)}`;
 
 /** A plain object type like MdxHeading so Content Collections can verify serialization. */
 type MdxMetadata<R> = {
