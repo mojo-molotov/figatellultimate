@@ -415,25 +415,37 @@ export const journey = {
     ],
     tv: {
       playLabel: 'CLIQUEZ\u00a0!',
-      channel: 'CH 01 · EN DIRECT',
+      channel: 'En direct',
       nextHint: 'Cliquez pour la réplique suivante',
       closeLabel: 'Revenir au logo',
       lines: [
         {
-          mood: 'grinning',
+          mood: 'surprised',
           text: 'Reportage en urgence\u00a0: communiqué de Napoléon',
         },
         {
-          mood: 'winking',
-          text: 'Écrivez dans des fichiers texte tout simples, dans autant de langues que vous voulez.',
+          mood: 'grinning',
+          text: 'Dans une contrée lointaine, l’Empereur a découvert un outil du nom de figatellultimate.',
         },
         {
           mood: 'smug',
+          text: 'Il lui suffit désormais de dicter ses ordres à ses agents IA pour qu’ils créent ses sites internet.',
+        },
+        {
+          mood: 'winking',
+          text: 'Et vous\u00a0? Dites à vos agents ce que vous voulez publier. Ils l’écrivent dans des fichiers texte tout simples.',
+        },
+        {
+          mood: 'grinning',
           text: 'Tout est vérifié avant publication, jusqu’à la moindre image et le moindre mot manquant dans les traductions.',
         },
         {
           mood: 'surprised',
           text: 'Tout reste à vous, pas de prise d’otage avec un abonnement débile.',
+        },
+        {
+          mood: 'smug',
+          text: 'Quant à l’Empereur, il vient de reconquérir ses week-ends. Sans livrer une seule bataille.',
         },
       ],
     },

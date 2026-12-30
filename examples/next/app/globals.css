@@ -548,10 +548,6 @@ main:has([data-slot='journey-bar']) {
   background: #22c55e;
   box-shadow: 0 0 8px #22c55e;
 }
-[data-slot='home-hero-tv'][data-mode='playing'] [data-slot='hero-tv-led'] {
-  background: #ef4444;
-  box-shadow: 0 0 8px #ef4444;
-}
 @media (hover: hover) and (pointer: fine) {
   [data-slot='hero-tv-standby']:hover [data-slot='hero-tv-play-pill'] {
     transform: scale(1.04);

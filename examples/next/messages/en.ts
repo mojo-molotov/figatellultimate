@@ -418,25 +418,37 @@ export const journey = {
     bubbles: ['Write in plain files', 'Every link checked', 'Translate at your pace', 'Keep your weekends'],
     tv: {
       playLabel: 'CLICK!',
-      channel: 'CH 01 · LIVE',
+      channel: 'Live',
       nextHint: 'Click for the next line',
       closeLabel: 'Back to logo',
       lines: [
         {
-          mood: 'grinning',
+          mood: 'surprised',
           text: 'Breaking news! A statement from Napoleon.',
         },
         {
-          mood: 'winking',
-          text: 'Write in plain text files, in as many languages as you like.',
+          mood: 'grinning',
+          text: 'In a distant land, the Emperor has discovered a tool called figatellultimate.',
         },
         {
           mood: 'smug',
+          text: 'Now all he has to do is give his AI agents their orders, and they build his websites.',
+        },
+        {
+          mood: 'winking',
+          text: 'Your turn. Tell your agents what you want to publish. They write it in plain text files.',
+        },
+        {
+          mood: 'grinning',
           text: 'Everything gets checked before you publish, down to the last image and every missing word in a translation.',
         },
         {
           mood: 'surprised',
           text: 'It’s all yours. No stupid subscription holding your work hostage.',
+        },
+        {
+          mood: 'smug',
+          text: 'As for the Emperor, he’s won back his weekends without fighting a single battle.',
         },
       ],
     },
