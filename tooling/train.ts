@@ -27,6 +27,7 @@
  *     - A wagon boards the train it was opened against, and no other.
  *     - A refused pull request targets again the branch it targeted before, unless someone else moved it meanwhile.
  *     - An update of Dependabot boards only at the head that was read.
+ *     - A pull request that another session claimed (`work-claims.ts`) waits for it.
  *     - What a person must read (`pr-trust.ts`) boards only once a maintainer approved that very head on GitHub.
  *
  * Limitations:
@@ -39,6 +40,7 @@ import * as v from 'valibot';
 
 import { gitflowProblem, isDependabotTrain } from './gitflow.ts';
 import { trustProblems } from './pr-trust.ts';
+import { claimProblems, sessionOf } from './work-claims.ts';
 
 /** Pull requests a train carries at most, its wagons aside. */
 export const MAX_PASSENGERS = 5;
@@ -331,6 +333,7 @@ function mergePullRequest(
  * @param train - The branch of the train.
  * @param sha - The head that was read (only valid when boarding a single pull request).
  * @param gh - Runs GitHub's command line: a seam for the tests.
+ * @param session - This session, as `sessionOf` names it.
  * @returns Which pull requests boarded and which failed with their reasons.
  * @throws When GitHub cannot be read before anything changed.
  */
@@ -339,6 +342,7 @@ export function boardBatch(
   train: string,
   sha: string | undefined,
   gh: Gh = runGh,
+  session: string | undefined = sessionOf(process.env),
 ): BatchResult {
   interface Candidate {
     readonly number: string;
@@ -425,6 +429,7 @@ export function boardBatch(
         trainFiles: cumulativeTrainFiles,
       }),
       ...trustProblems(number, headRefOid, (args) => read(gh, args)),
+      ...claimProblems((args) => read(gh, args), number, session),
     ];
 
     if (problems.length > 0) {
