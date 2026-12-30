@@ -1,0 +1,17 @@
+{
+  "family": "load",
+  "title": "Load test",
+  "frequency": "weekly",
+  "published": "2026-12-28T16:14:38.312Z",
+  "counts": {
+    "passed": 22
+  },
+  "commit": {
+    "sha": "fdf77a5",
+    "url": "https://github.com/mojo-molotov/figatellultimate/commit/fdf77a59e21c2010f5f6c3bc837f0ed6fdb9fe8d"
+  },
+  "run": {
+    "number": "69",
+    "url": "https://github.com/mojo-molotov/figatellultimate/actions/runs/52332908386"
+  }
+}

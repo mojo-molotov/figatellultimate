@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 260" role="img"><title>Time from a click on next to the new page</title><style>
+:root { color-scheme: light dark; --ink: #0f172a; --muted: #475569; --grid: #e2e8f0; --s0: #257de0; --s1: #f47230; --s2: #00b894; --s3: #f2a600; --s4: #ee7fac; --over: #dc2626; }
+@media (prefers-color-scheme: dark) { :root { --ink: #e2e8f0; --muted: #94a3b8; --grid: #252b3b; --s0: #338ced; --s1: #e76624; --s2: #00a888; --s3: #d28e05; --s4: #e24d8b; --over: #f87171; } }
+text { font: 13px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; fill: var(--ink); }
+.muted { fill: var(--muted); font-size: 12px; }
+.grid { stroke: var(--grid); }
+.limit { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.s0 { fill: var(--s0); } .s1 { fill: var(--s1); } .s2 { fill: var(--s2); } .s3 { fill: var(--s3); } .s4 { fill: var(--s4); } .over { fill: var(--over); }
+</style>
+<line class="grid" x1="218.0" x2="218.0" y1="32" y2="232"/><text class="muted" x="218.0" y="250" text-anchor="middle">0 ms</text>
+<line class="grid" x1="368.3" x2="368.3" y1="32" y2="232"/><text class="muted" x="368.3" y="250" text-anchor="middle">100 ms</text>
+<line class="grid" x1="518.5" x2="518.5" y1="32" y2="232"/><text class="muted" x="518.5" y="250" text-anchor="middle">200 ms</text>
+<line class="grid" x1="668.8" x2="668.8" y1="32" y2="232"/><text class="muted" x="668.8" y="250" text-anchor="middle">300 ms</text>
+<line class="grid" x1="819.1" x2="819.1" y1="32" y2="232"/><text class="muted" x="819.1" y="250" text-anchor="middle">400 ms</text>
+<rect class="s0" x="218" y="6" width="12" height="12" rx="3"/><text x="236" y="12" dominant-baseline="central">Without batches</text>
+<rect class="s1" x="364" y="6" width="12" height="12" rx="3"/><text x="382" y="12" dominant-baseline="central">With batches</text>
+<text x="206" y="57" text-anchor="end" dominant-baseline="central">/blog/empire/decrees, median</text>
+<path class="s0" d="M218.0 40h563.0q4 0 4 4v8q0 4 -4 4h-563.0z"/>
+<text x="793.0" y="48" dominant-baseline="central">377 ms</text>
+<path class="s1" d="M218.0 58h68.9q4 0 4 4v8q0 4 -4 4h-68.9z"/>
+<text x="298.9" y="66" dominant-baseline="central">49 ms</text>
+<text x="206" y="105" text-anchor="end" dominant-baseline="central">/blog/empire/decrees, worst</text>
+<path class="s0" d="M218.0 88h603.2q4 0 4 4v8q0 4 -4 4h-603.2z"/>
+<text x="833.2" y="96" dominant-baseline="central">404 ms</text>
+<path class="s1" d="M218.0 106h142.8q4 0 4 4v8q0 4 -4 4h-142.8z"/>
+<text x="372.8" y="114" dominant-baseline="central">98 ms</text>
+<text x="206" y="153" text-anchor="end" dominant-baseline="central">/authors/igor, median</text>
+<path class="s0" d="M218.0 136h598.7q4 0 4 4v8q0 4 -4 4h-598.7z"/>
+<text x="828.7" y="144" dominant-baseline="central">401 ms</text>
+<path class="s1" d="M218.0 154h92.1q4 0 4 4v8q0 4 -4 4h-92.1z"/>
+<text x="322.1" y="162" dominant-baseline="central">64 ms</text>
+<text x="206" y="201" text-anchor="end" dominant-baseline="central">/authors/igor, worst</text>
+<path class="s0" d="M218.0 184h670.0q4 0 4 4v8q0 4 -4 4h-670.0z"/>
+<text x="900.0" y="192" dominant-baseline="central">449 ms</text>
+<path class="s1" d="M218.0 202h135.5q4 0 4 4v8q0 4 -4 4h-135.5z"/>
+<text x="365.5" y="210" dominant-baseline="central">93 ms</text>
+
+</svg>
