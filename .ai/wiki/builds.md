@@ -33,3 +33,9 @@ date: 2026-12-27
 - date: 2026-12-30
 - evidence: with an interface for `MdxMetadata` in `packages/content-collections/src/mdx.ts`, all four example collections failed the serializable return type check. An object type alias with the same fields passed `pnpm example:typecheck` (19 tasks). The package tests alone passed both forms.
 - redo: `pnpm --filter figatellultimate-example-next example:load --suite pipeline --posts 1000 --runs 3`. On macOS arm64 with Node 26, the cold build took 9.9 s at `1f6d396bb` and 10.0 s collecting anchor ids in the component pass. Without workers the same comparison was 12.7 and 12.9 s. Three runs per configuration give only a local comparison.
+
+## Shiki line annotations and the first token on dark glass
+
+- date: 2026-12-30
+- evidence: in Chromium at 1280 × 900 on the English configuration page, the inset highlight stripe left the first `const` below AA on dark Scandola. With the stripe in the gutter, axe checked one text and `contrastsOf` measured the other 14, with none unseen or below the threshold. Maquis and Calanque in both modes and light Scandola passed 15 axe checks each.
+- redo: `pnpm --filter figatellultimate-example-next example:load --suite pipeline --posts 1000 --runs 3`. On macOS arm64 with Node 26, the cold build averaged 9.9 s at `c39acd291` and 9.6 s with fence annotations. Without workers it went from 12.7 to 12.9 s. The local samples do not establish a speedup.

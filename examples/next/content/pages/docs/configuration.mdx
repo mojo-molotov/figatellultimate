@@ -880,6 +880,16 @@ const transform = createMdxTransform({
 });
 ```
 
+### Nom du fichier et lignes surlignées
+
+Après le langage sur la ligne d’ouverture du bloc, ajoutez un objet JSON comme `{"filename":"total.ts","highlight":[3]}`. Les deux champs sont facultatifs. Comptez les lignes à partir de 1. Le bouton de copie reprend uniquement le code, commentaires compris.
+
+```ts {"filename":"total.ts","highlight":[3]}
+// total.ts
+const prices = [2, 3];
+const total = prices.reduce((sum, price) => sum + price, 0);
+```
+
 ### Langages chargés
 
 <Corsicamon who="coppa" size="mini" mood="thinking">
