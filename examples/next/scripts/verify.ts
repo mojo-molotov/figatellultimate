@@ -1667,6 +1667,7 @@ const robotsFile = join(app, 'robots.txt.body');
 const robotsTxt = existsSync(robotsFile) ? readFileSync(robotsFile, 'utf8') : '';
 
 check(robotsTxt.includes(`Sitemap: ${absolute('/sitemap.xml')}`), 'robots.txt: no sitemap');
+check(robotsTxt.includes('Disallow: /_next/image\n'), 'robots.txt: crawlers may convert every picture');
 
 // Sparkles: loaded on demand on desktops, so never in the prerendered HTML; the stylesheet shows them on
 // listing pages only, which carry its markers (a folder or author page's `main`, a section's list of pages).
@@ -1844,6 +1845,17 @@ for (const item of mountedUrls) {
 // local content image with its measured size (`rehypeImageSizes`), so that its room is reserved before it loads.
 suite.group('Images', 'Optimized images and responsive preloads');
 {
+  // A crawler that follows every `srcset` converts all of these, in one format at least, and the host's free plan
+  // converts 5,000 a month: one crawl may take half of them.
+  const conversions = new Set(
+    mountedUrls.flatMap((item) => (htmlOf(item.url) ?? '').match(/\/_next\/image\?url=[^"\s,\\&]+&amp;w=\d+/g) ?? []),
+  );
+
+  check(
+    conversions.size > 0 && conversions.size <= 2500,
+    `the pages offer ${String(conversions.size)} picture sizes to convert, over 2500 (or none was read)`,
+  );
+
   const imagesOf = (html: string, slot: string): string[] =>
     [...html.matchAll(new RegExp(`<img[^>]*data-slot="${slot}"[^>]*>`, 'g'))].map((match) => match[0]);
 

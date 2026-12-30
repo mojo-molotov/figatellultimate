@@ -2,6 +2,14 @@
 
 Policies and operational runbooks for versioning, deprecating, rolling back, and recovering npm releases of figatellultimate's 18 public packages (`packages/dismiss` is private and bundled).
 
+## Acceptance testing before publication
+
+Keep using the [release workflow](../../.github/workflows/release.yml) in `rehearse` mode to test packed candidates without publishing. For feedback from testers without npm publishing access, share the reviewed candidate tarballs through an approved channel. Record the version and checksum of each file tested so the maintainer can compare them with the release artifacts.
+
+[npm staged publishing](https://docs.npmjs.com/staged-publishing/) is useful when a maintainer needs a final review of the exact upload. After `npm stage publish`, a maintainer with access can inspect the version and tag with `npm stage view <stage-id>` and retrieve the tarball with `npm stage download <stage-id>` for a clean install. Reject a faulty candidate. Approval with two-factor authentication publishes it immediately. Until then, ordinary users cannot install that version from the registry.
+
+The [Changesets automation guide](https://changesets.dev/guide/automating) still warns against relying on staging in CI. Even with CLI staging support, our `changesets/action/publish` job uses trusted publishing behind the `npm` environment gate. The next job expects the versions and tags to be live. Switching to staging would require waiting for approval before registry checks and announcements.
+
 ## Semantic versioning and deprecation policy
 
 ### Public surface covered by SemVer

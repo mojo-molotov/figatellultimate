@@ -7,7 +7,8 @@
 - **Fix (`FIGATELLULTIMATE_IMAGES`, `packages/next16/src/config.ts`):** Keep `imageSizes` and `deviceSizes` disjoint (Next.js concatenates both into `srcset` without deduplicating), move `256` and `384` into `deviceSizes`, and omit unused `2048`/`3840` (covers are `1024×1024`, OG images `1200×630`):
   - `imageSizes: [16, 32, 48, 64, 96, 128]`
   - `deviceSizes: [256, 384, 640, 750, 828, 1080, 1200, 1920]`
-- **Expected prod widths (`image/avif`):** `w=256` on desktop cards (`5–10 kB`), `w=32`/`w=128` on desktop avatars/thumbnails, `w=750` on mobile `100vw` cards, `w=48` on mobile avatars.
+- **The example site offers fewer** (`images` in `examples/next/next.config.ts`): its host counts each converted width against a monthly quota, and `example:verify` holds the total. Do not put the others back for a few kB.
+- **Expected prod widths (`image/avif`):** `w=256` on desktop cards (`5–10 kB`), `w=48`/`w=128` on avatars/thumbnails, `w=828` on mobile `100vw` cards.
 
 ## 2. Zero CLS on lazy pagination (`LazyBatchPagination`)
 
@@ -24,7 +25,7 @@
 
 - **CSP `'unsafe-inline'` in `script-src`:** Required for 100 % SSG with Next.js 16 per-page RSC payload scripts and static `headers()`. Do not remove `'unsafe-inline'` unless the static-export / SSG architecture changes.
 - **Cold-start LCP jitter:** A single `0.7 s` LCP on `/archive` desktop can yield `Perf 99` on cold edge cache; re-running confirms `100`.
-- **Mobile `image-delivery-insight` (~7–8 kB):** Lighthouse occasionally suggests higher AVIF compression on `750w` `q=75` mobile covers; informational only (does not affect the `100` Performance score).
+- **Mobile `image-delivery-insight` (~7–8 kB):** Lighthouse occasionally suggests higher AVIF compression on `828w` `q=75` mobile covers; informational only (does not affect the `100` Performance score).
 
 ## 5. A heavy image behind perfect scores
 
