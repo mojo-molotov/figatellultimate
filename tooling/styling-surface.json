@@ -139,6 +139,7 @@
     "locale-switcher-current": ["@figatellultimate/ui"],
     "locale-switcher-icon": ["@figatellultimate/ui"],
     "locale-switcher-item": ["@figatellultimate/ui"],
+    "locale-switcher-links": ["@figatellultimate/ui"],
     "locale-switcher-name": ["@figatellultimate/ui"],
     "mdx": ["@figatellultimate/next16"],
     "mdx-a": ["@figatellultimate/ui"],
