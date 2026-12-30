@@ -19,6 +19,8 @@
  *       those modules, a reader adding the library to a project has only the pages.
  *     - No installation names a package that figatellultimate's own bring. The peers they require may be left out: a
  *       reader who adds a package to a Next.js project has them.
+ *     - No page is longer than `LONGEST_PAGE` words, code included: past it, a reader looks for one option among twenty
+ *       sections. The pages that were longer when the limit came are listed with their size, which only goes down.
  *
  * Limitations: what the prose says of an option or a behavior is not checked; the names alone are.
  */
@@ -50,6 +52,15 @@ const collections = [
 const pages = readdirSync(PAGES, { recursive: true, encoding: 'utf8' })
   .filter((path) => /(^|\/)docs\/[^/]+\.mdx$/.test(path.split('\\').join('/')))
   .map((path) => ({ path: path.split('\\').join('/'), text: readFileSync(join(PAGES, path), 'utf8') }));
+
+/** Words of a page, code included. Past it, the page is cut by subject, in both languages. */
+const LONGEST_PAGE = 3000;
+
+/** The pages still to cut, with the size none may go over. A page is removed from here once it is cut, never added. */
+const STILL_TOO_LONG: ReadonlyMap<string, number> = new Map([
+  ['docs/configuration.mdx', 7000],
+  ['en/docs/configuration.mdx', 6700],
+]);
 
 /** The documentation's first page, which presents the others. */
 const isOverview = (path: string): boolean => path.endsWith('docs/overview.mdx');
@@ -110,6 +121,19 @@ function commandsOf({ language, lines }: Block): readonly string[] {
 }
 
 describe("the example's documentation", () => {
+  it('has no page too long to search by eye', () => {
+    const sizes = new Map(pages.map(({ path, text }) => [path, text.split(/\s+/).filter(Boolean).length]));
+
+    const tooLong = [...sizes]
+      .filter(([path, words]) => words > (STILL_TOO_LONG.get(path) ?? LONGEST_PAGE))
+      .map(([path, words]) => `${path}: ${String(words)} words, cut it by subject (docs-writing skill, "Long pages")`);
+
+    const alreadyCut = [...STILL_TOO_LONG.keys()].filter((path) => (sizes.get(path) ?? 0) <= LONGEST_PAGE);
+
+    expect(tooLong).toEqual([]);
+    expect(alreadyCut, 'cut since: remove them from STILL_TOO_LONG').toEqual([]);
+  });
+
   it('has its pages in every language: the documentation read @allure.label.tag:docs', () => {
     // Precondition: the pages and the collections were found.
     expect(pages.filter((page) => page.path.startsWith('docs/')).length).toBeGreaterThan(5);
