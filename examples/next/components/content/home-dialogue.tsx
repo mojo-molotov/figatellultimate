@@ -11,7 +11,8 @@
  * - Closed on a desktop, the panel shrinks slowly while its bubble fades and gives its room back, so that the
  *   page below rises instead of jumping.
  * - A character nobody listens to shows its first mood, as on arrival. Opened again, it goes on from its last line.
- * - Mobile (`< 1024px`): lightweight mini-avatar chip selector and single bust-cropped card revealed on tap.
+ * - Mobile (`< 1024px`): lightweight mini-avatar chip selector and single bust-cropped card revealed on tap. A tap on
+ *   its picture goes to the next line, as its arrow does: the arrow is what keyboards and screen readers find.
  * - Without JS / in print: static readable roster with one sample line per character.
  */
 import { REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
@@ -578,7 +579,7 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
             </DialogueRail>
             {activeSpec !== null && activeCast !== null ? (
               <div data-slot="dialogue-card" style={activeAccentStyle}>
-                <div data-slot="dialogue-frame" aria-hidden="true">
+                <div data-slot="dialogue-frame" aria-hidden="true" onClick={() => handleSelect(activeSpec.id)}>
                   <DialogueActor
                     key={activeSpec.id}
                     spec={activeSpec}

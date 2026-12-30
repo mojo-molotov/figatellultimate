@@ -2750,6 +2750,14 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
   await compact.locator('[data-slot="dialogue-next"]').tap();
 
   const second = await until(compact, async () => (await count.textContent())?.startsWith('2/') === true);
+
+  // On its picture too, away from the bubble that covers its lower edge.
+  await compact.locator('[data-slot="dialogue-card"] [data-slot="dialogue-frame"]').tap({ position: { x: 60, y: 40 } });
+  check(
+    await until(compact, async () => (await count.textContent())?.startsWith('3/') === true),
+    `/: on a phone, a tap on a Corsicamon does not go to its next line (${String(await count.textContent())})`,
+  );
+
   const box = await bubble.boundingBox();
 
   await compact.touchscreen.tap((box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) - 12);

@@ -1944,6 +1944,7 @@ main:has([data-slot='journey-bar']) {
   height: auto;
   max-height: 7.5rem;
   border-radius: 0.75rem;
+  cursor: pointer;
 }
 [data-slot='dialogue-card-meta'] {
   display: flex;
