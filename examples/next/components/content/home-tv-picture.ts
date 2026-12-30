@@ -115,6 +115,141 @@ function stampComets(
   return rng;
 }
 
+/** What each scanline needs before its pixels: how far it slides, and how much snow covers it. */
+interface Rows {
+  readonly shifts: Int16Array;
+  readonly noise: Float32Array;
+}
+
+/** Works out each scanline's horizontal shift and local tracking-bar noise density. Returns the generator's next seed. */
+function shiftRows(
+  { shifts, noise }: Rows,
+  width: number,
+  picture: TapePicture,
+  variant: TapeVariant,
+  seconds: number,
+  seedStart: number,
+): number {
+  const height = shifts.length;
+  let rng = seedStart;
+  const headSwitchRows = Math.round(picture.headSwitch * height);
+  const headSwitchStart = height - headSwitchRows;
+  const bandHalf = Math.max(0.025, picture.bandWidth * 0.5);
+
+  let ribbonShift = 0;
+
+  for (let y = 0; y < height; y += 1) {
+    const normY = y / height;
+    let shift = Math.round(waveAt(normY, seconds, picture.wave, picture.band, variant) * width);
+
+    // Distance to the traveling tracking / interference band (wraps cleanly at top/bottom).
+    const rawDist = Math.abs(normY - picture.band);
+    const bandDist = Math.min(rawDist, 1 - rawDist);
+    const inBand = bandDist < bandHalf ? 1 - bandDist / bandHalf : 0;
+
+    // Tracking bar scanline micro-jitter.
+    if (inBand > 0 && picture.tear > 0) {
+      rng = nextRng(rng);
+      const chatter = ((rng & 255) / 255 - 0.5) * 2;
+
+      shift += Math.round(chatter * inBand * picture.tear * width * (variant === 'signal-storm' ? 0.11 : 0.065));
+    }
+
+    // Sheared horizontal scanline ribbons for `'signal-storm'` interference hits.
+    if (variant === 'signal-storm' && picture.tear > 0.25) {
+      if (y % 7 === 0) {
+        rng = nextRng(rng);
+        const trigger = (rng & 255) / 255;
+
+        ribbonShift =
+          trigger < picture.tear * 0.45
+            ? Math.round((((rng >>> 8) & 255) / 255 - 0.5) * 2 * picture.tear * width * 0.16)
+            : 0;
+      }
+
+      shift += ribbonShift;
+    }
+
+    // Top-of-frame H-sync flagging curl.
+    if (picture.flagging > 0 && normY < 0.26) {
+      const flagCurve = (1 - normY / 0.26) ** 2;
+
+      shift += Math.round(flagCurve * picture.flagging * width * 0.05 * Math.sin(seconds * 13 + normY * 6));
+    }
+
+    // Bottom VHS helical head-switching ragged strip.
+    if (headSwitchRows > 0 && y >= headSwitchStart) {
+      const depth = (y - headSwitchStart + 1) / headSwitchRows;
+
+      rng = nextRng(rng);
+      const rag = ((rng & 127) / 127 - 0.35) * 2;
+
+      shift += Math.round((depth * depth * 0.14 + rag * 0.045 * depth) * width);
+    }
+
+    shifts[y] = shift;
+    noise[y] = Math.min(
+      0.95,
+      picture.snow +
+        (variant !== 'vertical-roll' ? inBand * picture.tear * 0.52 : inBand * 0.08) +
+        (headSwitchRows > 0 && y >= headSwitchStart && y < headSwitchStart + 3 ? 0.42 : 0),
+    );
+  }
+
+  return rng;
+}
+
+/**
+ * Paints one row of the Vertical Blanking Interval: its black bar and the flickering VITC/teletext pulses. Returns the
+ * generator's next seed.
+ */
+function paintBlanking(
+  out: Uint8ClampedArray,
+  outRow: number,
+  width: number,
+  vbiRow: number,
+  vbiHeight: number,
+  snow: number,
+  seconds: number,
+  seedStart: number,
+): number {
+  let rng = seedStart;
+  const isVitcLine = vbiRow === 3 || vbiRow === 5;
+  const isEdge = vbiRow === 0 || vbiRow === vbiHeight - 1;
+
+  for (let x = 0; x < width; x += 1) {
+    const dst = (outRow + x) * 4;
+
+    rng = nextRng(rng);
+    let v = isEdge ? 18 + (rng & 15) : 7 + (rng & 7);
+
+    // Flickering closed-caption / VITC binary timecode pulses along two distinct VBI scanlines.
+    if (isVitcLine && x > 14 && x < width - 14) {
+      const pulseWidth = vbiRow === 3 ? x >> 2 : (x + 1) >> 1;
+      const bit = (pulseWidth + vbiRow * 37 + Math.floor(seconds * 28) * 3) * 2654435761;
+
+      if (bit >>> 28 > (vbiRow === 3 ? 10 : 11)) v = 108 + (rng & 55);
+    }
+
+    // Blend closing snow evenly over the VBI bar too so the final handoff stays seamless.
+    if (snow > 0.25) {
+      const grain = rng & 255;
+      const mix = (snow - 0.25) * 0.9;
+
+      v = v * (1 - mix) + grain * mix;
+    }
+
+    const clamped = clampByte(v);
+
+    out[dst] = clamped;
+    out[dst + 1] = clamped;
+    out[dst + 2] = clamped;
+    out[dst + 3] = 255;
+  }
+
+  return rng;
+}
+
 /**
  * Prepares the pixel-level analog malfunction renderer on a canvas sized to the clip's own dimensions.
  *
@@ -148,8 +283,7 @@ export function tapePainter(
   const out = output.data;
   // Previous frame luma memory for subtle CRT phosphor persistence.
   const prevLuma = new Uint8Array(width * height);
-  const rowShift = new Int16Array(height);
-  const rowNoise = new Float32Array(height);
+  const rows: Rows = { shifts: new Int16Array(height), noise: new Float32Array(height) };
 
   let sourcePixels: Uint8ClampedArray = new Uint8ClampedArray(width * height * 4);
   let drawn = false;
@@ -190,112 +324,17 @@ export function tapePainter(
     // VHS chroma horizontal low-pass filter factor (higher = softer, more smeared color).
     const chromaHold = 0.45 + picture.chroma * 0.32;
     const chromaTake = 1 - chromaHold;
-    const headSwitchRows = Math.round(picture.headSwitch * height);
-    const headSwitchStart = height - headSwitchRows;
-    const bandHalf = Math.max(0.025, picture.bandWidth * 0.5);
     const phosphorTrail = variant === 'vertical-roll' ? 0.22 : 0.16;
 
-    // Precompute per-scanline horizontal shift and local tracking-bar noise density.
-    let ribbonShift = 0;
-
-    for (let y = 0; y < height; y += 1) {
-      const normY = y / height;
-      let shift = Math.round(waveAt(normY, seconds, picture.wave, picture.band, variant) * width);
-
-      // Distance to the traveling tracking / interference band (wraps cleanly at top/bottom).
-      const rawDist = Math.abs(normY - picture.band);
-      const bandDist = Math.min(rawDist, 1 - rawDist);
-      const inBand = bandDist < bandHalf ? 1 - bandDist / bandHalf : 0;
-
-      // Tracking bar scanline micro-jitter.
-      if (inBand > 0 && picture.tear > 0) {
-        rng = nextRng(rng);
-        const chatter = ((rng & 255) / 255 - 0.5) * 2;
-
-        shift += Math.round(chatter * inBand * picture.tear * width * (variant === 'signal-storm' ? 0.11 : 0.065));
-      }
-
-      // Sheared horizontal scanline ribbons for `'signal-storm'` interference hits.
-      if (variant === 'signal-storm' && picture.tear > 0.25) {
-        if (y % 7 === 0) {
-          rng = nextRng(rng);
-          const trigger = (rng & 255) / 255;
-
-          ribbonShift =
-            trigger < picture.tear * 0.45
-              ? Math.round((((rng >>> 8) & 255) / 255 - 0.5) * 2 * picture.tear * width * 0.16)
-              : 0;
-        }
-
-        shift += ribbonShift;
-      }
-
-      // Top-of-frame H-sync flagging curl.
-      if (picture.flagging > 0 && normY < 0.26) {
-        const flagCurve = (1 - normY / 0.26) ** 2;
-
-        shift += Math.round(flagCurve * picture.flagging * width * 0.05 * Math.sin(seconds * 13 + normY * 6));
-      }
-
-      // Bottom VHS helical head-switching ragged strip.
-      if (headSwitchRows > 0 && y >= headSwitchStart) {
-        const depth = (y - headSwitchStart + 1) / headSwitchRows;
-
-        rng = nextRng(rng);
-        const rag = ((rng & 127) / 127 - 0.35) * 2;
-
-        shift += Math.round((depth * depth * 0.14 + rag * 0.045 * depth) * width);
-      }
-
-      rowShift[y] = shift;
-      rowNoise[y] = Math.min(
-        0.95,
-        picture.snow +
-          (variant !== 'vertical-roll' ? inBand * picture.tear * 0.52 : inBand * 0.08) +
-          (headSwitchRows > 0 && y >= headSwitchStart && y < headSwitchStart + 3 ? 0.42 : 0),
-      );
-    }
+    rng = shiftRows(rows, width, picture, variant, seconds, rng);
 
     // Main scanline pixel pass.
     for (let y = 0; y < height; y += 1) {
       const virtualY = wrapIndex(y + rollOffset, cycleHeight);
       const outRow = y * width;
 
-      // Render the authentic Vertical Blanking Interval (VBI) black bar + flickering VITC/teletext scan pulses.
       if (hasVbi && virtualY >= height) {
-        const vbiRow = virtualY - height;
-        const isVitcLine = vbiRow === 3 || vbiRow === 5;
-        const isEdge = vbiRow === 0 || vbiRow === vbiHeight - 1;
-
-        for (let x = 0; x < width; x += 1) {
-          const dst = (outRow + x) * 4;
-
-          rng = nextRng(rng);
-          let v = isEdge ? 18 + (rng & 15) : 7 + (rng & 7);
-
-          // Flickering closed-caption / VITC binary timecode pulses along two distinct VBI scanlines.
-          if (isVitcLine && x > 14 && x < width - 14) {
-            const pulseWidth = vbiRow === 3 ? x >> 2 : (x + 1) >> 1;
-            const bit = (pulseWidth + vbiRow * 37 + Math.floor(seconds * 28) * 3) * 2654435761;
-
-            if (bit >>> 28 > (vbiRow === 3 ? 10 : 11)) v = 108 + (rng & 55);
-          }
-
-          // Blend closing snow evenly over the VBI bar too so the final handoff stays seamless.
-          if (picture.snow > 0.25) {
-            const grain = rng & 255;
-            const mix = (picture.snow - 0.25) * 0.9;
-
-            v = v * (1 - mix) + grain * mix;
-          }
-
-          const clamped = clampByte(v);
-
-          out[dst] = clamped;
-          out[dst + 1] = clamped;
-          out[dst + 2] = clamped;
-          out[dst + 3] = 255;
-        }
+        rng = paintBlanking(out, outRow, width, virtualY - height, vbiHeight, picture.snow, seconds, rng);
 
         continue;
       }
@@ -304,8 +343,8 @@ export function tapePainter(
       const fieldOffset = picture.frozen && (y & 1) === fieldParity ? freezeSlip : Math.trunc(freezeSlip * 0.5);
       const srcY = wrapIndex(virtualY + fieldOffset, height);
       const srcRow = srcY * width;
-      const shift = rowShift[y] ?? 0;
-      const localSnow = rowNoise[y] ?? picture.snow;
+      const shift = rows.shifts[y] ?? 0;
+      const localSnow = rows.noise[y] ?? picture.snow;
       const scanWeight = (y & 1) === 0 ? 1 : 0.92;
 
       // 50 Hz AC mains hum luminance ripple band for `'vertical-roll'`.
