@@ -9,7 +9,7 @@
  */
 import { REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
 import Image from 'next/image';
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { CallToAction } from './call-to-action';
 import { formatFinaleLine, NAPOLEON_PORTRAIT, shouldTriggerFinaleBurst } from './home-finale-state';
@@ -153,7 +153,16 @@ export function HomeFinale({
           ) : null}
         </div>
         <div data-slot="home-finale-footer">
-          <p data-slot="home-finale-meta">{formatFinaleLine(copy.copyright, year)}</p>
+          <p data-slot="home-finale-meta">
+            {formatFinaleLine(copy.copyright, year)
+              .split(' · ')
+              .map((part, index) => (
+                <Fragment key={part}>
+                  {index === 0 ? null : <span data-slot="home-finale-dot"> </span>}
+                  <span data-slot="home-finale-part">{part}</span>
+                </Fragment>
+              ))}
+          </p>
           <p data-slot="home-finale-slogan">{copy.slogan}</p>
         </div>
       </div>

@@ -60,11 +60,10 @@ describe('home AI-ready rotating verb helpers', () => {
     expect(nextVerbIndex(0, 0)).toBe(0);
   });
 
-  it('rotates only on desktop when motion is allowed, in view, visible and with multiple verbs', () => {
-    const active = { desktop: true, reducedMotion: false, inView: true, visible: true, count: 3 } as const;
+  it('rotates only when motion is allowed, in view, visible and with multiple verbs', () => {
+    const active = { reducedMotion: false, inView: true, visible: true, count: 3 } as const;
 
     expect(shouldRotateVerbs(active)).toBe(true);
-    expect(shouldRotateVerbs({ ...active, desktop: false })).toBe(false);
     expect(shouldRotateVerbs({ ...active, reducedMotion: true })).toBe(false);
     expect(shouldRotateVerbs({ ...active, inView: false })).toBe(false);
     expect(shouldRotateVerbs({ ...active, visible: false })).toBe(false);

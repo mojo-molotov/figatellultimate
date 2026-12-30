@@ -425,7 +425,7 @@ export const journey = {
         },
         {
           mood: 'grinning',
-          text: 'Dans une contrée lointaine, l’Empereur a découvert un outil du nom de figatellultimate.',
+          text: 'Dans une contrée lointaine, l’Empereur a découvert un outil qu’il a baptisé figatellultimate.',
         },
         {
           mood: 'smug',
@@ -457,6 +457,7 @@ export const journey = {
   dialogue: {
     title: 'La bande du maquis a son mot à dire.',
     lead: 'Cliquez sur un Corsicamon pour l’écouter, puis cliquez encore pour faire défiler ses répliques.',
+    next: 'Suivant',
     cast: {
       figatellu: {
         name: 'Figatellu',
@@ -682,7 +683,7 @@ Ensuite, dans le dossier {folder}\u00a0:
     copied: 'Texte copié',
   },
   aiReady: {
-    eyebrow: 'Prêt pour l’IA',
+    eyebrow: 'Paré pour l’IA',
     verbs: ['Swarm-moi', 'Megacook-moi', 'Zerg it-moi'],
     suffix: 'ça comme xQc',
     picture: 'xQc lève la main vers la caméra\u00a0: «\u00a0Be quiet, let Claude cook\u00a0».',

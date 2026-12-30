@@ -25,8 +25,12 @@ import { useHomeSound } from './home-sound-context';
 
 /** Beats after which every animation of the logo is back to its start. */
 const LOGO_BEATS = 8;
-/** How far the logo may be from the beat, in milliseconds, before it is set again: less is not seen. */
+/** How far the logo may be from the beat, in milliseconds, before it is brought back: less is not seen. */
 const MAX_DRIFT_MS = 25;
+/** Between two looks at the beat, in milliseconds. */
+const ALIGN_MS = 500;
+/** How long a dance takes to die down: the transition of `--dance` in `globals.css`, and a little more. */
+const DANCE_END_MS = 650;
 
 /** Localized toggle labels for `<HomeBgmToggle>`. */
 export interface HomeBgmCopy {
@@ -223,50 +227,60 @@ export function HomeBgmToggle({
   useEffect(() => {
     if (!playing || reducedMotion) return undefined;
 
+    const dancers = (): HTMLElement[] => [
+      ...(ctaTargetsRef.current
+        .get('intro')
+        ?.querySelectorAll<HTMLElement>('[data-slot="home-logo"], [data-slot="home-cta-mascot"]') ?? []),
+    ];
+
+    let timer = 0;
+
     const align = (): void => {
-      const logo = document.querySelector<HTMLElement>('[data-slot="home-logo"]');
       const beat = playerRef.current?.beat() ?? null;
 
-      if (beat === null || logo === null) return;
+      // The sound takes a moment to come back: the dance starts with it.
+      timer = window.setTimeout(align, beat === null ? 50 : ALIGN_MS);
 
-      logo.dataset['dancing'] = '';
+      if (beat === null) return;
 
       const loop = LOGO_BEATS * BEAT_SEC * 1000;
       const heard = (((beat % LOGO_BEATS) + LOGO_BEATS) % LOGO_BEATS) * BEAT_SEC * 1000;
 
-      const hero = ctaTargetsRef.current.get('intro') ?? logo;
+      for (const dancer of dancers()) {
+        const starts = dancer.dataset['dancing'] === undefined;
 
-      for (const animation of hero.getAnimations({ subtree: true })) {
-        if (!(animation instanceof CSSAnimation) || !animation.animationName.startsWith('home-logo-')) continue;
+        dancer.dataset['dancing'] = 'on';
 
-        const off = Math.abs((Number(animation.currentTime) % loop) - heard);
+        for (const animation of dancer.getAnimations({ subtree: true })) {
+          if (!(animation instanceof CSSAnimation) || !animation.animationName.startsWith('home-logo-')) continue;
 
-        if (Math.min(off, loop - off) > MAX_DRIFT_MS) animation.currentTime = heard;
+          const ahead = (((heard - Number(animation.currentTime)) % loop) + loop) % loop;
+          const late = ahead > loop / 2 ? ahead - loop : ahead;
+
+          // Still at rest, or too far to catch up: set at once. Otherwise its speed brings it back, unseen.
+          if (starts || Math.abs(late) > ALIGN_MS / 2) {
+            animation.currentTime = heard;
+            animation.playbackRate = 1;
+          } else {
+            animation.playbackRate = Math.abs(late) > MAX_DRIFT_MS ? 1 + late / ALIGN_MS : 1;
+          }
+        }
       }
     };
-
-    const timer = window.setInterval(align, 500);
 
     align();
 
     return () => {
-      const logo = document.querySelector<HTMLElement>('[data-slot="home-logo"]');
+      window.clearTimeout(timer);
 
-      window.clearInterval(timer);
+      const leaving = dancers().filter(({ dataset }) => dataset['dancing'] !== undefined);
 
-      if (logo === null) return;
+      // It goes on dancing while its moves shrink to nothing (`--dance` in `globals.css`).
+      for (const { dataset } of leaving) dataset['dancing'] = 'off';
 
-      const { scale, rotate } = getComputedStyle(logo);
-
-      delete logo.dataset['dancing'];
-      // From wherever the dance leaves it, it settles rather than jumps.
-      logo.animate(
-        [
-          { scale, rotate },
-          { scale: '1', rotate: '0deg' },
-        ],
-        { duration: 350, easing: 'ease-out' },
-      );
+      window.setTimeout(() => {
+        for (const { dataset } of leaving) if (dataset['dancing'] === 'off') delete dataset['dancing'];
+      }, DANCE_END_MS);
     };
   }, [ctaTargetsRef, playing, reducedMotion]);
 

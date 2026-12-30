@@ -5,33 +5,34 @@
  */
 import { DESKTOP_MEDIA, REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
 import Image from 'next/image';
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 
 import { CallToAction } from './call-to-action';
 import { BUBBLE_LOOK } from './corsicamon';
-import { CTA_PULSE, ctaPulseDelay, HERO_MASCOT, shouldRunHeroChoreography } from './home-cta-stage-state';
+import { Gelatine } from './gelatine';
+import { HERO_MASCOT, shouldRunHeroChoreography } from './home-cta-stage-state';
 
 const DESKTOP_WIDTH_MEDIA = '(min-width: 1024px)';
 /** Matches the CSS leave fade-out (`950ms`) with a small margin before unmounting idle bubbles. */
 const BUBBLE_UNMOUNT_MS = 1050;
 
-// Vertical stops in rem. Each clockwise round takes different bends in the same four quadrants.
+// An "S" lying on its side: the height it starts from, in rem, then how far in it swings and how far back out, as shares
+// of its way to the button. Each clockwise round draws other ones in the same four quadrants.
 const FLIGHTS = [
-  [-4, -6, -3, -4.25],
-  [-5.75, -3.25, -5.25, -2.75],
-  [3, 4.25, 2.5, 3.75],
-  [4.25, 2.75, 4, 2.25],
-  [-5.5, -3.5, -5.75, -3],
-  [-3.75, -5.5, -2.75, -4.5],
-  [4, 2.5, 4.25, 2.5],
-  [3.25, 4, 2.25, 3.5],
+  [-5.5, 0.36, 0.04],
+  [-6, 0.33, 0],
+  [4.25, 0.46, 0.06],
+  [4.5, 0.42, 0.04],
+  [-6, 0.33, 0],
+  [-5.5, 0.36, 0.04],
+  [4.5, 0.42, 0.04],
+  [4.25, 0.46, 0.06],
 ] as const;
 
 interface BubbleStyle extends CSSProperties {
   readonly '--start-y': number;
-  readonly '--first-y': number;
-  readonly '--second-y': number;
-  readonly '--third-y': number;
+  readonly '--swing-in': number;
+  readonly '--swing-out': number;
   readonly '--bubble-index': number;
 }
 
@@ -39,14 +40,13 @@ function BubbleWave({ bubbles }: { readonly bubbles: readonly string[] }): React
   const [labels, setLabels] = useState([...bubbles, ...bubbles]);
 
   return labels.map((text, index) => {
-    const [start, first, second, third] = FLIGHTS[index] ?? FLIGHTS[0];
+    const [start, swingIn, swingOut] = FLIGHTS[index] ?? FLIGHTS[0];
 
     const style: BubbleStyle = {
       '--bubble-index': index,
       '--start-y': start,
-      '--first-y': first,
-      '--second-y': second,
-      '--third-y': third,
+      '--swing-in': swingIn,
+      '--swing-out': swingOut,
     };
 
     const refresh = (): void => {
@@ -83,40 +83,22 @@ function BubbleWave({ bubbles }: { readonly bubbles: readonly string[] }): React
   });
 }
 
-/** The button swells now and then while nobody uses it, on phones too. It stays still for a reader who asks for less motion. */
-function useCtaPulse(): RefObject<HTMLDivElement | null> {
-  const triggerRef = useRef<HTMLDivElement>(null);
-  const reducedMotion = useMedia(REDUCED_MOTION_MEDIA, true);
+/** It dances with the logo while the music plays, and wobbles under the pointer without it. */
+function HeroMascot(): ReactNode {
+  const [width, height] = HERO_MASCOT.frame;
 
-  useEffect(() => {
-    if (reducedMotion) return undefined;
-
-    let timer = 0;
-
-    const rest = (): void => {
-      timer = window.setTimeout(() => {
-        const button = triggerRef.current?.querySelector('[data-slot="call-to-action-button"]');
-
-        if (button?.matches(':hover, :focus, :active') === false) {
-          button.animate([...CTA_PULSE.keyframes], {
-            id: 'home-cta-pulse',
-            duration: CTA_PULSE.duration,
-            easing: 'ease-in-out',
-          });
-        }
-
-        rest();
-      }, ctaPulseDelay(Math.random()));
-    };
-
-    rest();
-
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [reducedMotion]);
-
-  return triggerRef;
+  return (
+    <Gelatine data-slot="home-cta-mascot" data-corsicamon="big" aria-hidden="true" className="block">
+      <Image
+        src={`/corsicamojis/${HERO_MASCOT.who}/big/${HERO_MASCOT.mood}.png`}
+        alt=""
+        width={width}
+        height={height}
+        sizes="(min-width: 1024px) 10rem, 6.5rem"
+        priority
+      />
+    </Gelatine>
+  );
 }
 
 function InteractiveHeroCta({
@@ -128,12 +110,10 @@ function InteractiveHeroCta({
   readonly action: string;
   readonly bubbles: readonly string[];
 }): ReactNode {
-  const triggerRef = useCtaPulse();
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [mounted, setMounted] = useState(false);
   const active = hovered || focused;
-  const [frameWidth, frameHeight] = HERO_MASCOT.frame;
 
   const enter = (setActive: (next: boolean) => void): void => {
     setMounted(true);
@@ -155,18 +135,8 @@ function InteractiveHeroCta({
   return (
     <div data-slot="home-cta-stage" data-active={active ? 'true' : 'false'}>
       <div data-slot="home-cta-presenter">
-        <div data-slot="home-cta-mascot" data-corsicamon="big" aria-hidden="true">
-          <Image
-            src={`/corsicamojis/${HERO_MASCOT.who}/big/${HERO_MASCOT.mood}.png`}
-            alt=""
-            width={frameWidth}
-            height={frameHeight}
-            sizes="(min-width: 1024px) 10rem, 6.5rem"
-            priority
-          />
-        </div>
+        <HeroMascot />
         <div
-          ref={triggerRef}
           data-slot="home-cta-trigger"
           onPointerEnter={(event) => {
             if (event.pointerType === 'mouse') enter(setHovered);
@@ -209,23 +179,11 @@ function StaticHeroCta({
   readonly action: string;
   readonly bubbles: readonly string[];
 }): ReactNode {
-  const triggerRef = useCtaPulse();
-  const [frameWidth, frameHeight] = HERO_MASCOT.frame;
-
   return (
     <div data-slot="home-cta-stage" data-active="false">
       <div data-slot="home-cta-presenter">
-        <div data-slot="home-cta-mascot" data-corsicamon="big" aria-hidden="true">
-          <Image
-            src={`/corsicamojis/${HERO_MASCOT.who}/big/${HERO_MASCOT.mood}.png`}
-            alt=""
-            width={frameWidth}
-            height={frameHeight}
-            sizes="(min-width: 1024px) 10rem, 6.5rem"
-            priority
-          />
-        </div>
-        <div ref={triggerRef} data-slot="home-cta-trigger">
+        <HeroMascot />
+        <div data-slot="home-cta-trigger">
           <CallToAction href={href}>{action}</CallToAction>
         </div>
       </div>

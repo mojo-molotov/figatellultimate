@@ -19,6 +19,8 @@ import {
   PARADE,
   STROLLERS,
   WALKERS,
+  crossingShare,
+  frightsOf,
   nextWalker,
   paradeGroupSize,
   resizedOffset,
@@ -122,6 +124,22 @@ describe("the example's strolling Corsicamons", () => {
 
   it.each([-160, 900, 2000])('leaves a walker scrolled out of view where it is: %i pixels from the top', (offset) => {
     expect(resizedOffset(offset, 160, 900, 600)).toBeUndefined();
+  });
+
+  it('goes on from where the reader drops it, whole inside the screen, whichever way it walks', () => {
+    const size = { width: 100, screen: 1000 };
+
+    expect(crossingShare(450, size, true)).toBe(0.5);
+    expect(crossingShare(0, size, true)).toBeCloseTo(crossingShare(900, size, false));
+    // Dropped past an edge, it is brought back inside: neither gone nor at its start.
+    expect(crossingShare(5000, size, true)).toBe(crossingShare(900, size, true));
+    expect(crossingShare(-5000, size, true)).toBeGreaterThan(0);
+  });
+
+  it.each(WALKERS)('has a frightened face for %s, caught by the reader', (who) => {
+    for (const mood of frightsOf(who)) {
+      expect(existsSync(join(SPRITES, who, 'big', `${mood}.png`)), `${who}/big/${mood}.png`).toBe(true);
+    }
   });
 
   it.each(Object.entries(STROLLERS))('walks %s with moods of its sheet', (who, { moods }) => {

@@ -2,18 +2,17 @@
  * Pure state helpers for the home page's AI-ready rotating verb headline (`home-ai-ready.tsx`).
  *
  *     current index, verb count ──> nextVerbIndex ──> next index wrapping to 0
- *     viewport, motion, visibility ──> shouldRotateVerbs ──> whether the interval timer runs
+ *     motion, visibility ──> shouldRotateVerbs ──> whether the interval timer runs
  *
  * Key design decision: rotation gating and slot states stay pure so tests can exercise every pause condition
- * (mobile width, reduced motion, scrolled out of view, hidden tab) without browser timers.
+ * (reduced motion, scrolled out of view, hidden tab) without browser timers.
  */
 
-/** Delay between verb swaps on desktop, in milliseconds. */
+/** Delay between verb swaps, in milliseconds. */
 export const AI_READY_INTERVAL_MS = 2600;
 
 /** Conditions that control whether the rotating verb timer runs. */
 export interface VerbRotationGate {
-  readonly desktop: boolean;
   readonly reducedMotion: boolean;
   readonly inView: boolean;
   readonly visible: boolean;
@@ -42,16 +41,16 @@ export function nextVerbIndex(current: number, count: number): number {
 }
 
 /**
- * Whether the desktop rotating headline should run its interval timer now.
+ * Whether the rotating headline should run its interval timer now.
  *
- * @param gate - Current viewport, motion preference, intersection, tab visibility and verb count.
- * @returns `true` only on desktop with motion enabled, section in view, tab visible and at least two verbs.
+ * @param gate - Current motion preference, intersection, tab visibility and verb count.
+ * @returns `true` only with motion enabled, section in view, tab visible and at least two verbs.
  *
  * @example
- * shouldRotateVerbs({ desktop: true, reducedMotion: false, inView: true, visible: true, count: 3 }); // true
+ * shouldRotateVerbs({ reducedMotion: false, inView: true, visible: true, count: 3 }); // true
  */
-export function shouldRotateVerbs({ desktop, reducedMotion, inView, visible, count }: VerbRotationGate): boolean {
-  return desktop && !reducedMotion && inView && visible && count > 1;
+export function shouldRotateVerbs({ reducedMotion, inView, visible, count }: VerbRotationGate): boolean {
+  return !reducedMotion && inView && visible && count > 1;
 }
 
 /**

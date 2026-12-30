@@ -2,10 +2,10 @@
 
 /**
  * The home page's parade: while its closing band is in view, one to three Corsicamons cross it now and then
- * (`corsicamon-walk.tsx`). They walk nowhere else on the page.
+ * (`corsicamon-walk.tsx`). They walk nowhere else on the page, unless the reader catches one and drops it there.
  * Loaded on demand through the generated MDX component registry.
  *
- *     #launch in view ──> first group ──pause from its last start──> next group ──> out of view: none left
+ *     #launch in view ──> first group ──pause from its last start──> next group ──> out of view: no new one
  *
  * Key design decisions:
  *     - A group starts one walker at a time, a second or two apart, at a height inside the part of the band in view.
@@ -61,14 +61,14 @@ export default function CorsicamonParade(): ReactNode {
 
   return createPortal(
     <div data-slot="corsicamon-parade" data-motion={reduced ? 'reduce' : 'no-preference'}>
-      {reduced || band === null ? null : <ParadeWalkers band={band} />}
+      {reduced ? null : <ParadeWalkers band={band} />}
     </div>,
     document.body,
   );
 }
 
-/** Mounts the walkers and their timer while the reader accepts motion and sees the band. */
-function ParadeWalkers({ band }: { readonly band: Element }): ReactNode {
+/** The walkers, started while the reader sees the band. Those already out finish their way. */
+function ParadeWalkers({ band }: { readonly band: Element | null }): ReactNode {
   const [walks, setWalks] = useState<readonly Walking[]>([]);
   /** The walkers on screen, as the timer reads them between two renders. */
   const out = useRef<readonly Walking[]>([]);
@@ -77,6 +77,8 @@ function ParadeWalkers({ band }: { readonly band: Element }): ReactNode {
   const started = useRef(0);
 
   useEffect(() => {
+    if (band === null) return undefined;
+
     let timer: ReturnType<typeof setTimeout>;
     let remaining = 0;
 
@@ -136,6 +138,7 @@ function ParadeWalkers({ band }: { readonly band: Element }): ReactNode {
     <CorsicamonWalk
       key={walk.id}
       walk={walk}
+      catchable
       onDone={() => {
         out.current = out.current.filter(({ id }) => id !== walk.id);
         setWalks(out.current);

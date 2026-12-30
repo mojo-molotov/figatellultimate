@@ -50,9 +50,6 @@ export const TEMPO = 170.3;
 /** One beat at that tempo, in seconds. The logo's animation counts on it (`globals.css`). */
 export const BEAT_SEC = 60 / TEMPO;
 
-/** Beats in a full 8-bar phrase between two drops. */
-export const PHRASE_BEATS = 32;
-
 /** Storage key persisting the visitor's sound preference across reloads. */
 export const HOME_SOUND_STORAGE_KEY = 'figatellultimate-home-sound';
 

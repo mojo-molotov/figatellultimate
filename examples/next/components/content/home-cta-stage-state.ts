@@ -11,31 +11,6 @@ export const HERO_MASCOT = {
   frame: [376, 384],
 } as const;
 
-/** One soft rebound of the button at rest. */
-export const CTA_PULSE = {
-  keyframes: [
-    { scale: 1 },
-    { scale: 1.045, offset: 0.3 },
-    { scale: 0.993, offset: 0.55 },
-    { scale: 1.009, offset: 0.75 },
-    { scale: 1 },
-  ],
-  duration: 900,
-} as const;
-
-/**
- * Rest before the button's next rebound: between 3 and 7 seconds, so that the pulse never settles into a rhythm.
- *
- * @param draw - A number from `Math.random()`.
- * @returns A delay in milliseconds.
- *
- * @example
- * ctaPulseDelay(0.5); // 5000
- */
-export function ctaPulseDelay(draw: number): number {
-  return 3000 + draw * 4000;
-}
-
 /** Conditions governing whether the desktop hero sunburst and bubble wave run. */
 export interface HeroChoreographyGate {
   readonly desktop: boolean;

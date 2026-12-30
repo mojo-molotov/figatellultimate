@@ -2,6 +2,7 @@
 import {
   BEAT_SEC,
   blendLoopSeam,
+  CRISPNESS_CUTOFF_HZ,
   ctaWetForProximity,
   cutoffForProximity,
   HOME_BGM_TRACKS,
@@ -12,7 +13,6 @@ const TARGET_GAIN = 0.42;
 const FIRST_FADE_IN_SEC = 0.85;
 const PAUSE_FADE_SEC = 0.25;
 const PHASER_FREQUENCIES = [620, 1280, 2400] as const;
-const OPEN_HZ = 18_000;
 
 /** The home page's music, as the toggle drives it. */
 export interface HomeBgmPlayer {
@@ -47,7 +47,7 @@ function createMixer(ctx: AudioContext): Mixer {
   const lfoDepth = ctx.createGain();
 
   lowpass.type = 'lowpass';
-  lowpass.frequency.value = OPEN_HZ;
+  lowpass.frequency.value = CRISPNESS_CUTOFF_HZ;
   lowpass.Q.value = 0.7;
   wet.gain.value = 0;
   master.gain.value = 0;

@@ -428,7 +428,7 @@ export const journey = {
         },
         {
           mood: 'grinning',
-          text: 'In a distant land, the Emperor has discovered a tool called figatellultimate.',
+          text: 'In a distant land, the Emperor has discovered a tool, which he named figatellultimate.',
         },
         {
           mood: 'smug',
@@ -460,6 +460,7 @@ export const journey = {
   dialogue: {
     title: 'The maquis crew has plenty to say.',
     lead: 'Click any Corsicamon to open their frame, then click again to cycle through their lines.',
+    next: 'Next',
     cast: {
       figatellu: {
         name: 'Figatellu',

@@ -6,7 +6,8 @@
  *   stand side by side at equal width until clicked. Clicking opens a panel with a comic speech bubble underneath,
  *   emotion sprite swaps, word-by-word reveal, and a lazy bubble-open SFX gated by the shared sound toggle.
  * - Both play like a game's skit: from the first press, the character loops through its lines on its own, moving with
- *   each mood; a press advances at once. It pauses out of view, closes with Escape, and never starts by itself.
+ *   each mood; a press advances at once. It pauses out of view, closes with Escape or a press on empty space, and
+ *   never starts by itself.
  * - Mobile (`< 1024px`): lightweight mini-avatar chip selector and single bust-cropped card revealed on tap.
  * - Without JS / in print: static readable roster with one sample line per character.
  */
@@ -40,10 +41,15 @@ import {
   type DialoguePanelSpec,
 } from './home-dialogue-state';
 import { CorsicamonBubble } from './corsicamon';
+import { DialogueRail } from './home-dialogue-rail';
 import { useHomeSound } from './home-sound-context';
 
 const DESKTOP_WIDTH_MEDIA = '(min-width: 1024px)';
 const WORD_REVEAL_MS = 48;
+
+/** Where a press leaves the open character alone. */
+const KEEPS_DIALOGUE_OPEN =
+  'a, button, input, label, header, dialog, [role="dialog"], [data-slot="dialogue-card"], [data-slot="corsicamon-walk"]';
 
 interface PanelAccentStyle extends CSSProperties {
   readonly '--character-accent': string;
@@ -82,6 +88,8 @@ function framingOf(
 export interface HomeDialogueCopy {
   readonly title: string;
   readonly lead: string;
+  /** Names the arrow to the character's next line, on a narrow window. */
+  readonly next: string;
   readonly cast: Readonly<
     Record<
       DialogueId,
@@ -160,7 +168,8 @@ function DialogueActor({
 export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): ReactNode {
   const desktop = useMedia(DESKTOP_WIDTH_MEDIA, false);
   const reducedMotion = useMedia(REDUCED_MOTION_MEDIA, true);
-  const { enabled: soundEnabled } = useHomeSound();
+  // Only a visitor who turned the sound off hears nothing: a phone has no such button, and a tap asks for the line.
+  const { videoMuted: muted } = useHomeSound();
   const [state, setState] = useState(initialDialogueState);
   const [bubbleTick, setBubbleTick] = useState(0);
   const [started, setStarted] = useState(false);
@@ -207,7 +216,7 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
   const playing = started && inView && !reducedMotion;
 
   const playBubbleSfx = useCallback((): void => {
-    if (!soundEnabled || !desktop) return;
+    if (muted) return;
 
     try {
       const audio = (sfxRef.current ??= new Audio(BUBBLE_SFX_SRC));
@@ -217,10 +226,10 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
     } catch {
       // Ignore unsupported codec or autoplay rejection silently.
     }
-  }, [desktop, soundEnabled]);
+  }, [muted]);
 
   useEffect(() => {
-    if (soundEnabled && desktop) return;
+    if (!muted) return;
 
     const audio = sfxRef.current;
 
@@ -228,7 +237,7 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
       audio.pause();
       audio.currentTime = 0;
     }
-  }, [desktop, soundEnabled]);
+  }, [muted]);
 
   useEffect(() => {
     return () => {
@@ -331,6 +340,49 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
     triggerRefs.current[next]?.focus({ preventScroll: true });
   };
 
+  // A press on empty space closes the open character. One on a control does not: the lines themselves ask for some.
+  useEffect(() => {
+    if (state.activeId === null) return undefined;
+
+    let from: readonly [number, number] | null = null;
+
+    const onDown = ({ clientX, clientY, isPrimary }: PointerEvent): void => {
+      from = isPrimary ? [clientX, clientY] : null;
+    };
+
+    const onUp = ({ clientX, clientY, target }: PointerEvent): void => {
+      const pressed = from !== null && Math.hypot(clientX - from[0], clientY - from[1]) < 8;
+
+      from = null;
+
+      if (!pressed || !(target instanceof Element) || target.closest(KEEPS_DIALOGUE_OPEN) !== null) return;
+
+      // The bubble belongs to the open character, but lets presses through to the picture it covers: found by its place.
+      const bubble = stageRef.current?.querySelector('[data-slot="corsicamon-bubble"]')?.getBoundingClientRect();
+
+      if (
+        bubble !== undefined &&
+        clientX >= bubble.left &&
+        clientX <= bubble.right &&
+        clientY >= bubble.top &&
+        clientY <= bubble.bottom
+      )
+        return;
+
+      setStarted(false);
+      setState((current) => ({ ...current, activeId: null }));
+    };
+
+    // A finger that scrolls sends `pointercancel` instead of `pointerup`.
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('pointerup', onUp);
+
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('pointerup', onUp);
+    };
+  }, [state.activeId]);
+
   const activeAccentStyle: PanelAccentStyle | undefined =
     activeSpec === null
       ? undefined
@@ -406,7 +458,7 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
           </div>
         ) : (
           <div data-slot="dialogue-mobile">
-            <div data-slot="dialogue-chips">
+            <DialogueRail>
               {DIALOGUE_PANELS.map((panel, index) => {
                 const info = copy.cast[panel.id];
                 const isActive = panel.id === state.activeId;
@@ -438,7 +490,7 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
                   </button>
                 );
               })}
-            </div>
+            </DialogueRail>
             {activeSpec !== null && activeCast !== null ? (
               <div data-slot="dialogue-card" style={activeAccentStyle}>
                 <div data-slot="dialogue-frame" aria-hidden="true">
@@ -456,6 +508,16 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
                 </div>
                 <div data-slot="dialogue-card-meta">
                   <strong>{activeCast.name}</strong>
+                  <button
+                    type="button"
+                    data-slot="dialogue-next"
+                    aria-label={copy.next}
+                    onClick={() => handleSelect(activeSpec.id)}
+                  >
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+                      <path d="m9 5 7 7-7 7" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+                    </svg>
+                  </button>
                 </div>
               </div>
             ) : null}

@@ -7,12 +7,16 @@
  * Key design decisions:
  *     - One tree for every width, laid out by the stylesheet: a phone gets the same prompts.
  *     - The text to copy is the site's own code block, shown whole and wrapped, its title saying where to paste it.
+ *     - From one text to the next, the block changes height smoothly, and the page below follows it.
  *     - No other choice than the name: the scaffolder and the documentation offer the rest.
  */
 import { CodeBlock } from '@figatellultimate/ui';
-import { Fragment, useState, type ReactNode } from 'react';
+import { REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 import { renderPromptParts } from './home-prompts-state';
+
+const RESIZE_MS = 320;
 
 /** One text to copy: its situation, where it goes, and its template. */
 export interface HomePrompt {
@@ -46,11 +50,44 @@ export function HomePrompts({
 }): ReactNode {
   const [name, setName] = useState('');
   const [promptIndex, setPromptIndex] = useState(0);
+  const reducedMotion = useMedia(REDUCED_MOTION_MEDIA, true);
+  const sectionRef = useRef<HTMLElement>(null);
+  const heightRef = useRef<number | null>(null);
   const prompt = copy.items[promptIndex] ?? copy.items[0];
   const parts = renderPromptParts(prompt.text, { name, fallbackName: copy.siteNamePlaceholder, locale });
 
+  const blockOf = () => sectionRef.current?.querySelector('[data-slot="code-block"]');
+
+  const choose = (index: number): void => {
+    // Mid-animation, this is the height on screen: a quick second choice starts from there.
+    heightRef.current = blockOf()?.getBoundingClientRect().height ?? null;
+    setPromptIndex(index);
+  };
+
+  useLayoutEffect(() => {
+    const block = blockOf();
+    const from = heightRef.current;
+
+    if (block === null || block === undefined || from === null || reducedMotion) return undefined;
+
+    const frame = { boxSizing: 'border-box', overflow: 'clip' };
+    const to = block.getBoundingClientRect().height;
+
+    const animation = block.animate(
+      [
+        { ...frame, height: `${String(from)}px` },
+        { ...frame, height: `${String(to)}px` },
+      ],
+      { duration: RESIZE_MS, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+    );
+
+    return () => {
+      animation.cancel();
+    };
+  }, [promptIndex, reducedMotion]);
+
   return (
-    <section data-slot="home-prompts" aria-labelledby="home-prompts-title">
+    <section ref={sectionRef} data-slot="home-prompts" aria-labelledby="home-prompts-title">
       <div data-slot="prompts-choice">
         <h3 data-slot="mdx-h3" id="home-prompts-title">
           {copy.title}
@@ -62,7 +99,7 @@ export function HomePrompts({
               type="button"
               data-slot="prompts-option"
               aria-pressed={promptIndex === index}
-              onClick={() => setPromptIndex(index)}
+              onClick={() => choose(index)}
             >
               {label}
             </button>

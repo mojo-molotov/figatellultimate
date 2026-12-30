@@ -18,7 +18,6 @@ import {
   HOME_SOUND_STORAGE_KEY,
   MAX_CTA_PHASER_WET,
   MUFFLED_CUTOFF_HZ,
-  PHRASE_BEATS,
   playbackRateOf,
   readSoundPreference,
   readStoredSoundPreference,
@@ -27,6 +26,9 @@ import {
   writeSoundPreference,
   type SoundStorage,
 } from '../../examples/next/components/content/home-bgm-state.ts';
+
+/** Beats in a phrase of eight bars. */
+const PHRASE_BEATS = 32;
 
 const EXAMPLE_DIR = join(import.meta.dirname, '..', '..', 'examples', 'next');
 

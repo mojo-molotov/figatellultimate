@@ -13,6 +13,8 @@
  *       brightens on hover and keyboard focus. The bulb is off until a pointer hovers or the keyboard focuses the
  *       button, then lights up and shakes once. The badge appears on wide screens with a fine pointer. With reduced
  *       motion, the bulb lights up and stays still.
+ *     - At rest, the button swells after a random pause, one time in two with a glint across it. It keeps still under
+ *       the pointer, with the keyboard's focus, and for readers who prefer reduced motion.
  *     - Next's `<Link>`, so that the destination is prefetched and reached without reloading the page.
  *     - Confetti loads only on the first hover or keyboard focus. Every CTA shares one scheduler; particles finish
  *       after the pointer leaves, with reduced motion and touch screens never loading it. The theme provider only
@@ -22,10 +24,13 @@
  *
  * Where a page holds one, and what it says, is an editorial rule (`docs-writing`, `references/home-copywriting.md`).
  */
+import { REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
 import { LightBulbIcon } from '@heroicons/react/24/outline';
 import { useTheme } from '@wrksz/themes/client';
 import Link from 'next/link';
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+
+import { CTA_GLINT, CTA_PULSE, ctaGlints, ctaPulseDelay } from './home-cta-pulse-state';
 
 const Confetti = lazy(async () => ({ default: (await import('@figatellultimate/visual-effects')).Confetti }));
 
@@ -55,7 +60,39 @@ export function CallToAction({ href, children, sunburst = true, silhouette = fal
   const [loaded, setLoaded] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [keyboardFocused, setKeyboardFocused] = useState(false);
+  const buttonRef = useRef<HTMLAnchorElement>(null);
+  const reducedMotion = useMedia(REDUCED_MOTION_MEDIA, true);
   const active = hovered || keyboardFocused;
+
+  useEffect(() => {
+    if (reducedMotion) return undefined;
+
+    let timer = 0;
+
+    const rest = (): void => {
+      timer = window.setTimeout(() => {
+        const button = buttonRef.current;
+
+        if (button !== null && !button.matches(':hover, :focus, :active')) {
+          button.animate([...CTA_PULSE.keyframes], { duration: CTA_PULSE.duration, easing: 'ease-in-out' });
+
+          if (ctaGlints(Math.random())) {
+            button
+              .querySelector('[data-slot="call-to-action-glint"]')
+              ?.animate([...CTA_GLINT.keyframes], { duration: CTA_GLINT.duration, easing: 'ease-in-out' });
+          }
+        }
+
+        rest();
+      }, ctaPulseDelay(Math.random()));
+    };
+
+    rest();
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [reducedMotion]);
 
   useEffect(() => {
     if (!active || !sunburst) return;
@@ -85,6 +122,7 @@ export function CallToAction({ href, children, sunburst = true, silhouette = fal
   return (
     <div data-slot="call-to-action" className="relative mx-auto my-10 flex w-fit max-w-full justify-center">
       <Link
+        ref={buttonRef}
         href={href}
         data-slot="call-to-action-button"
         className="relative inline-flex max-w-full overflow-hidden rounded-full p-[3px] no-underline"
@@ -109,6 +147,7 @@ export function CallToAction({ href, children, sunburst = true, silhouette = fal
             <LightBulbIcon data-slot="call-to-action-bulb" className="size-5" />
           </span>
         </div>
+        <span aria-hidden="true" data-slot="call-to-action-glint" />
       </Link>
       {loaded ? (
         <Suspense fallback={null}>

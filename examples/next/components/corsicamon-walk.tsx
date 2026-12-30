@@ -31,7 +31,10 @@
  *     - Every Corsicamon is as tall as the others, its width following its frame (`strollers.ts`).
  *     - Its moods are stacked in one box and only the current one is shown, so that a change never flashes an empty
  *       frame; `next/image` serves them at its size, not at the sprites' 360 pixels.
- *     - Decorative: hidden from assistive technologies, and letting every click through.
+ *     - Decorative: hidden from assistive technologies, and letting every click through. One that can be caught
+ *       (`catchable`) takes the pointer, but hands a plain click to the link or button it walks over.
+ *     - Caught, it trembles under the pointer while its shadow stays on the ground below: the gap says where it will
+ *       land. Dropped, it falls onto its shadow, then goes on its way from there.
  *     - A mood held for a few hops, not one per hop: changing at every hop reads as a flicker, not as a mood. The
  *       first mood is the first of its list, so that the first render draws nothing.
  *     - Facing where it goes: the sprites face the reader; walking right, it is mirrored.
@@ -39,7 +42,7 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import { STROLLERS, drawIn, resizedOffset, type CorsicamonName } from './strollers';
+import { STROLLERS, crossingShare, drawIn, frightsOf, resizedOffset, type CorsicamonName } from './strollers';
 
 /** Milliseconds of one hop. */
 const HOP = 500;
@@ -47,6 +50,12 @@ const HOP = 500;
 const MOOD_HOPS = [4, 9] as const;
 /** Milliseconds after a resize during which a scroll is the layout settling, not the reader. */
 const SETTLING = 250;
+/** How high it is held above its shadow, as a share of its height: the top of a hop. */
+const LIFT = 0.45;
+/** Its shadow at the top of a hop, and while it is held as high. */
+const HIGH_SHADOW = { scale: '0.55', opacity: 0.15 };
+/** Pixels the pointer may move and still be a click. */
+const CLICK_SLACK = 6;
 /** Its body's height: the same for every Corsicamon. */
 const HEIGHT = 'clamp(60px, 13vw, 110px)';
 
@@ -70,11 +79,28 @@ export interface Walk {
   readonly duration: number;
 }
 
+/** The pointer holding a walker. */
+interface Grip {
+  readonly id: number;
+  /** Where the pointer is, in pixels from the screen's corner. */
+  x: number;
+  y: number;
+  readonly from: readonly [number, number];
+  /** Where it holds the walker, in pixels from its strip's top and its own left edge. */
+  readonly dx: number;
+  readonly dy: number;
+  /** The page's height when it was caught: carried down, it must not lengthen the page. */
+  readonly pageHeight: number;
+  moved: boolean;
+}
+
 /** What a `<CorsicamonWalk>` receives. */
 export interface CorsicamonWalkProps {
   readonly walk: Walk;
   /** Called once it has left the screen. */
   readonly onDone: () => void;
+  /** Lets the reader catch it, carry it and drop it elsewhere. */
+  readonly catchable?: boolean;
 }
 
 /**
@@ -86,7 +112,7 @@ export interface CorsicamonWalkProps {
  * @example
  * <CorsicamonWalk walk={{ who: 'pietra', rightward: true, top: 300, duration: 9000 }} onDone={remove} />
  */
-export function CorsicamonWalk({ walk, onDone }: CorsicamonWalkProps): ReactNode {
+export function CorsicamonWalk({ walk, onDone, catchable = false }: CorsicamonWalkProps): ReactNode {
   const { moods, frame } = STROLLERS[walk.who];
   const [mood, setMood] = useState<string>(moods[0]);
   const strip = useRef<HTMLDivElement>(null);
@@ -94,6 +120,9 @@ export function CorsicamonWalk({ walk, onDone }: CorsicamonWalkProps): ReactNode
   const body = useRef<HTMLDivElement>(null);
   const shadow = useRef<HTMLDivElement>(null);
   const done = useRef(onDone);
+  /** Its top in the document, moved by a resize or by the reader's hand. */
+  const topRef = useRef(walk.top);
+  const faces = [...new Set<string>([...moods, ...(catchable ? frightsOf(walk.who) : [])])];
   const width = `calc(${HEIGHT} * ${String(frame[0] / frame[1])})`;
 
   useEffect(() => {
@@ -112,7 +141,6 @@ export function CorsicamonWalk({ walk, onDone }: CorsicamonWalkProps): ReactNode
       screen: document.documentElement.clientHeight,
     });
 
-    let { top } = walk;
     let seen = measure();
     let resizedAt = -Infinity;
 
@@ -132,8 +160,8 @@ export function CorsicamonWalk({ walk, onDone }: CorsicamonWalkProps): ReactNode
         return;
       }
 
-      top += offset - now.offset;
-      element.style.top = `${String(top)}px`;
+      topRef.current += offset - now.offset;
+      element.style.top = `${String(topRef.current)}px`;
       seen = { ...now, offset };
     };
 
@@ -149,8 +177,10 @@ export function CorsicamonWalk({ walk, onDone }: CorsicamonWalkProps): ReactNode
   // Walks it across, hops it and changes its mood every few hops; tells the parent once it is out.
   useEffect(() => {
     const element = walker.current;
+    const ground = strip.current;
+    const figure = body.current;
 
-    if (element === null) return undefined;
+    if (element === null || ground === null || figure === null) return undefined;
 
     // Off the left edge by its own width, off the right one at the strip's width: CSS lengths, kept true while the
     // screen changes width under it.
@@ -168,7 +198,7 @@ export function CorsicamonWalk({ walk, onDone }: CorsicamonWalkProps): ReactNode
       fill: 'forwards',
     });
 
-    const hops = body.current?.animate(
+    const hops = figure.animate(
       [
         { translate: '0 0', scale: `${String(mirror * 1.06)} 0.94`, easing: 'cubic-bezier(0.3, 0.7, 0.5, 1)' },
         { translate: '0 -45%', scale: `${String(mirror * 0.96)} 1.04`, easing: 'cubic-bezier(0.5, 0, 0.7, 0.3)' },
@@ -180,7 +210,7 @@ export function CorsicamonWalk({ walk, onDone }: CorsicamonWalkProps): ReactNode
     const shade = shadow.current?.animate(
       [
         { scale: '1', opacity: 0.35, easing: 'cubic-bezier(0.3, 0.7, 0.5, 1)' },
-        { scale: '0.55', opacity: 0.15, easing: 'cubic-bezier(0.5, 0, 0.7, 0.3)' },
+        { ...HIGH_SHADOW, easing: 'cubic-bezier(0.5, 0, 0.7, 0.3)' },
         { scale: '1', opacity: 0.35 },
       ],
       { duration: HOP, iterations: Infinity },
@@ -190,12 +220,149 @@ export function CorsicamonWalk({ walk, onDone }: CorsicamonWalkProps): ReactNode
       if (crossing.effect instanceof KeyframeEffect) crossing.effect.setKeyframes(path);
     });
 
-    if (strip.current !== null) resized.observe(strip.current);
+    resized.observe(ground);
 
     let held = 0;
     let hold = Math.round(drawIn(MOOD_HOPS, Math.random));
 
+    let grip: Grip | null = null;
+    let motions: (Animation | undefined)[] = [];
+
+    /** Replaces what the body and its shadow do over their hops: held, then falling. */
+    const act = (...next: (Animation | undefined)[]): void => {
+      for (const motion of motions) motion?.cancel();
+
+      motions = next;
+    };
+
+    const carry = (): void => {
+      if (grip === null) return;
+
+      const { width: size } = element.getBoundingClientRect();
+      const screen = ground.clientWidth;
+      const { top, height } = ground.getBoundingClientRect();
+      const inPage = grip.y - grip.dy + window.scrollY;
+      const wanted = Math.min(grip.pageHeight - height, Math.max(0, inPage)) - window.scrollY;
+
+      crossing.currentTime = walk.duration * crossingShare(grip.x - grip.dx, { width: size, screen }, walk.rightward);
+      topRef.current += wanted - top;
+      ground.style.top = `${String(topRef.current)}px`;
+    };
+
+    const onDown = (event: PointerEvent): void => {
+      if (grip !== null || event.button !== 0) return;
+
+      const box = ground.getBoundingClientRect();
+      // It stays under the pointer: the ground goes down, by what is left of the lift.
+      const drop = figure.offsetHeight * LIFT - (box.bottom - figure.getBoundingClientRect().bottom);
+
+      figure.setPointerCapture(event.pointerId);
+      crossing.pause();
+      hops.pause();
+      shade?.pause();
+      grip = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        from: [event.clientX, event.clientY],
+        dx: event.clientX - element.getBoundingClientRect().left,
+        dy: event.clientY - box.top - drop,
+        pageHeight: document.documentElement.scrollHeight,
+        moved: false,
+      };
+      act(
+        figure.animate(
+          [
+            { translate: `0 ${String(-LIFT * 100)}%`, scale: `${String(mirror)} 1`, rotate: '-4deg' },
+            { translate: `0 ${String(-LIFT * 100)}%`, scale: `${String(mirror)} 1`, rotate: '4deg' },
+          ],
+          { duration: 110, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' },
+        ),
+        shadow.current?.animate([{ translate: `0 ${String(-drop)}px` }, { translate: '0 0' }], {
+          duration: 140,
+          easing: 'ease-out',
+        }),
+        shadow.current?.animate([HIGH_SHADOW], { duration: 1, fill: 'both' }),
+      );
+      const frights = frightsOf(walk.who);
+
+      setMood(frights[Math.floor(Math.random() * frights.length)] ?? moods[0]);
+      carry();
+    };
+
+    const onMove = (event: PointerEvent): void => {
+      if (grip === null || event.pointerId !== grip.id) return;
+
+      grip.x = event.clientX;
+      grip.y = event.clientY;
+      grip.moved ||= Math.hypot(grip.x - grip.from[0], grip.y - grip.from[1]) > CLICK_SLACK;
+      carry();
+    };
+
+    const onRelease = (event: PointerEvent): void => {
+      if (grip === null || event.pointerId !== grip.id) return;
+
+      const { moved } = grip;
+
+      grip = null;
+
+      const landing = figure.animate(
+        [
+          {
+            translate: `0 ${String(-LIFT * 100)}%`,
+            scale: `${String(mirror)} 1`,
+            easing: 'cubic-bezier(0.5, 0, 0.8, 0.4)',
+          },
+          { translate: '0 0', scale: `${String(mirror * 1.18)} 0.8`, offset: 0.55, easing: 'ease-out' },
+          { translate: '0 0', scale: `${String(mirror * 1.06)} 0.94` },
+        ],
+        { duration: 420 },
+      );
+
+      act(
+        landing,
+        shadow.current?.animate(
+          [HIGH_SHADOW, { scale: '1', opacity: 0.35, offset: 0.55 }, { scale: '1', opacity: 0.35 }],
+          { duration: 420 },
+        ),
+      );
+
+      landing.onfinish = () => {
+        held = 0;
+        setMood(moods[0]);
+
+        for (const hop of [hops, shade]) {
+          if (hop === undefined) continue;
+
+          hop.currentTime = 0;
+          hop.play();
+        }
+
+        crossing.play();
+      };
+
+      if (moved || event.type !== 'pointerup') return;
+
+      // It walked over something the reader meant to press.
+      const under = document
+        .elementsFromPoint(event.clientX, event.clientY)
+        .filter((candidate) => !ground.contains(candidate))[0]
+        ?.closest<HTMLElement>('a[href], button');
+
+      under?.click();
+    };
+
+    if (catchable) {
+      figure.addEventListener('pointerdown', onDown);
+      figure.addEventListener('pointermove', onMove);
+      figure.addEventListener('pointerup', onRelease);
+      figure.addEventListener('pointercancel', onRelease);
+      window.addEventListener('scroll', carry, { passive: true });
+    }
+
     const changes = setInterval(() => {
+      if (crossing.playState !== 'running') return;
+
       held += 1;
 
       if (held < hold) return;
@@ -219,11 +386,17 @@ export function CorsicamonWalk({ walk, onDone }: CorsicamonWalkProps): ReactNode
     return () => {
       clearInterval(changes);
       resized.disconnect();
+      figure.removeEventListener('pointerdown', onDown);
+      figure.removeEventListener('pointermove', onMove);
+      figure.removeEventListener('pointerup', onRelease);
+      figure.removeEventListener('pointercancel', onRelease);
+      window.removeEventListener('scroll', carry);
+      act();
       crossing.cancel();
-      hops?.cancel();
+      hops.cancel();
       shade?.cancel();
     };
-  }, [walk, moods, width]);
+  }, [walk, moods, width, catchable]);
 
   return (
     <div
@@ -241,8 +414,13 @@ export function CorsicamonWalk({ walk, onDone }: CorsicamonWalkProps): ReactNode
           ref={shadow}
           className="absolute bottom-0 left-[15%] h-[10%] w-[70%] rounded-[50%] bg-black opacity-35 blur-[2px]"
         />
-        <div ref={body} className="relative w-full origin-bottom" style={{ height: HEIGHT }}>
-          {moods.map((name) => (
+        <div
+          ref={body}
+          data-slot="corsicamon-walk-body"
+          className={`relative w-full origin-bottom ${catchable ? 'pointer-events-auto cursor-grab touch-none select-none active:cursor-grabbing' : ''}`}
+          style={{ height: HEIGHT }}
+        >
+          {faces.map((name) => (
             <Image
               key={name}
               src={`/corsicamojis/${walk.who}/big/${name}.png`}
@@ -250,7 +428,8 @@ export function CorsicamonWalk({ walk, onDone }: CorsicamonWalkProps): ReactNode
               fill
               sizes="(max-width: 640px) 100px, 170px"
               loading="eager"
-              className="object-contain"
+              className="pointer-events-none object-contain"
+              data-shown={name === mood}
               style={{ opacity: name === mood ? 1 : 0 }}
             />
           ))}

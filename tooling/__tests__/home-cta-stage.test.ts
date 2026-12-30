@@ -8,11 +8,8 @@ import { join } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-import {
-  ctaPulseDelay,
-  HERO_MASCOT,
-  shouldRunHeroChoreography,
-} from '../../examples/next/components/content/home-cta-stage-state.ts';
+import { ctaGlints, ctaPulseDelay } from '../../examples/next/components/content/home-cta-pulse-state.ts';
+import { HERO_MASCOT, shouldRunHeroChoreography } from '../../examples/next/components/content/home-cta-stage-state.ts';
 
 const EXAMPLE_DIR = join(import.meta.dirname, '..', '..', 'examples', 'next');
 
@@ -58,7 +55,8 @@ describe('home CTA sunburst and comic-bubble wave helpers', () => {
   });
 
   it('rests a few seconds, never the same, between two pulses of the button', () => {
-    expect([0, 0.5, 1].map(ctaPulseDelay)).toEqual([3000, 5000, 7000]);
+    expect([0, 0.5, 1].map(ctaPulseDelay)).toEqual([2000, 3500, 5000]);
+    expect([0, 0.49, 0.5].map(ctaGlints)).toEqual([true, true, false]);
   });
 
   it('verifies Corsicamon PNG and Napoleon silhouette WebP magic bytes and localized bubble counts', () => {

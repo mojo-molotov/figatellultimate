@@ -2,8 +2,8 @@
 
 /**
  * Example-only AI-ready band on the home page: a headline, then a pretend chat with the streamer's face in its
- * corner, round, which opens into the whole picture. The opening action verb rotates on its own line on desktop,
- * while mobile, reduced-motion and assistive-technology views keep it completely static with zero layout shift.
+ * corner, round, which opens into the whole picture. The opening action verb rotates on its own line at every width,
+ * and stays still for reduced motion and assistive technologies, with zero layout shift.
  */
 import { REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
 import Image from 'next/image';
@@ -22,10 +22,8 @@ export interface HomeAiReadyCopy {
   readonly chat: HomeAiChatCopy;
 }
 
-const DESKTOP_WIDTH_MEDIA = '(min-width: 1024px)';
-
 /**
- * AI-ready section with a desktop-only rotating verb slot and a single static accessible heading.
+ * AI-ready section with a rotating verb slot and a single static accessible heading.
  *
  * @param props - Localized heading verbs, suffix, picture description and chat texts.
  * @returns The section band (`data-slot="home-ai-ready"`).
@@ -35,7 +33,6 @@ const DESKTOP_WIDTH_MEDIA = '(min-width: 1024px)';
  */
 export function HomeAiReady({ copy }: { readonly copy: HomeAiReadyCopy }): ReactNode {
   const sectionRef = useRef<HTMLElement>(null);
-  const desktop = useMedia(DESKTOP_WIDTH_MEDIA, false);
   const reducedMotion = useMedia(REDUCED_MOTION_MEDIA, true);
   const [inView, setInView] = useState(false);
   const [visible, setVisible] = useState(true);
@@ -45,10 +42,9 @@ export function HomeAiReady({ copy }: { readonly copy: HomeAiReadyCopy }): React
     previous: null,
   });
 
-  const animated = desktop && !reducedMotion && copy.verbs.length > 1;
+  const animated = !reducedMotion && copy.verbs.length > 1;
 
   const rotating = shouldRotateVerbs({
-    desktop,
     reducedMotion,
     inView,
     visible,

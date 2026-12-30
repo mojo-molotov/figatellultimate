@@ -109,6 +109,9 @@ export const STROLLERS = {
   prisuttu: { moods: ['grinning', 'surprised', 'evil'], frame: [374, 383] },
 } as const satisfies Record<CorsicamonName, Stroller>;
 
+/** The faces of a walker held by the reader: those drawn on about its walking frame. */
+export const frightsOf = (who: CorsicamonName): readonly string[] => (who === 'pietra' ? ['shy'] : ['scared', 'shy']);
+
 /** The home page's parade timings, in milliseconds, from the moment its closing band is in view. */
 export const PARADE = {
   first: [1000, 2500],
@@ -135,6 +138,28 @@ export function paradeGroupSize(random: () => number): number {
  */
 export function drawIn([min, max]: readonly [number, number], random: () => number): number {
   return min + random() * (max - min);
+}
+
+/**
+ * How far along its crossing a walker is when the reader puts it down: it goes on from there, whole inside the screen.
+ *
+ * @param left - Its left edge, in pixels from the screen's.
+ * @param size - Its width and the screen's, in pixels.
+ * @param rightward - The way it goes.
+ * @returns A share of the crossing, between 0 and 1.
+ *
+ * @example
+ * crossingShare(450, { width: 100, screen: 1000 }, true); // 0.5
+ */
+export function crossingShare(
+  left: number,
+  { width, screen }: { readonly width: number; readonly screen: number },
+  rightward: boolean,
+): number {
+  const inside = Math.min(Math.max(0, screen - width), Math.max(0, left));
+  const share = (inside + width) / (screen + width);
+
+  return rightward ? share : 1 - share;
 }
 
 /**
