@@ -56,6 +56,9 @@ const FULL_HZ = 10;
 /** The bass, below this, is turned down by a shelf: a high-pass swept through it in no time would thump. */
 const BASS_HZ = 240;
 const NO_BASS_DB = -40;
+/** Vocal midrange center and scoop depth (dB) applied during vocal-over-vocal overlaps so two voices never clash. */
+const VOCAL_MID_HZ = 1150;
+const VOCAL_SCOOP_DB = -11;
 /** Where a track that rises starts from: airy highs, then opening down to full range. */
 const FAR_HZ = 2400;
 const NEAR_HZ = 1400;
@@ -76,6 +79,7 @@ export interface Deck {
   readonly track: HomeBgmTrack;
   readonly source: AudioBufferSourceNode;
   readonly bass: BiquadFilterNode;
+  readonly mid: BiquadFilterNode;
   readonly highpass: BiquadFilterNode;
   /** What goes past the phaser, when there is one. */
   readonly dry: GainNode;
@@ -126,6 +130,7 @@ export function startDeck(
 ): Deck {
   const source = ctx.createBufferSource();
   const bass = ctx.createBiquadFilter();
+  const mid = ctx.createBiquadFilter();
   const highpass = ctx.createBiquadFilter();
   const dry = ctx.createGain();
   const level = ctx.createGain();
@@ -137,20 +142,25 @@ export function startDeck(
   source.loopEnd = track.loopEndSec;
   bass.type = 'lowshelf';
   bass.frequency.value = BASS_HZ;
+  mid.type = 'peaking';
+  mid.frequency.value = VOCAL_MID_HZ;
+  mid.Q.value = 0.85;
+  mid.gain.value = 0;
   highpass.type = 'highpass';
   highpass.frequency.value = FULL_HZ;
-  source.connect(bass).connect(highpass).connect(dry).connect(level).connect(output);
+  source.connect(bass).connect(mid).connect(highpass).connect(dry).connect(level).connect(output);
   source.start(startsAt, position);
 
   source.onended = () => {
     source.disconnect();
     bass.disconnect();
+    mid.disconnect();
     highpass.disconnect();
     dry.disconnect();
     level.disconnect();
   };
 
-  return { buffer, track, source, bass, highpass, dry, level, dropAt, entryBeat };
+  return { buffer, track, source, bass, mid, highpass, dry, level, dropAt, entryBeat };
 }
 
 /** Renders an arbitrary needle curve over `beats` from `cueSec` into a playable `AudioBuffer`. */
@@ -521,7 +531,7 @@ export function mixDecks(
   const mix =
     typeof planOrTransition === 'string' ? defaultMixPlan(from.track, to.track, planOrTransition) : planOrTransition;
 
-  const { transition, variant, layer, entryBeat, leadBeats, tailBeats } = mix;
+  const { transition, variant, layer, entryBeat, leadBeats, tailBeats, vocalClash } = mix;
   const lead = leadBeats * BEAT_SEC;
   const startsAt = dropAt - lead;
 
@@ -547,6 +557,13 @@ export function mixDecks(
   const riseSpan = riseEnd - startsAt;
 
   // Next track rises cleanly along the lead without its bass until the drop (or juggle swap).
+  // When both sections carry lead vocals, scoop the incoming midrange until the swap so two voices never clash.
+  if (vocalClash) {
+    next.mid.gain.setValueAtTime(VOCAL_SCOOP_DB, startsAt);
+    next.mid.gain.setValueAtTime(VOCAL_SCOOP_DB, dropAt - SWAP_SEC);
+    next.mid.gain.linearRampToValueAtTime(0, dropAt);
+  }
+
   next.highpass.frequency.setValueAtTime(leadBeats >= 24 ? FAR_HZ : NEAR_HZ, startsAt);
   next.highpass.frequency.exponentialRampToValueAtTime(FULL_HZ, riseEnd);
   next.bass.gain.setValueAtTime(NO_BASS_DB, startsAt);
@@ -599,6 +616,12 @@ export function mixDecks(
     }
 
     next.level.gain.linearRampToValueAtTime(1, dropAt);
+
+    if (vocalClash) {
+      from.mid.gain.setValueAtTime(0, dropAt - SWAP_SEC);
+      from.mid.gain.linearRampToValueAtTime(VOCAL_SCOOP_DB, dropAt + BEAT_SEC);
+    }
+
     from.bass.gain.setValueAtTime(0, dropAt - SWAP_SEC);
     from.bass.gain.linearRampToValueAtTime(NO_BASS_DB, dropAt);
     from.level.gain.linearRampToValueAtTime(0.64, dropAt);
@@ -814,6 +837,8 @@ export function createHomeBgmPlayer(onTrack: (src: string) => void): HomeBgmPlay
           const entry: MixHistoryEntry = {
             fromSrc: deck.track.src,
             toSrc: other.track.src,
+            recipeId: mix.recipeId,
+            intensity: mix.intensity,
             transition: mix.transition,
             variant: mix.variant,
             layer: mix.layer,

@@ -16,6 +16,8 @@ import {
   ctaProximity,
   ctaWetForProximity,
   cutoffForProximity,
+  DJ_RECIPES,
+  energyMoveOf,
   HAND_BEATS,
   handBeatsOf,
   HOME_BGM_TRACKS,
@@ -267,25 +269,21 @@ describe('home background music pure helpers', () => {
     expect(frSource).toContain("mute: 'Couper la musique'");
   });
 
-  it('defines several measured exits and entries inside each track loop, aligned to the 8-beat logo cycle', () => {
+  it('defines phrase-aligned exits and beat-1 section entries inside each track loop', () => {
     for (const track of HOME_BGM_TRACKS) {
       const loopBeats = loopBeatsOf(track);
 
-      expect(track.exits.length, track.src).toBeGreaterThanOrEqual(3);
-      expect(track.entries.length, track.src).toBeGreaterThanOrEqual(3);
+      expect(track.exits.length, track.src).toBeGreaterThanOrEqual(2);
+      expect(track.entries.length, track.src).toBeGreaterThanOrEqual(2);
       expect(
         track.exits.some(({ kind }) => kind === 'groove'),
-        track.src,
-      ).toBe(true);
-      expect(
-        track.entries.some(({ kind }) => kind === 'groove'),
         track.src,
       ).toBe(true);
 
       for (const cue of [...track.exits, ...track.entries]) {
         expect(cue.beat, track.src).toBeGreaterThanOrEqual(0);
         expect(cue.beat, track.src).toBeLessThan(loopBeats);
-        expect(cue.beat % 8, track.src).toBe(0);
+        expect(cue.beat % 16, track.src).toBe(0);
 
         const pos = positionAt(track, 16, cue.beat);
 
@@ -293,6 +291,17 @@ describe('home background music pure helpers', () => {
         expect(pos, track.src).toBeLessThan(track.loopEndSec);
       }
     }
+
+    // Rule of One: combos and phasers never stack conflicting overlap layers, and vocal-clash leads never exceed clean leads.
+    for (const recipe of DJ_RECIPES) {
+      expect(recipe.vocalLead, recipe.id).toBeLessThanOrEqual(recipe.cleanLead);
+    }
+
+    expect(
+      DJ_RECIPES.filter((recipe) => recipe.transition === 'combo' || recipe.transition === 'phaser').every(
+        (recipe) => recipe.layer === 'none',
+      ),
+    ).toBe(true);
   });
 
   it('shapes overlap length ranges by loudness contrast, all on 8-beat phrase multiples', () => {
@@ -375,7 +384,6 @@ describe('home background music pure helpers', () => {
     let current = HOME_BGM_TRACKS[0];
     let currentEntry = 0;
     const history: MixHistoryEntry[] = [];
-    const phaserBreakEntryKinds: string[] = [];
     const transitions = new Set<string>();
     const variants = new Set<string>();
     const layers = new Set<string>();
@@ -393,9 +401,9 @@ describe('home background music pure helpers', () => {
       expect(mix.turnBeats).toBeGreaterThanOrEqual(MIN_TURN_BEATS);
       expect(mix.turnBeats).toBeLessThanOrEqual(MAX_TURN_BEATS);
       expect(mix.turnBeats).toBeGreaterThanOrEqual(mix.leadBeats + 16);
-      expect(mix.exitBeat % 8).toBe(0);
-      expect(mix.entryBeat % 8).toBe(0);
-      expect(mix.turnBeats % 8).toBe(0);
+      expect(mix.exitBeat % 16).toBe(0);
+      expect(mix.entryBeat % 16).toBe(0);
+      expect(mix.turnBeats % 16).toBe(0);
       expect(mix.leadBeats % 8).toBe(0);
       expect(mix.tailBeats % 8).toBe(0);
 
@@ -404,10 +412,10 @@ describe('home background music pure helpers', () => {
 
       expect(exitCue).toBeDefined();
       expect(entryCue).toBeDefined();
-
-      if (mix.transition === 'phaser' && exitCue?.kind === 'break' && entryCue !== undefined) {
-        phaserBreakEntryKinds.push(entryCue.kind);
-      }
+      expect(mix.vocalClash).toBe(Boolean(exitCue?.vocal && entryCue?.vocal));
+      expect(DJ_RECIPES.find((recipe) => recipe.id === mix.recipeId)?.energy).toContain(
+        energyMoveOf(current, nextTrack),
+      );
 
       transitions.add(mix.transition);
       variants.add(`${mix.transition}:${mix.variant}`);
@@ -428,6 +436,8 @@ describe('home background music pure helpers', () => {
       history.push({
         fromSrc: current.src,
         toSrc: nextTrack.src,
+        recipeId: mix.recipeId,
+        intensity: mix.intensity,
         transition: mix.transition,
         variant: mix.variant,
         layer: mix.layer,
@@ -445,13 +455,17 @@ describe('home background music pure helpers', () => {
       .slice(1)
       .filter((entry, index) => entry.transition === history[index]?.transition);
 
+    const backToBackShowcases = history
+      .slice(1)
+      .filter((entry, index) => entry.intensity === 'showcase' && history[index]?.intensity === 'showcase');
+
     expect(consecutiveRepeats).toHaveLength(0);
-    expect(phaserBreakEntryKinds.every((kind) => kind === 'groove')).toBe(true);
+    expect(backToBackShowcases).toHaveLength(0);
     expect(transitions).toEqual(new Set(TRANSITIONS));
-    expect(variants.size).toBeGreaterThanOrEqual(10);
+    expect(variants.size).toBeGreaterThanOrEqual(8);
     expect(layers).toEqual(new Set(OVERLAP_LAYERS));
-    expect(leads.size).toBeGreaterThanOrEqual(4);
-    expect(turns.size).toBeGreaterThanOrEqual(4);
+    expect(leads.size).toBeGreaterThanOrEqual(3);
+    expect(turns.size).toBeGreaterThanOrEqual(3);
 
     for (const track of HOME_BGM_TRACKS) {
       expect(exitsByTrack.get(track.src)?.size ?? 0, track.src).toBeGreaterThanOrEqual(2);

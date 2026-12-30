@@ -1,33 +1,35 @@
 /**
- * Pure audio math, random draws, beat grid and preference helpers for the desktop home page background music
- * (`home-bgm-engine.ts`, `home-bgm.tsx`).
+ * Pure audio math, random draws, beat grid, structured DJ transition recipes and preference helpers for the desktop
+ * home page background music (`home-bgm-engine.ts`, `home-bgm.tsx`).
  *
  *     viewport + CTA centers ──> ctaProximity ──> cutoffForProximity & ctaWetForProximity
- *     measured cues & drops  ──> playbackRateOf, positionAt, positionIn ──> two tracks on the same beat
- *     loudness + history     ──> blendOf, transitionsFor, planMix       ──> varied exits, entries, overlaps & effects
- *     beats on the platter   ──> needleAt                               ──> brake, spinback, scratch, roll, combo
+ *     measured cues & vocals ──> playbackRateOf, positionAt, positionIn ──> phrase-matched decks on one beat
+ *     energy + vocal map     ──> DJ_RECIPES, planMix                    ──> Setup -> Tension -> Release transitions
+ *     beats on the platter   ──> needleAt, miniRollAt                   ──> brake, spinback, scratch, roll, combo
  *
  * Key design decisions:
- *     - All curves, positions, draws, mix plans and storage fallbacks live here as pure functions, so unit tests verify
+ *     - All curves, positions, recipes, draws and storage fallbacks live here as pure functions, so unit tests verify
  *       every boundary without a Web Audio context or browser timers.
- *     - The three tracks have almost the same tempo: each plays at `TEMPO`, less than 1 % away from its own, so that
- *       two of them stay on the same beat for as long as they are heard together.
- *     - Each track lists several measured phrase cues inside its loop (both after breaks and in full-energy grooves),
- *       all on multiples of 8 beats so the logo's 8-beat dance cycle never drifts.
- *     - Pacing stays lively yet controlled (`MIN_TURN_BEATS` to `MAX_TURN_BEATS`, 17 to 34 seconds per track), pairing
- *       six transition families (including two-stage DJ combos) with active overlap layers (`juggle`, `riser`,
- *       `phaser`, `wash`, `none`) while avoiding back-to-back repeats.
- *     - A brake, a spinback, a scratch and a roll are the same thing: a needle whose position is given for each moment.
- *       One function moves it across every variant, backwards too, which no `playbackRate` does.
+ *     - Every track plays at `TEMPO` (170.3 BPM, < 1% from its own tempo) and every cue sits on a real musical phrase
+ *       boundary (multiple of 16 beats, aligned with the logo's 8-beat dance cycle).
+ *     - Transitions follow real 170 BPM DJ craft rather than random effect stacking:
+ *         1. Phrase matching: incoming tracks always land on beat 1 of a real section (Drop A/B, verse, chorus).
+ *         2. Vocal clash protection: cues carry a `vocal` flag; vocal-over-vocal blends scoop the incoming midrange
+ *            until the swap, while instrumental sections allow long drop-swaps and lingering phaser tails.
+ *         3. Rule of One & restraint: each `DjRecipe` defines one coherent Setup -> Tension -> Release arc and a tier
+ *            (`utility`, `character`, `showcase`), never stacking conflicting FX or repeating heavy showcases back to
+ *            back.
  */
 
 /** Whether a cue follows a quiet break or sits inside full-energy drums. */
 export type CueKind = 'break' | 'groove';
 
-/** A beat inside a track's loop where a mix can leave or land, counted from `dropSec`. */
+/** A real musical phrase boundary inside a track's loop, counted in beats from `dropSec`. */
 export interface TrackCue {
   readonly beat: number;
   readonly kind: CueKind;
+  /** Whether the musical section immediately tied to this cue carries lead vocals (vs instrumental/chops). */
+  readonly vocal: boolean;
 }
 
 /** A bundled track, its measured tempo, its loop bounds in seconds, and its measured phrase cues. */
@@ -38,13 +40,13 @@ export interface HomeBgmTrack {
   readonly loopEndSec: number;
   /** How loud its loop is to the ear, in LUFS, measured: how lively it feels beside the others. */
   readonly loudness: number;
-  /** Beats inside the loop (from `dropSec`) where this track can leave cleanly. */
+  /** Phrase boundaries inside the loop (from `dropSec`) where this track can exit cleanly. */
   readonly exits: readonly [TrackCue, ...TrackCue[]];
-  /** Beats inside the loop (from `dropSec`) where this track can take the bass cleanly. */
+  /** Beat-1 section starts inside the loop (from `dropSec`) where this track can land cleanly. */
   readonly entries: readonly [TrackCue, ...TrackCue[]];
 }
 
-const cue = (beat: number, kind: CueKind): TrackCue => ({ beat, kind });
+const cue = (beat: number, kind: CueKind, vocal: boolean): TrackCue => ({ beat, kind, vocal });
 
 const track = (
   name: string,
@@ -66,6 +68,7 @@ const track = (
 
 /** Available background music tracks bundled in `examples/next/public/audio/bgm/`. */
 export const HOME_BGM_TRACKS: readonly [HomeBgmTrack, ...HomeBgmTrack[]] = [
+  // Track 1 (128 beats): 0..64 are instrumental/vocal-chop drops; 64..128 are "Na na na Napoléon" vocal verse & build.
   track(
     'homepage-background-music-1',
     171,
@@ -73,34 +76,34 @@ export const HOME_BGM_TRACKS: readonly [HomeBgmTrack, ...HomeBgmTrack[]] = [
     [36, 164],
     -13.7,
     [
-      cue(0, 'break'),
-      cue(16, 'groove'),
-      cue(32, 'break'),
-      cue(48, 'groove'),
-      cue(64, 'break'),
-      cue(80, 'groove'),
-      cue(96, 'groove'),
-      cue(112, 'groove'),
+      cue(0, 'break', true),
+      cue(32, 'break', false),
+      cue(48, 'groove', false),
+      cue(64, 'break', false),
+      cue(96, 'groove', true),
+      cue(112, 'groove', true),
     ],
-    [cue(0, 'break'), cue(32, 'break'), cue(64, 'break'), cue(80, 'groove'), cue(96, 'groove')],
+    [cue(0, 'break', false), cue(32, 'break', false), cue(64, 'break', true), cue(96, 'groove', true)],
   ),
+  // Track 2 (64 beats, liveliest): two full-energy 32-beat vocal choruses.
   track(
     'homepage-background-music-2',
     170.08,
     0.358,
     [31, 95],
     -12.3,
-    [cue(0, 'break'), cue(16, 'groove'), cue(32, 'break'), cue(48, 'groove')],
-    [cue(0, 'break'), cue(16, 'groove'), cue(32, 'break'), cue(48, 'groove')],
+    [cue(0, 'break', true), cue(16, 'groove', true), cue(32, 'break', true), cue(48, 'groove', true)],
+    [cue(0, 'break', true), cue(32, 'break', true)],
   ),
+  // Track 3 (32 beats): energetic vocal chorus + mid-chorus groove leading into the deep vocal break.
   track(
     'homepage-background-music-3',
     169.86,
     0.329,
     [67, 99],
     -13.3,
-    [cue(0, 'break'), cue(16, 'groove'), cue(24, 'groove')],
-    [cue(0, 'break'), cue(8, 'groove'), cue(16, 'groove')],
+    [cue(0, 'break', true), cue(16, 'groove', true)],
+    [cue(0, 'break', true), cue(16, 'groove', true)],
   ),
 ];
 
@@ -110,7 +113,7 @@ export const TEMPO = 170.3;
 /** One beat at that tempo, in seconds. The logo's animation counts on it (`globals.css`). */
 export const BEAT_SEC = 60 / TEMPO;
 
-/** Beats in a full phrase between two breaks. */
+/** Beats in a full 8-bar phrase between two drops. */
 export const PHRASE_BEATS = 32;
 
 /** Beats of a full turn: a whole number of every track's loop. */
@@ -137,6 +140,12 @@ export interface BlendOptions {
 
 /** From how many LUFS apart one track feels livelier than the other. */
 const LIVELIER_BY = 0.5;
+
+/** Energy direction between leaving and arriving tracks. */
+export type EnergyMove = 'lift' | 'drop' | 'sustain';
+
+/** How intense a DJ transition is: utility blends anchor the set; showcases are spaced out for impact. */
+export type TransitionIntensity = 'utility' | 'character' | 'showcase';
 
 /**
  * How a track leaves, on the last beats before the drop: a phaser carries it past the drop, its record is braked or spun
@@ -173,8 +182,180 @@ export type TransitionVariant = PhaserVariant | HandVariant | ComboVariant;
 export const OVERLAP_LAYERS = ['none', 'phaser', 'wash', 'juggle', 'riser'] as const;
 export type OverlapLayer = (typeof OVERLAP_LAYERS)[number];
 
+/** A curated, musically coherent DJ transition recipe (Setup -> Tension -> Release). */
+export interface DjRecipe {
+  readonly id: string;
+  readonly energy: readonly [EnergyMove, ...EnergyMove[]];
+  readonly intensity: TransitionIntensity;
+  readonly transition: Transition;
+  readonly variant: TransitionVariant;
+  readonly layer: OverlapLayer;
+  readonly preferGrooveExit: boolean;
+  /** Preferred lead beats when there is no vocal clash vs when both sections carry vocals. */
+  readonly cleanLead: number;
+  readonly vocalLead: number;
+  readonly tailBeats: number;
+}
+
+/**
+ * Curated 170 BPM DJ repertoire: each entry follows Setup -> Tension -> Release and the Rule of One (no conflicting
+ * stacked FX, vocal-aware overlap lengths, and spaced-out showcase combos).
+ */
+export const DJ_RECIPES: readonly [DjRecipe, ...DjRecipe[]] = [
+  // Lift (calm -> lively): early builds, drop swaps, turntablist entries, beat-juggle and reload showcase.
+  {
+    id: 'drop-swap-gap',
+    energy: ['lift', 'sustain'],
+    intensity: 'utility',
+    transition: 'roll',
+    variant: 'gap',
+    layer: 'riser',
+    preferGrooveExit: true,
+    cleanLead: 32,
+    vocalLead: 24,
+    tailBeats: 8,
+  },
+  {
+    id: 'drop-swap-triplet',
+    energy: ['lift', 'sustain'],
+    intensity: 'character',
+    transition: 'roll',
+    variant: 'triplet',
+    layer: 'phaser',
+    preferGrooveExit: true,
+    cleanLead: 24,
+    vocalLead: 16,
+    tailBeats: 8,
+  },
+  {
+    id: 'scratch-chop-in',
+    energy: ['lift', 'sustain'],
+    intensity: 'character',
+    transition: 'scratch',
+    variant: 'chop',
+    layer: 'none',
+    preferGrooveExit: false,
+    cleanLead: 24,
+    vocalLead: 16,
+    tailBeats: 8,
+  },
+  {
+    id: 'juggle-whip',
+    energy: ['lift', 'sustain'],
+    intensity: 'character',
+    transition: 'spinback',
+    variant: 'whip',
+    layer: 'juggle',
+    preferGrooveExit: true,
+    cleanLead: 24,
+    vocalLead: 16,
+    tailBeats: 8,
+  },
+  {
+    id: 'reload-spin-scratch',
+    energy: ['lift'],
+    intensity: 'showcase',
+    transition: 'combo',
+    variant: 'spin-scratch',
+    layer: 'none',
+    preferGrooveExit: true,
+    cleanLead: 24,
+    vocalLead: 16,
+    tailBeats: 8,
+  },
+  // Drop (lively -> calm): smooth long tails over instrumentals, dub echo-outs, vinyl brakes and cool-down combo.
+  {
+    id: 'phaser-jet-glide',
+    energy: ['drop', 'sustain'],
+    intensity: 'utility',
+    transition: 'phaser',
+    variant: 'jet',
+    layer: 'none',
+    preferGrooveExit: false,
+    cleanLead: 16,
+    vocalLead: 16,
+    tailBeats: 32,
+  },
+  {
+    id: 'echo-out-pulse',
+    energy: ['drop', 'sustain'],
+    intensity: 'utility',
+    transition: 'phaser',
+    variant: 'pulse',
+    layer: 'none',
+    preferGrooveExit: false,
+    cleanLead: 16,
+    vocalLead: 8,
+    tailBeats: 24,
+  },
+  {
+    id: 'vinyl-stutter-brake',
+    energy: ['drop'],
+    intensity: 'character',
+    transition: 'brake',
+    variant: 'stutter',
+    layer: 'wash',
+    preferGrooveExit: true,
+    cleanLead: 16,
+    vocalLead: 8,
+    tailBeats: 24,
+  },
+  {
+    id: 'quick-chirp-cut',
+    energy: ['drop', 'sustain'],
+    intensity: 'utility',
+    transition: 'scratch',
+    variant: 'quick',
+    layer: 'none',
+    preferGrooveExit: false,
+    cleanLead: 16,
+    vocalLead: 8,
+    tailBeats: 16,
+  },
+  {
+    id: 'brake-scratch-handoff',
+    energy: ['drop'],
+    intensity: 'showcase',
+    transition: 'combo',
+    variant: 'brake-scratch',
+    layer: 'none',
+    preferGrooveExit: true,
+    cleanLead: 16,
+    vocalLead: 8,
+    tailBeats: 24,
+  },
+  // Sustain (1 <-> 3): crisp filter/echo cuts, double spinbacks and roll-brake resets.
+  {
+    id: 'filter-echo-brake',
+    energy: ['sustain', 'drop'],
+    intensity: 'utility',
+    transition: 'brake',
+    variant: 'short',
+    layer: 'wash',
+    preferGrooveExit: true,
+    cleanLead: 16,
+    vocalLead: 8,
+    tailBeats: 16,
+  },
+  {
+    id: 'roll-brake-reset',
+    energy: ['sustain'],
+    intensity: 'showcase',
+    transition: 'combo',
+    variant: 'roll-brake',
+    layer: 'none',
+    preferGrooveExit: true,
+    cleanLead: 16,
+    vocalLead: 8,
+    tailBeats: 16,
+  },
+];
+
 /** Complete plan for one transition between two tracks. */
 export interface MixPlan {
+  /** Name of the DJ recipe that generated this plan. */
+  readonly recipeId: string;
+  readonly intensity: TransitionIntensity;
   readonly transition: Transition;
   readonly variant: TransitionVariant;
   readonly layer: OverlapLayer;
@@ -188,12 +369,16 @@ export interface MixPlan {
   readonly leadBeats: number;
   /** Beats the leaving track lingers after the bass changes hands (used by `phaser`). */
   readonly tailBeats: number;
+  /** True when both leaving and arriving sections carry lead vocals, triggering midrange EQ sculpting during overlap. */
+  readonly vocalClash: boolean;
 }
 
-/** Summary of a completed or scheduled mix, used to avoid repeating recent choices. */
+/** Summary of a completed or scheduled mix, used to avoid repeating recent choices and pace showcases. */
 export interface MixHistoryEntry {
   readonly fromSrc: string;
   readonly toSrc: string;
+  readonly recipeId: string;
+  readonly intensity: TransitionIntensity;
   readonly transition: Transition;
   readonly variant: TransitionVariant;
   readonly layer: OverlapLayer;
@@ -458,6 +643,21 @@ export function loopBeatsOf({ bpm, dropSec, loopEndSec }: HomeBgmTrack): number 
 }
 
 /**
+ * Classifies the energy move between two tracks from their measured loudness.
+ *
+ * @param from - Leaving track.
+ * @param to - Arriving track.
+ * @returns `'lift'`, `'drop'`, or `'sustain'`.
+ */
+export function energyMoveOf(from: HomeBgmTrack, to: HomeBgmTrack): EnergyMove {
+  const rise = to.loudness - from.loudness;
+
+  if (rise > LIVELIER_BY) return 'lift';
+
+  return rise < -LIVELIER_BY ? 'drop' : 'sustain';
+}
+
+/**
  * Where to start a track so that a given cue falls a number of beats later, staying inside the track's loop.
  *
  * @param track - The track.
@@ -480,9 +680,9 @@ export function positionAt(track: HomeBgmTrack, beatsBefore: number, entryBeat =
  * @returns Twice as long before the drop for a livelier track, twice as long after it for a calmer one.
  */
 export function blendOf(from: HomeBgmTrack, to: HomeBgmTrack): Blend {
-  const rise = to.loudness - from.loudness;
+  const move = energyMoveOf(from, to);
 
-  return { leadBeats: rise > LIVELIER_BY ? 32 : 16, tailBeats: rise < -LIVELIER_BY ? 32 : 16 };
+  return { leadBeats: move === 'lift' ? 32 : 16, tailBeats: move === 'drop' ? 32 : 16 };
 }
 
 /**
@@ -493,16 +693,16 @@ export function blendOf(from: HomeBgmTrack, to: HomeBgmTrack): Blend {
  * @returns Allowed lead-in and tail lengths, all multiples of 8 beats.
  */
 export function blendOptionsFor(from: HomeBgmTrack, to: HomeBgmTrack): BlendOptions {
-  const rise = to.loudness - from.loudness;
+  const move = energyMoveOf(from, to);
 
-  if (rise > LIVELIER_BY) {
+  if (move === 'lift') {
     return {
       leads: [24, 32],
       tails: [8, 16],
     };
   }
 
-  if (rise < -LIVELIER_BY) {
+  if (move === 'drop') {
     return {
       leads: [8, 16],
       tails: [24, 32],
@@ -541,11 +741,11 @@ export function positionIn(track: HomeBgmTrack, beats: number): number {
  * @returns The transitions to draw from.
  */
 export function transitionsFor(from: HomeBgmTrack, to: HomeBgmTrack): readonly [Transition, ...Transition[]] {
-  const rise = to.loudness - from.loudness;
+  const move = energyMoveOf(from, to);
 
-  if (rise > LIVELIER_BY) return ['roll', 'scratch', 'spinback', 'combo', 'phaser'];
+  if (move === 'lift') return ['roll', 'scratch', 'spinback', 'combo', 'phaser'];
 
-  return rise < -LIVELIER_BY ? ['phaser', 'brake', 'spinback', 'scratch', 'combo'] : TRANSITIONS;
+  return move === 'drop' ? ['phaser', 'brake', 'spinback', 'scratch', 'combo'] : TRANSITIONS;
 }
 
 /**
@@ -736,8 +936,8 @@ function turnsForCue(
 }
 
 /**
- * Plans a full, varied, lively transition between two tracks, avoiding recent gestures, variants, overlap layers,
- * overlap lengths, exits, entries and turn durations.
+ * Plans a coherent DJ transition from `DJ_RECIPES`, matching energy direction, vocal pairing, phrase boundaries, and
+ * utility/character/showcase pacing so mixes feel intentional rather than randomly stacked.
  *
  * @param from - The track currently playing.
  * @param fromEntryBeat - The cue beat inside `from`'s loop where `from` started its current turn.
@@ -754,55 +954,51 @@ export function planMix(
   random: () => number,
 ): MixPlan {
   const recent = [...history].reverse();
+  const energy = energyMoveOf(from, to);
+  const matching = DJ_RECIPES.filter((recipe) => recipe.energy.includes(energy));
+  const [firstMatch, ...restMatches] = matching;
 
-  const transition = pickFresh(
-    transitionsFor(from, to),
-    recent.slice(0, 2).map((entry) => entry.transition),
-    random,
-  );
+  const allMatching: readonly [DjRecipe, ...DjRecipe[]] =
+    firstMatch === undefined ? DJ_RECIPES : [firstMatch, ...restMatches];
 
-  const variant = pickFresh(
-    TRANSITION_VARIANTS[transition],
-    recent.slice(0, 3).map((entry) => entry.variant),
-    random,
-  );
+  // Showcase restraint: never fire two heavy showcase combos back-to-back, and never repeat the same transition family.
+  const last = recent[0];
+  const lastTransitions = recent.slice(0, 2).map((entry) => entry.transition);
+  const lastRecipes = recent.slice(0, 3).map((entry) => entry.recipeId);
 
-  const { leads, tails } = blendOptionsFor(from, to);
+  const restraintPool =
+    last?.intensity === 'showcase' ? allMatching.filter((recipe) => recipe.intensity !== 'showcase') : allMatching;
 
-  const leadBeats = pickFresh(
-    leads,
-    recent.slice(0, 1).map((entry) => entry.leadBeats),
-    random,
-  );
+  const noRepeatTransition = restraintPool.filter((recipe) => recipe.transition !== last?.transition);
+  const freshTransition = noRepeatTransition.filter((recipe) => !lastTransitions.includes(recipe.transition));
+  const freshRecipe = freshTransition.filter((recipe) => !lastRecipes.includes(recipe.id));
 
-  const tailBeats = pickFresh(tails, [], random);
+  const recipeCandidates =
+    freshRecipe.length > 0
+      ? freshRecipe
+      : freshTransition.length > 0
+        ? freshTransition
+        : noRepeatTransition.length > 0
+          ? noRepeatTransition
+          : restraintPool.length > 0
+            ? restraintPool
+            : allMatching;
 
-  // Phaser can still pair with a pre-drop juggle for extra liveliness; hand moves and combos use all five layers.
-  const layerPool: readonly [OverlapLayer, ...OverlapLayer[]] =
-    transition === 'phaser' ? ['none', 'juggle'] : OVERLAP_LAYERS;
-
-  const layer = pickFresh(
-    layerPool,
-    recent.slice(0, 2).map((entry) => entry.layer),
-    random,
-  );
+  const [firstRecipe, ...restRecipes] = recipeCandidates;
+  const recipe = firstRecipe === undefined ? DJ_RECIPES[0] : pickOther([firstRecipe, ...restRecipes], [], random);
 
   const loopBeats = loopBeatsOf(from);
-  const minTurn = Math.max(MIN_TURN_BEATS, leadBeats + 16);
+  const minTurn = Math.max(MIN_TURN_BEATS, Math.max(recipe.cleanLead, recipe.vocalLead) + 16);
 
   const candidates = from.exits
     .map((exit) => ({ exit, turns: turnsForCue(loopBeats, fromEntryBeat, exit.beat, minTurn, MAX_TURN_BEATS) }))
     .filter(({ turns }) => turns.length > 0);
 
-  const preferGroove =
-    transition === 'brake' || transition === 'spinback' || transition === 'roll' || transition === 'combo';
-
-  const grooveCandidates = preferGroove ? candidates.filter(({ exit }) => exit.kind === 'groove') : [];
+  const grooveCandidates = recipe.preferGrooveExit ? candidates.filter(({ exit }) => exit.kind === 'groove') : [];
   const exitPool = grooveCandidates.length > 0 ? grooveCandidates : candidates;
 
   const recentFromExits = recent.filter((entry) => entry.fromSrc === from.src).map((entry) => entry.exitBeat);
-  const recentAnyExits = recent.slice(0, 1).map((entry) => entry.exitBeat);
-  const avoidExits = [...recentFromExits.slice(0, 2), ...recentAnyExits];
+  const avoidExits = [...recentFromExits.slice(0, 2), ...(last === undefined ? [] : [last.exitBeat])];
 
   const [firstExit, ...restExits] = exitPool;
 
@@ -824,19 +1020,24 @@ export function planMix(
   const turnBeats =
     firstTurn === undefined
       ? TURN_BEATS
-      : pickFresh(
-          [firstTurn, ...restTurns],
-          recent.slice(0, 1).map((entry) => entry.turnBeats),
-          random,
-        );
+      : pickFresh([firstTurn, ...restTurns], last === undefined ? [] : [last.turnBeats], random);
 
-  // Avoid aligning two quiet breaks simultaneously on a phaser transition when a full-energy entry exists.
+  // Entry logic:
+  // 1. On phaser glides into a track with instrumental entries (Track 1 Drops A/B), prefer instrumental entries so the
+  //    leaving vocal lingers cleanly over the incoming instrumental with zero vocal clash.
+  // 2. On phaser transitions leaving a quiet break, avoid landing on another quiet break if a groove entry exists.
+  const instrumentalEntries =
+    recipe.transition === 'phaser' && chosenExit.exit.vocal ? to.entries.filter((entry) => !entry.vocal) : [];
+
   const grooveEntries =
-    transition === 'phaser' && chosenExit.exit.kind === 'break'
+    recipe.transition === 'phaser' && chosenExit.exit.kind === 'break'
       ? to.entries.filter((entry) => entry.kind === 'groove')
       : [];
 
-  const [headEntry, ...tailEntries] = grooveEntries.length > 0 ? grooveEntries : to.entries;
+  const chosenEntryPool =
+    instrumentalEntries.length > 0 ? instrumentalEntries : grooveEntries.length > 0 ? grooveEntries : to.entries;
+
+  const [headEntry, ...tailEntries] = chosenEntryPool;
 
   const entryList: readonly [TrackCue, ...TrackCue[]] =
     headEntry === undefined ? to.entries : [headEntry, ...tailEntries];
@@ -852,15 +1053,22 @@ export function planMix(
     random,
   );
 
+  const entryCue = to.entries.find((item) => item.beat === entryBeat) ?? to.entries[0];
+  const vocalClash = chosenExit.exit.vocal && entryCue.vocal;
+  const leadBeats = vocalClash ? recipe.vocalLead : recipe.cleanLead;
+
   return {
-    transition,
-    variant,
-    layer,
+    recipeId: recipe.id,
+    intensity: recipe.intensity,
+    transition: recipe.transition,
+    variant: recipe.variant,
+    layer: recipe.layer,
     exitBeat: chosenExit.exit.beat,
     entryBeat,
     turnBeats,
     leadBeats,
-    tailBeats,
+    tailBeats: recipe.tailBeats,
+    vocalClash,
   };
 }
 
@@ -876,6 +1084,8 @@ export function defaultMixPlan(from: HomeBgmTrack, to: HomeBgmTrack, transition:
   const { leadBeats, tailBeats } = blendOf(from, to);
 
   return {
+    recipeId: `default-${transition}`,
+    intensity: 'utility',
     transition,
     variant: defaultVariantOf(transition),
     layer: transition === 'brake' || transition === 'spinback' ? 'phaser' : 'none',
@@ -884,6 +1094,7 @@ export function defaultMixPlan(from: HomeBgmTrack, to: HomeBgmTrack, transition:
     turnBeats: TURN_BEATS,
     leadBeats,
     tailBeats,
+    vocalClash: false,
   };
 }
 

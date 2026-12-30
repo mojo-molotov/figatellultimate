@@ -1610,15 +1610,15 @@ main:has([data-slot='journey-bar']) {
 
   display: block;
   position: absolute;
-  inset-block-start: clamp(100cqh - var(--height), 48cqh - var(--height) * var(--face-y), 0px);
+  inset-block-start: clamp(100cqh - var(--height), 50cqh - var(--height) * var(--face-y), 0px);
   left: 50%;
   width: auto;
   max-width: none;
   height: var(--height);
-  scale: 1.12;
+  scale: 1.08;
   transform: translateX(calc(var(--face-x) * -1%));
-  /* Directly under the character's face/feet so pendulum sways rock symmetrically left and right. */
-  transform-origin: calc(var(--face-x) * 1%) 90%;
+  /* After `transform: translateX(-face-x%)`, the face sits at x = 0: pivoting at `0 85%` keeps scale and sway centered. */
+  transform-origin: 0 85%;
   pointer-events: none;
 }
 /* The Corsicamons' bubble: it sits over the bottom of the speaker's picture, as in a comic, its tail toward their face. A
@@ -1669,24 +1669,24 @@ main:has([data-slot='journey-bar']) {
   }
 }
 /*
- * Every pendulum sway starts and ends at neutral center (`scale: 1.12; rotate: 0deg; translate: 0 0`) with 0 s delay,
+ * Every pendulum sway starts and ends at neutral center (`scale: 1.08; rotate: 0deg; translate: 0 0`) with 0 s delay,
  * matching the resting sprite and `dialogue-tremble` so switching between any two moods never freezes or snaps.
  */
 @keyframes dialogue-calm {
   0%,
   50%,
   100% {
-    scale: 1.12;
+    scale: 1.08;
     rotate: 0deg;
     translate: 0 0;
   }
   25% {
-    scale: 1.12;
+    scale: 1.08;
     rotate: -3deg;
     translate: 0 -1.5%;
   }
   75% {
-    scale: 1.12;
+    scale: 1.08;
     rotate: 3deg;
     translate: 0 -1.5%;
   }
@@ -1695,17 +1695,17 @@ main:has([data-slot='journey-bar']) {
   0%,
   50%,
   100% {
-    scale: 1.12;
+    scale: 1.08;
     rotate: 0deg;
     translate: 0 0;
   }
   25% {
-    scale: 1.17;
+    scale: 1.13;
     rotate: -4.5deg;
     translate: 0 0;
   }
   75% {
-    scale: 1.17;
+    scale: 1.13;
     rotate: 4.5deg;
     translate: 0 0;
   }
@@ -1714,17 +1714,17 @@ main:has([data-slot='journey-bar']) {
   0%,
   50%,
   100% {
-    scale: 1.12;
+    scale: 1.08;
     rotate: 0deg;
     translate: 0 0;
   }
   25% {
-    scale: 1.12;
+    scale: 1.08;
     rotate: -9deg;
     translate: 0 -2.5%;
   }
   75% {
-    scale: 1.12;
+    scale: 1.08;
     rotate: 9deg;
     translate: 0 -2.5%;
   }
@@ -1732,7 +1732,7 @@ main:has([data-slot='journey-bar']) {
 @keyframes dialogue-tremble {
   0%,
   100% {
-    scale: 1.14;
+    scale: 1.11;
     translate: -1.2% 0.5%;
     rotate: -0.8deg;
   }
@@ -1856,10 +1856,10 @@ main:has([data-slot='journey-bar']) {
   }
   @media (prefers-reduced-motion: no-preference) {
     [data-slot='dialogue-panel'] {
-      transition: flex-grow 0.42s ease-out;
+      transition: flex-grow 0.18s cubic-bezier(0.2, 0.9, 0.3, 1);
     }
     [data-slot='dialogue-bubble'] {
-      transition: margin-inline-start 0.42s ease-out;
+      transition: margin-inline-start 0.18s cubic-bezier(0.2, 0.9, 0.3, 1);
     }
     [data-slot='dialogue-word'] {
       transition: opacity 140ms ease-out;
@@ -1971,6 +1971,7 @@ main:has([data-slot='journey-bar']) {
 @media (min-width: 1024px) {
   [data-slot='home-prompts'] {
     grid-template-columns: 20rem minmax(0, 1fr);
+    align-items: center;
   }
 }
 @media (hover: hover) and (pointer: fine) {
