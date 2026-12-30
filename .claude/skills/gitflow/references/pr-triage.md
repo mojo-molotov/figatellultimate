@@ -35,6 +35,8 @@ It names an author nobody knows, an account or a commit that borrows a known nam
 2. Give the user the reasons, what you found and what you did not read. Away, it goes under "Waiting for the user".
 3. **They approve a stranger's on GitHub themselves. Never approve it for them**, by any command: your approval would bear their name, and pass for a person's.
 
+**A fork keeps its branch name and its commit titles.** Never ask its author to rename them, and never carry the change over into a pull request of ours for that. The pull request's title becomes the commit on `dev`: correct it yourself (`gh pr edit <n> --title "fix(<scope>): <summary>"`), and `tooling/train.ts` boards it.
+
 **A known contributor's** boards without that approval once each commit is signed. An unsigned one is a question for its author, asked elsewhere than on GitHub (a stolen token pushes under their name): they sign it and push again, or another maintainer approves. Its diff still gets steps 1 and 2 when it touches a file to read first.
 
 **The list of trusted accounts grows one person at a time, on each machine**, when the user says so and by their hand: `git config --add figatellultimate.trusted <number>`, the number being `gh api users/<login> --jq .id`. Propose someone after several pull requests read and merged, never on their own request. Such an account approves nobody.

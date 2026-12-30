@@ -33,6 +33,7 @@ const madeBy = (head: string, author = MAINTAINER): string =>
 const ready: Boarding = {
   head: 'fix/feed',
   train: 'train/2026-12-22',
+  fork: false,
   checks: green,
   read: true,
   files: ['a.ts'],
@@ -115,8 +116,19 @@ describe('board', () => {
     merge = 'merges',
     readable = true,
     author = MAINTAINER,
+    fork = false,
+    title = 'fix: keep the feed',
   } = {}) {
-    const pull = { state, baseRefName: base, headRefName: head, headRefOid: 'a'.repeat(40) };
+    const pull = {
+      state,
+      baseRefName: base,
+      headRefName: head,
+      headRefOid: 'a'.repeat(40),
+      isCrossRepository: fork,
+      title,
+    };
+
+    const merges: (readonly string[])[] = [];
     let tried = false;
 
     const gh = (args: readonly string[]) => {
@@ -145,6 +157,7 @@ describe('board', () => {
 
       if (command === 'pr merge') {
         tried = true;
+        merges.push(args);
         expect(args).not.toContain('--delete-branch');
 
         if (merge.startsWith('merges')) pull.state = 'MERGED';
@@ -161,8 +174,28 @@ describe('board', () => {
       return ok('a.ts\n');
     };
 
-    return { pull, gh };
+    return { pull, gh, merges };
   }
+
+  it('boards a fork’s branch under its own name, with the title that was checked', () => {
+    const { pull, gh, merges } = github({ fork: true, head: 'pr-ai/1399-18f57d04a59f1635' });
+
+    expect(board('7', TRAIN, undefined, gh)).toEqual([]);
+    expect(pull).toMatchObject({ state: 'MERGED', baseRefName: TRAIN });
+    expect(merges[0]?.slice(-2)).toEqual(['--subject', 'fix: keep the feed (#7)']);
+  });
+
+  it.each([
+    ['whose title is no commit’s', { title: 'Refuse --fix when a file has unstaged changes' }, 'gh pr edit 7 --title'],
+    ['that borrows a name of ours', { head: 'wagon/review', base: TRAIN }, 'uses that prefix'],
+  ])('changes nothing for a fork’s pull request %s', (_, answers, reason) => {
+    const { pull, gh, merges } = github({ fork: true, ...answers });
+    const { baseRefName } = pull;
+
+    expect(board('7', TRAIN, undefined, gh).join(' ')).toContain(reason);
+    expect(pull).toMatchObject({ state: 'OPEN', baseRefName });
+    expect(merges).toEqual([]);
+  });
 
   it.each([
     ['one GitHub merges', {}],
@@ -214,7 +247,15 @@ describe('board', () => {
   });
 
   it('counts candidate files against the current train tip instead of stale PR file metadata', () => {
-    const pull = { state: 'OPEN', baseRefName: 'dev', headRefName: 'fix/feed', headRefOid: 'b'.repeat(40) };
+    const pull = {
+      state: 'OPEN',
+      baseRefName: 'dev',
+      headRefName: 'fix/feed',
+      headRefOid: 'b'.repeat(40),
+      isCrossRepository: false,
+      title: 'fix: keep the feed',
+    };
+
     const staleFiles = some(MAX_FILES + 5, 'stale/file').join('\n');
     const existingTrainFiles = some(MAX_FILES - 2, 'train/file').join('\n');
     let compared = false;
@@ -319,6 +360,8 @@ describe('boardBatch', () => {
             baseRefName: pr.baseRefName,
             headRefName: pr.headRefName,
             headRefOid: pr.headRefOid,
+            isCrossRepository: false,
+            title: 'fix: keep the feed',
           }),
         );
       }
