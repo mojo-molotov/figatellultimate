@@ -10,29 +10,39 @@ import { describe, expect, it } from 'vitest';
 import {
   BEAT_SEC,
   blendOf,
+  blendOptionsFor,
   CRISPNESS_CUTOFF_HZ,
   ctaProximity,
   ctaWetForProximity,
   cutoffForProximity,
   HAND_BEATS,
+  handBeatsOf,
   HOME_BGM_TRACKS,
   HOME_SOUND_STORAGE_KEY,
+  loopBeatsOf,
   MAX_CTA_PHASER_WET,
+  MAX_LEAD_BEATS,
+  MAX_TURN_BEATS,
+  MIN_TURN_BEATS,
   MUFFLED_CUTOFF_HZ,
   needleAt,
   nextDropAt,
+  OVERLAP_LAYERS,
   PHRASE_BEATS,
   pickOther,
+  planMix,
   playbackRateOf,
   positionAt,
   positionIn,
   readSoundPreference,
   safeSoundStorage,
+  TRANSITION_VARIANTS,
   TRANSITIONS,
   transitionsFor,
   TURN_BEATS,
   writeSoundPreference,
   type HandMove,
+  type MixHistoryEntry,
   type SoundStorage,
 } from '../../examples/next/components/content/home-bgm-state.ts';
 
@@ -245,5 +255,193 @@ describe('home background music pure helpers', () => {
     expect(frSource).toContain("label: 'Musique'");
     expect(frSource).toContain("enable: 'Activer la musique'");
     expect(frSource).toContain("mute: 'Couper la musique'");
+  });
+
+  it('defines several measured exits and entries inside each track loop, aligned to the 8-beat logo cycle', () => {
+    for (const track of HOME_BGM_TRACKS) {
+      const loopBeats = loopBeatsOf(track);
+
+      expect(track.exits.length, track.src).toBeGreaterThanOrEqual(3);
+      expect(track.entries.length, track.src).toBeGreaterThanOrEqual(3);
+      expect(
+        track.exits.some(({ kind }) => kind === 'groove'),
+        track.src,
+      ).toBe(true);
+      expect(
+        track.entries.some(({ kind }) => kind === 'groove'),
+        track.src,
+      ).toBe(true);
+
+      for (const cue of [...track.exits, ...track.entries]) {
+        expect(cue.beat, track.src).toBeGreaterThanOrEqual(0);
+        expect(cue.beat, track.src).toBeLessThan(loopBeats);
+        expect(cue.beat % 8, track.src).toBe(0);
+
+        const pos = positionAt(track, 16, cue.beat);
+
+        expect(pos, track.src).toBeGreaterThanOrEqual(track.dropSec - 1e-6);
+        expect(pos, track.src).toBeLessThan(track.loopEndSec);
+      }
+    }
+  });
+
+  it('shapes overlap length ranges by loudness contrast, all on 8-beat phrase multiples', () => {
+    const sorted = [...HOME_BGM_TRACKS].sort((a, b) => a.loudness - b.loudness);
+    const calm = sorted[0];
+    const mid = sorted[1];
+    const lively = sorted[2];
+
+    if (calm === undefined || mid === undefined || lively === undefined) throw new Error('Expected three tracks.');
+
+    const up = blendOptionsFor(calm, lively);
+    const down = blendOptionsFor(lively, calm);
+    const even = blendOptionsFor(calm, mid);
+
+    expect(Math.min(...up.leads)).toBeGreaterThanOrEqual(24);
+    expect(Math.max(...up.leads)).toBeLessThanOrEqual(MAX_LEAD_BEATS);
+    expect(Math.max(...up.tails)).toBeLessThanOrEqual(16);
+
+    expect(Math.min(...down.tails)).toBeGreaterThanOrEqual(24);
+    expect(Math.max(...down.leads)).toBeLessThanOrEqual(24);
+
+    expect(Math.min(...even.leads)).toBe(8);
+    expect(Math.max(...even.leads)).toBe(32);
+
+    for (const options of [up, down, even]) {
+      for (const beats of [...options.leads, ...options.tails]) {
+        expect(beats % 8).toBe(0);
+      }
+    }
+  });
+
+  it('shapes every hand gesture variant cleanly, staying in bounds and silent at the drop', () => {
+    const moves: HandMove[] = ['brake', 'spinback', 'scratch', 'roll'];
+
+    for (const move of moves) {
+      for (const variant of TRANSITION_VARIANTS[move]) {
+        const duration = handBeatsOf(move, variant);
+        const step = 1 / 1000;
+        const steps = Math.round(duration / step);
+        const needles = Array.from({ length: steps }, (_, index) => needleAt(move, index * step, variant));
+
+        expect(
+          needles.every(({ gain }) => gain >= 0 && gain <= 1),
+          `${move}:${variant}`,
+        ).toBe(true);
+        expect(needles.at(-1)?.gain, `${move}:${variant}`).toBeLessThan(0.1);
+        expect(Math.min(...needles.map(({ position }) => position)), `${move}:${variant}`).toBeGreaterThan(-31);
+      }
+    }
+
+    expect(handBeatsOf('brake', 'short')).toBeLessThan(handBeatsOf('brake', 'classic'));
+    expect(handBeatsOf('brake', 'long')).toBeGreaterThan(handBeatsOf('brake', 'classic'));
+    expect(handBeatsOf('spinback', 'whip')).toBeLessThan(handBeatsOf('spinback', 'classic'));
+    expect(handBeatsOf('scratch', 'quick')).toBe(2);
+    expect(handBeatsOf('roll', 'triplet')).toBe(3);
+
+    // The gap roll leaves a full half-beat of silence right before the drop.
+    expect(needleAt('roll', 3.6, 'gap').gain).toBe(0);
+    expect(needleAt('roll', 3.9, 'gap').gain).toBe(0);
+    // The double spinback catches briefly forward between two backward zips.
+    expect(needleAt('spinback', 1.3, 'double').position).toBeGreaterThan(needleAt('spinback', 1.05, 'double').position);
+    expect(needleAt('spinback', 3.5, 'double').position).toBeLessThan(needleAt('spinback', 1.6, 'double').position);
+  });
+
+  it('plans varied mixes that land on exact exit cues, keep 8-beat sync, and avoid immediate repeats', () => {
+    let seed = 42;
+
+    const random = () => {
+      seed = (seed * 1_664_525 + 1_013_904_223) % 4_294_967_296;
+
+      return seed / 4_294_967_296;
+    };
+
+    let current = HOME_BGM_TRACKS[0];
+    let currentEntry = 0;
+    const history: MixHistoryEntry[] = [];
+    const phaserBreakEntryKinds: string[] = [];
+    const transitions = new Set<string>();
+    const variants = new Set<string>();
+    const layers = new Set<string>();
+    const leads = new Set<number>();
+    const turns = new Set<number>();
+    const exitsByTrack = new Map<string, Set<number>>();
+    const entriesByTrack = new Map<string, Set<number>>();
+
+    for (let step = 0; step < 30; step += 1) {
+      const nextTrack = pickOther(HOME_BGM_TRACKS, [current], random);
+      const mix = planMix(current, currentEntry, nextTrack, history.slice(-4), random);
+      const loopBeats = loopBeatsOf(current);
+
+      expect((currentEntry + mix.turnBeats) % loopBeats).toBe(mix.exitBeat % loopBeats);
+      expect(mix.turnBeats).toBeGreaterThanOrEqual(MIN_TURN_BEATS);
+      expect(mix.turnBeats).toBeLessThanOrEqual(MAX_TURN_BEATS);
+      expect(mix.turnBeats).toBeGreaterThanOrEqual(mix.leadBeats + 24);
+      expect(mix.exitBeat % 8).toBe(0);
+      expect(mix.entryBeat % 8).toBe(0);
+      expect(mix.turnBeats % 8).toBe(0);
+      expect(mix.leadBeats % 8).toBe(0);
+      expect(mix.tailBeats % 8).toBe(0);
+
+      const exitCue = current.exits.find((cue) => cue.beat === mix.exitBeat);
+      const entryCue = nextTrack.entries.find((cue) => cue.beat === mix.entryBeat);
+
+      expect(exitCue).toBeDefined();
+      expect(entryCue).toBeDefined();
+
+      if (mix.transition === 'phaser' && exitCue?.kind === 'break' && entryCue !== undefined) {
+        phaserBreakEntryKinds.push(entryCue.kind);
+      }
+
+      transitions.add(mix.transition);
+      variants.add(`${mix.transition}:${mix.variant}`);
+
+      if (mix.transition !== 'phaser') layers.add(mix.layer);
+
+      leads.add(mix.leadBeats);
+      turns.add(mix.turnBeats);
+
+      const fromExits = exitsByTrack.get(current.src) ?? new Set<number>();
+
+      fromExits.add(mix.exitBeat);
+      exitsByTrack.set(current.src, fromExits);
+
+      const toEntries = entriesByTrack.get(nextTrack.src) ?? new Set<number>();
+
+      toEntries.add(mix.entryBeat);
+      entriesByTrack.set(nextTrack.src, toEntries);
+
+      history.push({
+        fromSrc: current.src,
+        toSrc: nextTrack.src,
+        transition: mix.transition,
+        variant: mix.variant,
+        layer: mix.layer,
+        exitBeat: mix.exitBeat,
+        entryBeat: mix.entryBeat,
+        leadBeats: mix.leadBeats,
+        turnBeats: mix.turnBeats,
+      });
+
+      current = nextTrack;
+      currentEntry = mix.entryBeat;
+    }
+
+    const consecutiveRepeats = history
+      .slice(1)
+      .filter((entry, index) => entry.transition === history[index]?.transition);
+
+    expect(consecutiveRepeats).toHaveLength(0);
+    expect(phaserBreakEntryKinds.every((kind) => kind === 'groove')).toBe(true);
+    expect(transitions).toEqual(new Set(TRANSITIONS));
+    expect(variants.size).toBeGreaterThanOrEqual(10);
+    expect(layers).toEqual(new Set(OVERLAP_LAYERS));
+    expect(leads.size).toBeGreaterThanOrEqual(4);
+    expect(turns.size).toBeGreaterThanOrEqual(4);
+
+    for (const track of HOME_BGM_TRACKS) {
+      expect(exitsByTrack.get(track.src)?.size ?? 0, track.src).toBeGreaterThanOrEqual(2);
+      expect(entriesByTrack.get(track.src)?.size ?? 0, track.src).toBeGreaterThanOrEqual(2);
+    }
   });
 });
