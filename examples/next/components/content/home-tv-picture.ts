@@ -12,11 +12,11 @@
  * buffers and an inline xorshift PRNG for smooth 60 fps analog chroma lag/smear and full cross-browser reliability
  * without relying on SVG filters over `<video>`.
  */
-import type { DrawCaptions } from './home-tv-captions';
+import { captionPainter, type DrawCaptions } from './home-tv-captions';
 import { tapePictureAt, waveAt, type TapePicture, type TapeVariant } from './home-tv-state';
 
 /** Draws one moment of the malfunction onto the canvas. */
-export type DrawTape = (progress: number, seconds: number) => void;
+type DrawTape = (progress: number, seconds: number) => void;
 
 /** Fast 32-bit xorshift step returning an unsigned integer (avoids `Math.random` overhead in inner pixel loops). */
 function nextRng(seed: number): number {
@@ -261,7 +261,7 @@ function paintBlanking(
  * @param drawCaptions - Draws the texts over each frame of the clip.
  * @returns Frame painter callback, or `null` when the clip has no decoded dimensions or 2D context fails.
  */
-export function tapePainter(
+function tapePainter(
   canvas: HTMLCanvasElement,
   video: HTMLVideoElement,
   variant: TapeVariant,
@@ -466,5 +466,45 @@ export function tapePainter(
 
     stampComets(out, width, height, picture, variant, rng);
     screen.putImageData(output, 0, 0);
+  };
+}
+
+/** The picture of the clip as it breaks down, its texts in it. */
+export interface BrokenPicture {
+  /** Draws one moment on the canvas, once both the canvas and the clip's first frame are there. */
+  readonly paint: (canvas: HTMLCanvasElement | null, progress: number, seconds: number) => void;
+  /** Gives the page its texts back. */
+  readonly clear: () => void;
+}
+
+/**
+ * Breaks the clip's picture down with the texts over it.
+ *
+ * @param tv - The TV, which holds the texts. Marked `data-captions="painted"` while the picture has them.
+ * @param video - The clip, whose speed the ticker follows.
+ * @param variant - The malfunction.
+ * @returns What draws each moment, and what puts the page's texts back.
+ */
+export function breakPicture(tv: HTMLElement, video: HTMLVideoElement, variant: TapeVariant): BrokenPicture {
+  const ticker = tv.querySelector('[data-slot="hero-tv-ticker-track"]')?.getAnimations() ?? [];
+  const drawCaptions = captionPainter(tv, video);
+  let draw: DrawTape | null = null;
+
+  return {
+    paint(canvas, progress, seconds) {
+      for (const animation of ticker) animation.playbackRate = video.playbackRate;
+
+      // Cut before its first frame, the clip has no picture yet.
+      if (canvas !== null) draw ??= tapePainter(canvas, video, variant, drawCaptions);
+
+      if (draw === null) return;
+
+      draw(progress, seconds);
+      // Only once the picture holds them: hidden any sooner, the texts would blink.
+      tv.dataset['captions'] = 'painted';
+    },
+    clear() {
+      delete tv.dataset['captions'];
+    },
   };
 }
