@@ -173,7 +173,7 @@ $ figatellultimate build
 
 This is a warning: the site still builds. The pages you write yourself in the `app/` folder are recognized.
 
-For a link like `#appendix` or `/en/docs/setup#appendix`, the build checks the destination’s heading IDs and the `id` attributes you write in MDX. If a component can add anchors at runtime or the page has no compiled list of IDs, the build skips the anchor check for that page.
+For a link like `#appendix` or `/en/docs/setup#appendix`, the build checks the destination’s heading IDs, explicit `id` attributes and named anchors such as `<a name="appendix">`. If a component can add anchors at runtime or the page has no compiled list of IDs, the build skips the anchor check for that page.
 
 A link to another site gets `rel="nofollow"`, which asks search engines to leave it out of their ranking.  
 To recommend an address, write the link with `rel="follow"`:

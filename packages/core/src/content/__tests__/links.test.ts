@@ -48,7 +48,10 @@ function reported(body: string, options: UrlOptions = {}, fragments = false, mdx
         fragments && descriptor.locale !== 'en'
           ? {
               mdxHrefs: descriptor.sourcePath === 'news/launch.mdx' ? mdxHrefs : undefined,
-              mdxIds: descriptor.sourcePath === 'news/launch.mdx' ? ['local', 'literal%20id'] : ['café-1', 'written'],
+              mdxIds:
+                descriptor.sourcePath === 'news/launch.mdx'
+                  ? ['local', 'literal%20id', 'appendix']
+                  : ['café-1', 'written', 'legacy'],
             }
           : {},
       terms: descriptor.collection === 'blog' ? { authors: ['gustave'] } : {},
@@ -79,6 +82,10 @@ describe('deadLinks', () => {
       ['news/launch.mdx', '#loc', ['#local']],
       ['news/launch.mdx', '#loca', ['#local']],
     ]);
+  });
+
+  it('accepts named anchors in the same post and another post', () => {
+    expect(reported('[here](#appendix) [there](/blog/news/beta#legacy)', {}, true)).toEqual([]);
   });
 
   it('accepts a literal percent-encoded id before decoding the fragment', () => {
