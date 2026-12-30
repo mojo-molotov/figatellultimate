@@ -44,6 +44,7 @@ export interface ExampleReportInput {
   readonly routes: RouteMetric;
   readonly verify?: AcceptanceResults | undefined;
   readonly browse?: AcceptanceResults | undefined;
+  readonly ocarina?: AcceptanceResults | undefined;
   readonly artifacts: readonly ArtifactMetric[];
 }
 
@@ -172,6 +173,14 @@ export function renderExampleReport(input: ExampleReportInput): string {
     ),
   );
 
+  lines.push(
+    ...acceptanceTable(
+      'Looks, screens and pages',
+      input.ocarina,
+      input.steps.find(({ command }) => command === 'pnpm example:ocarina'),
+    ),
+  );
+
   lines.push('', '## Console output', '');
 
   for (const step of input.steps) {
@@ -247,6 +256,44 @@ function readAcceptance(path: string): AcceptanceResults | undefined {
   }
 }
 
+/**
+ * Reads Ocarina's JSON results (campaign, suite, test, then its outcome and its steps) as acceptance criteria.
+ *
+ * @param text - The file Ocarina wrote.
+ * @returns One criterion a test, or nothing when the file is not one of Ocarina's.
+ *
+ * @example
+ * ocarinaResults('{"Readers":{"Phones":{"Phone 320x700":[{"status":"success"},22,"phone-320"]}}}');
+ */
+export function ocarinaResults(text: string): AcceptanceResults | undefined {
+  let campaigns: Readonly<Record<string, unknown>>;
+
+  try {
+    campaigns = object(JSON.parse(text));
+  } catch {
+    return undefined;
+  }
+
+  const criteria = Object.values(campaigns).flatMap((suites) =>
+    Object.entries(object(suites)).flatMap(([area, tests]) =>
+      Object.entries(object(tests)).map(([criterion, test]): AcceptanceCriterion => {
+        const [outcome, steps]: readonly unknown[] = Array.isArray(test) ? test : [];
+        const { status, error } = object(outcome);
+        const checks = typeof steps === 'number' && steps > 0 ? steps : 0;
+
+        if (status === 'success') return { area, criterion, checks, problems: [] };
+
+        // Ocarina writes no outcome for a test it never ran.
+        if (status === undefined) return { area, criterion, checks, problems: [], blocked: 'The test did not run' };
+
+        return { area, criterion, checks, problems: [typeof error === 'string' ? error : 'Failed without a message'] };
+      }),
+    ),
+  );
+
+  return criteria.length > 0 ? { criteria } : undefined;
+}
+
 if (import.meta.main) {
   const reportDir = process.env['EXAMPLE_REPORT_DIR'] ?? '.tmp/example-report';
   const app = join(import.meta.dirname, '..', '.next', 'server', 'app');
@@ -300,11 +347,16 @@ if (import.meta.main) {
       step('BUILD', 'Build the app', 'pnpm example:build'),
       step('VERIFY', 'Verify the generated site', 'pnpm example:verify'),
       step('BROWSE', 'Run the browser acceptance suite', 'pnpm example:browse'),
+      step('OCARINA', 'Check every look, screen and page', 'pnpm example:ocarina'),
     ],
     locales,
     routes: { mounted, prerendered: routes.length, static: routes.length - other.length, other },
     verify: readAcceptance(join(reportDir, 'verify.json')),
     browse: readAcceptance(join(reportDir, 'browse.json')),
+    // Ocarina names its file at random: the job's folder holds one.
+    ocarina: ocarinaResults(
+      read(filesUnder(join(reportDir, 'ocarina'), (path) => path.endsWith('.json'))[0] ?? join(reportDir, 'ocarina')),
+    ),
     artifacts: [
       measure(
         'Prerendered HTML',

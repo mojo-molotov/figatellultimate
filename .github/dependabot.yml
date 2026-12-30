@@ -33,6 +33,19 @@ updates:
       include: scope
     target-branch: dev
 
+  # Ocarina and its Playwright, which has to stay the version of examples/next/package.json: both suites then drive the
+  # same Chromium (`example-report.test.ts`).
+  - package-ecosystem: uv
+    directory: /examples/next/ocarina
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
+      include: scope
+    target-branch: dev
+
   - package-ecosystem: github-actions
     directories:
       - /

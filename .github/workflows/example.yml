@@ -36,6 +36,7 @@ jobs:
       EXAMPLE_REPORT_DIR: ${{ github.workspace }}/.tmp/example-report
       EXAMPLE_VERIFY_REPORT: ${{ github.workspace }}/.tmp/example-report/verify.json
       EXAMPLE_BROWSE_REPORT: ${{ github.workspace }}/.tmp/example-report/browse.json
+      EXAMPLE_OCARINA_REPORT: ${{ github.workspace }}/.tmp/example-report/ocarina
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -73,6 +74,22 @@ jobs:
         run: |
           set -o pipefail
           time pnpm --filter figatellultimate-example-next example:browse 2>&1 | tee "$EXAMPLE_REPORT_DIR/browse.log"
+      # Its lockfile pins Ocarina and Playwright by hash, and Python's version. No cache: this job runs weekly.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        with:
+          version: 0.14.0
+          enable-cache: false
+      # After the navigation, even a failed one: neither suite hides the other's result, nor slows it.
+      - id: ocarina
+        name: Check every look, screen and page with Ocarina
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: bash
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          set -o pipefail
+          time pnpm --filter figatellultimate-example-next example:ocarina --logger terminal 2>&1 | tee "$EXAMPLE_REPORT_DIR/ocarina.log"
       - name: Write the report
         if: always()
         shell: bash
@@ -80,6 +97,7 @@ jobs:
           EXAMPLE_BUILD_OUTCOME: ${{ steps.build.outcome }}
           EXAMPLE_VERIFY_OUTCOME: ${{ steps.verify.outcome }}
           EXAMPLE_BROWSE_OUTCOME: ${{ steps.browse.outcome }}
+          EXAMPLE_OCARINA_OUTCOME: ${{ steps.ocarina.outcome }}
         run: |
           pnpm --filter figatellultimate-example-next exec node scripts/report.ts
           cat "$EXAMPLE_REPORT_DIR/report.md" >> "$GITHUB_STEP_SUMMARY"

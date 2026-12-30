@@ -13,6 +13,7 @@
     "example:typecheck": "figatellultimate build && next typegen && tsc --noEmit",
     "example:verify": "node scripts/verify.ts",
     "example:browse": "node scripts/browse.ts",
+    "example:ocarina": "uv run --project ocarina --frozen ocarina/src/main.py --browser chromium --workers 5 --wait-timeout 30",
     "example:load": "node scripts/load-test.ts",
     "example:registry": "node scripts/registry.ts",
     "example:favicons": "node ../../tooling/generate-favicons.mts --source app/icon.svg --out-dir public/icons --apple-icon app/apple-icon.png"

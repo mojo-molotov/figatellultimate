@@ -35,6 +35,7 @@ Commands run what `dist/` holds: build the package first (`pnpm turbo run build 
 pnpm --filter figatellultimate-example-next example:build    # its content is the test data
 pnpm --filter figatellultimate-example-next example:verify   # the HTML: addresses, metadata, sitemap, feeds
 pnpm --filter figatellultimate-example-next example:browse   # its scenarios, in Chromium; starts and stops the site
+pnpm --filter figatellultimate-example-next example:ocarina  # every look, screen and page, in parallel; needs uv
 ```
 
 To look by yourself, `pnpm --filter figatellultimate-example-next exec next start -p 3100`, then a script with Playwright: open the page, do what the change is for, read the result, take a screenshot and look at it. Stop the server you started, by its process.

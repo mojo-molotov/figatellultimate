@@ -45,6 +45,7 @@ const ALLOWED_ACTIONS: readonly string[] = [
   'actions/setup-node',
   'actions/upload-artifact',
   'actions/upload-pages-artifact',
+  'astral-sh/setup-uv',
   'changesets/action',
   'docker/login-action',
   'github/codeql-action',
@@ -453,14 +454,17 @@ describe('GitHub Actions', () => {
       /package-ecosystem: npm\n\s+directory: \/\.github\/actions\/wait-pages-artifact\n\s+schedule:\n\s+interval: weekly/,
     );
     expect(dependabot).toMatch(
+      /package-ecosystem: uv\n\s+directory: \/examples\/next\/ocarina\n\s+schedule:\n\s+interval: weekly/,
+    );
+    expect(dependabot).toMatch(
       /package-ecosystem: github-actions\n\s+directories:\n\s+- \/\n\s+- \/\.github\/actions\/\*/,
     );
     expect(dependabot).toMatch(
       /package-ecosystem: docker\n\s+directories:\n\s+- \/tooling\/conformance\n\s+- \/tooling\/scanners\/\*\n\s+schedule:\n\s+interval: weekly/,
     );
     // A week between a version's release and its proposal, for each of them.
-    expect(dependabot.match(/cooldown:\n\s+default-days: 7/g)).toHaveLength(4);
-    expect(dependabot.match(/commit-message:\n\s+prefix: (build|ci)\n\s+include: scope/g)).toHaveLength(4);
+    expect(dependabot.match(/cooldown:\n\s+default-days: 7/g)).toHaveLength(5);
+    expect(dependabot.match(/commit-message:\n\s+prefix: (build|ci)\n\s+include: scope/g)).toHaveLength(5);
     // Its pull requests change packages without a changeset (none before the first release), their bodies quote
     // release notes over commitlint's line length: those two checks are skipped for them alone.
     // By the pull request's author, not the run's actor: a commit pushed on one by someone else keeps it Dependabot's.

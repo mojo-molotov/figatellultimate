@@ -49,61 +49,6 @@ export function checkReaders(base: string, scenario: RegisterBrowseScenario, che
     check(errors.length === 0, `errors in the console: ${errors.join(' | ')}`);
   });
 
-  // Every width from a small phone to a large screen, not only the breakpoints' sides.
-  scenario('Accessibility', 'No sideways scroll at any width', async (browser) => {
-    for (const layout of ['maquis', 'scandola']) {
-      const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-
-      await page.addInitScript((name) => {
-        localStorage.setItem('figatellultimate-site-theme', name);
-      }, layout);
-
-      for (const url of KINDS) {
-        await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
-
-        const applied = await page.evaluate(() => document.documentElement.dataset['siteTheme'] ?? 'maquis');
-
-        check(applied === layout, `${url}: laid out as ${applied}, not ${layout}`);
-
-        let wide: number | undefined;
-
-        for (let width = 320; width <= 1920 && wide === undefined; width += 40) {
-          await page.setViewportSize({ width, height: 900 });
-
-          // The navbar turns compact once its width is measured, many frames later on a slow machine, the overflow
-          // the same until then: only one that stays to the deadline counts, and the first is enough.
-          const excess = (): Promise<number> =>
-            page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-
-          if (!(await until(page, async () => (await excess()) <= 0))) wide = width;
-        }
-
-        check(wide === undefined, `${url} (${layout}) scrolls sideways at ${String(wide)} pixels wide`);
-      }
-    }
-  });
-
-  // A reader's larger text, set in the browser or the system: twice the size, on a phone.
-  scenario('Accessibility', 'Text twice as large on a phone', async (browser) => {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
-
-    for (const url of KINDS) {
-      await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
-
-      const before = await page.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize));
-
-      await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
-
-      const { size, overflow } = await page.evaluate(() => ({
-        size: parseFloat(getComputedStyle(document.body).fontSize),
-        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      }));
-
-      check(size === before * 2, `${url}: the text did not grow (${String(before)} to ${String(size)} pixels)`);
-      check(overflow <= 0, `${url}: scrolls sideways by ${String(overflow)} pixels with a larger text`);
-    }
-  });
-
   // React streams the table of contents after the article: the text once took the whole width, then slid to its own.
   scenario('Rendering', 'Article as wide before its table of contents arrives', async (browser) => {
     for (const toc of ['open', 'closed']) {
