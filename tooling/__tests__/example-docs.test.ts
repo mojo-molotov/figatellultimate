@@ -20,7 +20,7 @@
  *     - No installation names a package that figatellultimate's own bring. The peers they require may be left out: a
  *       reader who adds a package to a Next.js project has them.
  *     - No page is longer than `LONGEST_PAGE` words, code included: past it, a reader looks for one option among twenty
- *       sections. The pages that were longer when the limit came are listed with their size, which only goes down.
+ *       sections. The pages that were longer when the limit came are listed with their size, brought down as they are.
  *
  * Limitations: what the prose says of an option or a behavior is not checked; the names alone are.
  */
@@ -50,17 +50,20 @@ const collections = [
 ];
 
 const pages = readdirSync(PAGES, { recursive: true, encoding: 'utf8' })
-  .filter((path) => /(^|\/)docs\/[^/]+\.mdx$/.test(path.split('\\').join('/')))
+  .filter((path) => /(^|\/)docs\/.+\.mdx$/.test(path.split('\\').join('/')))
   .map((path) => ({ path: path.split('\\').join('/'), text: readFileSync(join(PAGES, path), 'utf8') }));
 
 /** Words of a page, code included. Past it, the page is cut by subject, in both languages. */
 const LONGEST_PAGE = 3000;
 
-/** The pages still to cut, with the size none may go over. A page is removed from here once it is cut, never added. */
+/** The pages still to cut, each with the size it may not go over. Removed from here once cut, never added. */
 const STILL_TOO_LONG: ReadonlyMap<string, number> = new Map([
-  ['docs/configuration.mdx', 7000],
+  ['docs/configuration.mdx', 6950],
   ['en/docs/configuration.mdx', 6700],
 ]);
+
+/** How far under its recorded size such a page may be: past that, the record comes down with it. */
+const SLACK = 150;
 
 /** The documentation's first page, which presents the others. */
 const isOverview = (path: string): boolean => path.endsWith('docs/overview.mdx');
@@ -128,10 +131,10 @@ describe("the example's documentation", () => {
       .filter(([path, words]) => words > (STILL_TOO_LONG.get(path) ?? LONGEST_PAGE))
       .map(([path, words]) => `${path}: ${String(words)} words, cut it by subject (docs-writing skill, "Long pages")`);
 
-    const alreadyCut = [...STILL_TOO_LONG.keys()].filter((path) => (sizes.get(path) ?? 0) <= LONGEST_PAGE);
+    const shorter = [...STILL_TOO_LONG].filter(([path, recorded]) => (sizes.get(path) ?? 0) < recorded - SLACK);
 
     expect(tooLong).toEqual([]);
-    expect(alreadyCut, 'cut since: remove them from STILL_TOO_LONG').toEqual([]);
+    expect(shorter, 'shorter since: lower their size in STILL_TOO_LONG, or remove them once cut').toEqual([]);
   });
 
   it('has its pages in every language: the documentation read @allure.label.tag:docs', () => {
