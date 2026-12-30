@@ -84,7 +84,7 @@ When a commit or train matches one of the running experiments, add its trailer a
 | Trailer | When to add |
 | --- | --- |
 | `Experiment: exp-example-shows-features` | A PR that adds something a site can show (#1572) |
-| `Experiment: exp-wait-comment` | A PR held on purpose, or a change to how a wait is said (#1588) |
+| `Experiment: exp-wait-comment` | A PR of ours held on purpose, or a change to how a wait is said; a held Dependabot update is listed on #1588 instead |
 | `Experiment: exp-long-docs-pages` | A PR that adds to a documentation page, or cuts one (#1583) |
 | `Experiment: exp-prose-single-pass-proof` | Prose-only lot train (no code/workflow/regex edits), 1 review pass + deterministic proof command |
 | `Experiment: exp-internal-jsdoc-relax` | Edit in `packages/facets` (pilot; optional `packages/site`), once the internal `docs.test.ts` exemption is active |
