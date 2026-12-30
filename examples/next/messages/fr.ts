@@ -406,12 +406,12 @@ export const journey = {
   intro: {
     label: 'Un site que vous aimez créer',
     title: 'Retrouvez vos dimanches.',
-    promise: 'De l’idée à votre propre site',
+    promise: 'Votre blog ou votre doc, sur Next.js',
     bubbles: [
       'Écrivez dans de simples fichiers',
       'Chaque lien vérifié',
       'Traduisez à votre rythme',
-      'Retrouvez vos dimanches',
+      'Gratuit, sans abonnement',
     ],
     tv: {
       playLabel: 'CLIQUEZ\u00a0!',
@@ -429,7 +429,7 @@ export const journey = {
         },
         {
           mood: 'smug',
-          text: 'Il lui suffit désormais de dicter ses ordres à ses agents IA pour qu’ils créent ses sites internet.',
+          text: 'Désormais, il dicte ses ordres à ses agents IA, et ils créent ses sites internet.',
         },
         {
           mood: 'winking',
@@ -560,7 +560,7 @@ export const journey = {
           },
           {
             mood: 'grinning',
-            text: 'Prenez la mise en page de l’un et les couleurs de l’autre. Tout se mélange.',
+            text: 'Choisissez une mise en page, puis des couleurs. Elles vont toutes ensemble.',
           },
         ],
       },
@@ -629,6 +629,52 @@ export const journey = {
       },
     },
   },
+  cards: {
+    title: 'Chaque Corsicamon cache une carte.',
+    lead: 'Écoutez-le\u00a0: sa carte se retourne et vous montre ce que votre site saura faire.',
+    secret: 'Carte secrète',
+    listen: 'Écouter {name}',
+    previous: 'Carte précédente',
+    next: 'Carte suivante',
+    progress: 'Cartes\u00a0: {unlocked} sur {count}',
+    fresh: 'Nouvelle carte\u00a0: {title}',
+    position: 'Carte {rank} sur {count}\u00a0: {title}',
+    unlocked: '{name} vous donne sa carte\u00a0: {title}',
+    items: {
+      figatellu: {
+        title: 'Thèmes',
+        text: 'Trois palettes, claires et sombres. Vos lecteurs choisissent la leur.',
+      },
+      'donkey-sausage': {
+        title: 'Votre marque',
+        text: 'Une couleur, une police, un arrondi, et toutes les pages vous ressemblent.',
+      },
+      castagna: {
+        title: 'Tous les écrans',
+        text: 'Le menu tient dans un bouton, le grand tableau défile.',
+      },
+      'casu-martzu': {
+        title: 'Mode sombre',
+        text: 'La même page, de jour et de nuit, aux couleurs déjà choisies.',
+      },
+      pietra: {
+        title: 'Mises en page',
+        text: '«\u00a0Centré\u00a0» pour lire un article, «\u00a0Plein\u00a0» pour en parcourir cent.',
+      },
+      coppa: {
+        title: 'Vos composants',
+        text: 'Votre pied de page prend la place de celui du thème.',
+      },
+      fiadone: {
+        title: 'React',
+        text: 'Un graphique qui répond, posé entre deux paragraphes. Essayez-le.',
+      },
+      prisuttu: {
+        title: 'Open Graph',
+        text: 'Collez un lien\u00a0: la photo et le titre de l’article arrivent avec lui.',
+      },
+    },
+  },
   prompts: {
     title: 'Confiez la suite à votre assistant IA.',
     siteNameLabel: 'Le nom de votre site',
@@ -694,7 +740,7 @@ Ensuite, dans le dossier {folder}\u00a0:
   },
   faq: { label: 'Vos derniers doutes', title: 'Qu’est-ce qui vous retient encore\u00a0?' },
   launch: {
-    label: 'Lancez votre site ce soir',
+    label: 'À vous de jouer',
     lead: 'Prêt à lancer votre site pour {year}\u00a0?',
     slogan: 'Approuvé par Napoléon.',
     copyright: '© {year} figatellultimate · Licence MIT · Respectez l’Empire et l’Empire vous respectera',

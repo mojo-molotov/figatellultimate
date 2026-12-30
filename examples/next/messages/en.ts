@@ -414,8 +414,8 @@ export const journey = {
   intro: {
     label: 'A site you enjoy building',
     title: 'Get your weekends back.',
-    promise: 'From idea to your own site',
-    bubbles: ['Write in plain files', 'Every link checked', 'Translate at your pace', 'Keep your weekends'],
+    promise: 'Your blog or docs, on Next.js',
+    bubbles: ['Write in plain files', 'Every link checked', 'Translate at your pace', 'Free, no subscription'],
     tv: {
       playLabel: 'CLICK!',
       channel: 'Live',
@@ -432,7 +432,7 @@ export const journey = {
         },
         {
           mood: 'smug',
-          text: 'Now all he has to do is give his AI agents their orders, and they build his websites.',
+          text: 'These days, he gives his AI agents their orders, and they build his websites.',
         },
         {
           mood: 'winking',
@@ -563,7 +563,7 @@ export const journey = {
           },
           {
             mood: 'grinning',
-            text: 'Take the layout from one and the colors from the other. They all mix.',
+            text: 'Pick a layout, then the colors. They all go together.',
           },
         ],
       },
@@ -632,6 +632,52 @@ export const journey = {
       },
     },
   },
+  cards: {
+    title: 'Every Corsicamon is hiding a card.',
+    lead: 'Listen to one, and its card turns over to show you what your site will be able to do.',
+    secret: 'Secret card',
+    listen: 'Listen to {name}',
+    previous: 'Previous card',
+    next: 'Next card',
+    progress: 'Cards: {unlocked} of {count}',
+    fresh: 'New card: {title}',
+    position: 'Card {rank} of {count}: {title}',
+    unlocked: '{name} gives you a card: {title}',
+    items: {
+      figatellu: {
+        title: 'Themes',
+        text: 'Three palettes, light and dark. Your readers pick their own.',
+      },
+      'donkey-sausage': {
+        title: 'Your brand',
+        text: 'One color, one font, one corner radius, and every page looks like you.',
+      },
+      castagna: {
+        title: 'Every screen',
+        text: 'The menu fits in a button, and the wide table scrolls inside its frame.',
+      },
+      'casu-martzu': {
+        title: 'Dark mode',
+        text: 'The same page, by day and by night. The dark colors are already picked.',
+      },
+      pietra: {
+        title: 'Layouts',
+        text: 'Centered to read one post, Full to browse a hundred.',
+      },
+      coppa: {
+        title: 'Your components',
+        text: 'Your footer takes the place of the theme’s.',
+      },
+      fiadone: {
+        title: 'React',
+        text: 'A chart that answers back, right between two paragraphs. Try it.',
+      },
+      prisuttu: {
+        title: 'Open Graph',
+        text: 'Paste a link, and the post’s picture and title come with it.',
+      },
+    },
+  },
   prompts: {
     title: 'Hand the rest to your AI assistant.',
     siteNameLabel: 'Your site’s name',
@@ -640,7 +686,7 @@ export const journey = {
       {
         label: 'Create the site',
         hint: 'Paste it into your assistant',
-        text: `Create my site with figatellultimate. Run this command as it is, it asks no question:
+        text: `Create my site with figatellultimate. Run this command exactly as written. It asks no questions:
 
 {command}
 
@@ -652,7 +698,7 @@ Then, in the {folder} folder:
       {
         label: 'Create the site and write its first page',
         hint: 'Paste it into your assistant',
-        text: `Create my site with figatellultimate, then write its home page with me. First run this command as it is, it asks no question:
+        text: `Create my site with figatellultimate, then write its home page with me. First run this command exactly as written. It asks no questions:
 
 {command}
 
@@ -668,7 +714,7 @@ Then, in the {folder} folder:
         text: `Migrate my current site to figatellultimate, without touching the original files. It is in the open folder; if not, ask me where it is.
 1. Read https://figatellultimate.vercel.app/en/docs/migration.md and follow its steps.
 2. Show me your plan and wait for my approval.
-3. Create the new site with this command as it is, it asks no question:
+3. Create the new site with this command exactly as written. It asks no questions:
 
 {command}
 
@@ -697,7 +743,7 @@ Then, in the {folder} folder:
   },
   faq: { label: 'Your last doubts', title: 'What’s still holding you back?' },
   launch: {
-    label: 'Launch your site tonight',
+    label: 'Over to you',
     lead: 'Ready to launch your site in {year}?',
     slogan: 'Approved by Napoleon.',
     copyright: '© {year} figatellultimate · MIT License · Respect the Empire and the Empire will respect you',

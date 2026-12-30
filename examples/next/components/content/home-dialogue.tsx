@@ -13,6 +13,7 @@
  * - A character nobody listens to shows its first mood, as on arrival. Opened again, it goes on from its last line.
  * - Mobile (`< 1024px`): lightweight mini-avatar chip selector and single bust-cropped card revealed on tap. A tap on
  *   its picture goes to the next line, as its arrow does: the arrow is what keyboards and screen readers find.
+ * - Another part of the page can open a character (`HomeDialogueHandle`): the focus and the view then go to it.
  * - Without JS / in print: static readable roster with one sample line per character.
  */
 import { REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
@@ -20,6 +21,7 @@ import Image from 'next/image';
 import {
   useCallback,
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -27,6 +29,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
+  type Ref,
 } from 'react';
 
 import {
@@ -62,7 +65,7 @@ const SWITCH_EASING = 'cubic-bezier(0.2, 0.9, 0.3, 1)';
 
 /** Where a press leaves the open character alone. */
 const KEEPS_DIALOGUE_OPEN =
-  'a, button, input, label, header, dialog, [role="dialog"], [data-slot="dialogue-card"], [data-slot="corsicamon-walk"]';
+  'a, button, input, label, header, dialog, [role="dialog"], [data-slot="dialogue-card"], [data-slot="corsicamon-walk"], [data-slot="home-cards"]';
 
 interface PanelAccentStyle extends CSSProperties {
   readonly '--character-accent': string;
@@ -205,13 +208,27 @@ function DialogueActor({
   );
 }
 
+/** What another part of the page can ask of the dialogue. */
+export interface HomeDialogueHandle {
+  /** Opens a character, brings it into view and gives it the focus. */
+  readonly listenTo: (id: DialogueId) => void;
+}
+
 /**
  * Interactive Corsicamon dialogue strip with desktop flex accordion, bust framing, emotion swaps and mobile card.
  *
- * @param props - Localized cast dialogue and UI labels.
+ * @param props - Localized cast dialogue and UI labels, and what to do when the reader opens a character.
  * @returns The dialogue section (`data-slot="home-dialogue"`).
  */
-export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): ReactNode {
+export function HomeDialogue({
+  copy,
+  onTalk,
+  ref,
+}: {
+  readonly copy: HomeDialogueCopy;
+  readonly onTalk?: ((id: DialogueId) => void) | undefined;
+  readonly ref?: Ref<HomeDialogueHandle> | undefined;
+}): ReactNode {
   const desktop = useMedia(DESKTOP_WIDTH_MEDIA, false);
   const reducedMotion = useMedia(REDUCED_MOTION_MEDIA, true);
   // Only a visitor who turned the sound off hears nothing: a phone has no such button, and a tap asks for the line.
@@ -415,7 +432,16 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
     setAutomatic(false);
     speak(id);
     playBubbleSfx();
+    onTalk?.(id);
   };
+
+  useImperativeHandle(ref, () => ({
+    listenTo: (id) => {
+      handleSelect(id);
+      triggerRefs.current[DIALOGUE_IDS.indexOf(id)]?.focus({ preventScroll: true });
+      stageRef.current?.scrollIntoView({ block: 'nearest', behavior: reducedMotion ? 'auto' : 'smooth' });
+    },
+  }));
 
   const handleArrowKeys = (event: KeyboardEvent<HTMLButtonElement>, index: number): void => {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;

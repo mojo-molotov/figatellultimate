@@ -5,11 +5,11 @@ import { journey as fr } from '../../messages/fr';
 import { CallToAction } from './call-to-action';
 import { HomeAiReady } from './home-ai-ready';
 import { HomeCtaStage } from './home-cta-stage';
-import { HomeDialogue } from './home-dialogue';
 import { HomeFinale } from './home-finale';
 import { resolveFinaleYear, resolveLaunchYear } from './home-finale-state';
 import { HomeHeroTv } from './home-hero-tv';
 import { HomePrompts } from './home-prompts';
+import { HomeShowcase } from './home-showcase';
 import { JourneyTracker } from './journey-tracker';
 
 /**
@@ -53,7 +53,7 @@ export function HomeJourney({
     {
       id: 'customize',
       ...copy.customize,
-      body: <HomeDialogue copy={copy.dialogue} />,
+      body: <HomeShowcase dialogue={copy.dialogue} cards={copy.cards} locale={locale} />,
     },
     {
       id: 'ai',

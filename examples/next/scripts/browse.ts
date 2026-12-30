@@ -3655,6 +3655,70 @@ scenario('Effects', 'The TV clip dies away over the next page', async (browser) 
   await page.close();
 });
 
+// Under the open character, a laptop shows the deck's title and little of its cards: the card waits to be seen.
+scenario('Effects', 'A Corsicamon gives its card', async (browser) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+
+  await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+
+  const deck = page.locator('[data-slot="home-cards"]');
+  const front = deck.locator('[data-slot="cards-item"]:not([inert])');
+  const signal = deck.locator('[data-slot="cards-progress"] button');
+  const placed = async () => deck.evaluate((section) => [window.scrollY, section.clientHeight].join());
+
+  const shows = async (title: string) =>
+    until(
+      page,
+      async () =>
+        (await front.locator('[data-face="front"]:not([data-turning]) h4').allTextContents()).join() === title,
+    );
+
+  await page.locator('#customize > h2').evaluate((heading) => {
+    heading.scrollIntoView({ block: 'start' });
+  });
+
+  const before = await placed();
+
+  await page.locator('[data-slot="dialogue-panel"]').nth(6).click();
+  await signal.waitFor();
+  check((await signal.textContent()) === 'Nouvelle carte\u00a0: React', '/: an unlocked card is not announced');
+  check((await placed()) === before, `/: an unlocked card moves the page (${before} → ${await placed()})`);
+  await signal.click();
+  check(await shows('React'), '/: the card of an opened Corsicamon does not turn over');
+
+  await front.getByRole('button', { name: 'Le dimanche' }).click();
+  check(
+    (await front.locator('[data-slot="naps"] li b').allTextContents()).join() === '4,3,5,6,5',
+    '/: the component on the React card does not answer',
+  );
+
+  await deck.getByRole('button', { name: 'Carte suivante' }).click();
+  await front.getByRole('button', { name: 'Écouter Prisuttu' }).click();
+  check(
+    (await page.evaluate(() => document.activeElement?.textContent ?? '')).startsWith('Prisuttu'),
+    '/: a secret card does not lead to its Corsicamon',
+  );
+  await deck.locator('[data-slot="cards-deck"]').scrollIntoViewIfNeeded();
+  check(await shows('Open Graph'), '/: a secret card does not turn over once its Corsicamon talks');
+
+  const box = await front.boundingBox();
+  const [x, y] = [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + 120];
+
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 150, y, { steps: 5 });
+  await page.mouse.move(x + 320, y, { steps: 5 });
+  await page.mouse.up();
+  check(await shows('React'), '/: a swipe to the right does not bring the previous card back');
+
+  await page.reload({ waitUntil: 'networkidle' });
+  check(
+    await until(page, async () => (await deck.locator('[data-face="front"]').count()) === 2),
+    '/: the unlocked cards are lost on the next visit',
+  );
+  await page.close();
+});
+
 // The music was once cut dead by a change of page. Its last beat is repeated over the next one, then the player closes.
 scenario('Effects', 'The music fades out over the next page', async (browser) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
