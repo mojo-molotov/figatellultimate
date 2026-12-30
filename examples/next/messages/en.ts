@@ -1,4 +1,5 @@
 // The English messages, written against the schema.
+import { migrationPrompt } from '../prompts/migration.en.ts';
 import type { AppMessages } from './schema.ts';
 
 const SHARED = { blog: 'Blog' } as const;
@@ -419,6 +420,8 @@ export const journey = {
     tv: {
       playLabel: 'CLICK!',
       channel: 'Live',
+      advert: 'Ad',
+      advertNote: 'You can’t skip this ad',
       nextHint: 'Click for the next line',
       closeLabel: 'Back to logo',
       lines: [
@@ -633,52 +636,86 @@ export const journey = {
     },
   },
   cards: {
-    title: 'Eight ideas to steal for your site',
+    title: 'Sixteen ideas to steal for your site',
     secret: 'Secret card',
+    bonus: 'Bonus card',
     listen: 'Hear {name} out',
     previous: 'Previous card',
     next: 'Next card',
     position: 'Card {rank} of {count}: {title}',
     unlocked: '{name} gives you a card: {title}',
+    unlockedBonus: '{name} gives you a bonus card: {title}',
     items: {
       figatellu: {
         title: 'Themes',
         text: 'Three palettes as an example. Add your own, as many as you want.',
       },
+      'figatellu-bonus': {
+        title: 'Search',
+        text: 'It runs in your readers’ browser. No server, no subscription.',
+      },
       'donkey-sausage': {
         title: 'To your taste',
         text: 'Colors, fonts, layout, components: change any of it, nothing is forced on you.',
+      },
+      'donkey-sausage-bonus': {
+        title: 'Code blocks',
+        text: 'The filename on top, and the line that matters in color.',
       },
       castagna: {
         title: 'Just as good on mobile',
         text: 'The menu fits in a button, and the wide table scrolls inside its frame.',
       },
+      'castagna-bonus': {
+        title: 'RSS feed',
+        text: 'Subscribers get every post in their feed reader.',
+      },
       'casu-martzu': {
         title: 'Dark mode',
         text: 'The same page, by day and by night. The dark colors are already picked.',
+      },
+      'casu-martzu-bonus': {
+        title: 'Dead links',
+        text: 'Moved a page? The build shows you the links to fix.',
       },
       pietra: {
         title: 'Layouts',
         text: 'Centered to read one post, Full to browse a hundred.',
       },
+      'pietra-bonus': {
+        title: 'Sitemap',
+        text: 'Your pages and their translations, declared to search engines at every build.',
+      },
       coppa: {
         title: 'Your components',
         text: 'Your footer takes the place of the theme’s.',
+      },
+      'coppa-bonus': {
+        title: 'Checked content',
+        text: 'Forgot a title? The build stops, and the live version stays up.',
       },
       fiadone: {
         title: 'React',
         text: 'Your readers play with your numbers instead of skimming past them.',
       },
+      'fiadone-bonus': {
+        title: 'llms.txt',
+        text: 'AI assistants read your pages in Markdown, without menus or decoration.',
+      },
       prisuttu: {
         title: 'Open Graph',
         text: 'Paste a link, and the post’s picture and title come with it.',
+      },
+      'prisuttu-bonus': {
+        title: 'SEO',
+        text: 'A short title for the menu, a clearer one for search engines.',
       },
     },
   },
   prompts: {
     title: 'Hand the rest to your AI assistant',
     siteNameLabel: 'Your site’s name',
-    siteNamePlaceholder: 'Your site',
+    siteNamePlaceholder: migrationPrompt.siteName,
     items: [
       {
         label: 'Create the site',
@@ -708,16 +745,7 @@ Then, in the {folder} folder:
       {
         label: 'Bring my existing posts',
         hint: 'Paste it into your assistant',
-        text: `Migrate my current site to figatellultimate, without touching the original files. It is in the open folder; if not, ask me where it is.
-1. Read https://figatellultimate.vercel.app/en/docs/migration.md and follow its steps.
-2. Show me your plan and wait for my approval.
-3. Create the new site with this command exactly as written. It asks no questions:
-
-{command}
-
-4. Set "{name}" as the site’s name in {folder}/site.ts.
-5. Copy my text and pictures without rewriting my sentences.
-6. Run npm run build, fix what it reports and list the addresses that changed.`,
+        text: migrationPrompt.text,
       },
       {
         label: 'No assistant, just the command',

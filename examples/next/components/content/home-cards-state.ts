@@ -5,7 +5,8 @@
  *     a drag, let go ──> landingOf ──> the card that comes to the front
  *
  * Key design decisions:
- *     - One card per Corsicamon, in the order of their strip: a character and its card share an id.
+ *     - Two cards per Corsicamon, side by side, in the order of their strip: its own, which shares its id, then its
+ *       bonus, on what a site does out of sight (search, feeds, SEO).
  *     - The deck goes round: its place is any real number, and each card is seen by its shortest way to the front.
  *     - The cards stand in a row and slide along it, one card away for one card of drag: the front one stays under the
  *       finger, and the next one is seen coming from its own side. No curve, no tilt, no change of depth: with them, a
@@ -15,13 +16,48 @@
  *     - Cards move in a straight line at the pace of the drag, and never overlap.
  *     - A stored value written by hand or by another version unlocks only cards that exist.
  */
-import { DIALOGUE_IDS, type DialogueId } from './home-dialogue-state.ts';
+import { DIALOGUE_PANELS, type DialogueId, type DialoguePanelSpec } from './home-dialogue-state.ts';
+
+/** Identifier of a card: its character's for the main one. */
+export type CardId = DialogueId | `${DialogueId}-bonus`;
+
+/** One card of the deck, and the character who gives it. */
+export interface HomeCard {
+  readonly id: CardId;
+  readonly spec: DialoguePanelSpec;
+  readonly bonus: boolean;
+}
+
+/** The deck, in order. */
+export const HOME_CARDS: readonly HomeCard[] = DIALOGUE_PANELS.flatMap((spec): readonly HomeCard[] => [
+  { id: spec.id, spec, bonus: false },
+  { id: `${spec.id}-bonus`, spec, bonus: true },
+]);
+
+/**
+ * The card a character gives with a line: its bonus with the last but one, its own with the last.
+ *
+ * @param id - The character talking.
+ * @param left - How many lines it still has to say.
+ * @returns The card, or `null` for an earlier line.
+ *
+ * @example
+ * cardGivenBy('fiadone', 1); // 'fiadone-bonus'
+ */
+export function cardGivenBy(id: DialogueId, left: number): CardId | null {
+  if (left === 0) return id;
+
+  return left === 1 ? `${id}-bonus` : null;
+}
 
 /** `localStorage` key of the unlocked cards, their ids separated by spaces. */
 export const HOME_CARDS_STORAGE_KEY = 'figatellultimate-home-cards';
 
 /** How long after a character starts talking its card turns over, in milliseconds: the time to read a few words. */
 export const UNLOCK_DELAY_MS = 700;
+
+/** How long a card just turned over stays at the front before the next one that waits, in milliseconds. */
+export const ADMIRE_MS = 1700;
 
 /** How long the deck takes to bring the card beside the front one, in milliseconds. */
 const DEAL_MS = 300;
@@ -124,8 +160,8 @@ export function landingOf(from: number, place: number, speed: number): number {
  * @example
  * parseUnlocked('fiadone napoleon fiadone'); // ['fiadone']
  */
-export function parseUnlocked(stored: string): readonly DialogueId[] {
+export function parseUnlocked(stored: string): readonly CardId[] {
   const names = new Set(stored.split(' '));
 
-  return DIALOGUE_IDS.filter((id) => names.has(id));
+  return HOME_CARDS.map(({ id }) => id).filter((id) => names.has(id));
 }

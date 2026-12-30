@@ -11,7 +11,9 @@ import { describe, expect, it } from 'vitest';
 import { CARD_SCENES_COPY } from '../../examples/next/components/content/home-card-scenes-copy.ts';
 import {
   CARD_STEP,
+  cardGivenBy,
   dealMs,
+  HOME_CARDS,
   landingOf,
   offsetOf,
   parseUnlocked,
@@ -70,7 +72,15 @@ describe('the home page’s deck of cards', () => {
   it('remembers only cards that exist, each once, in the order of the deck', () => {
     expect(parseUnlocked('')).toEqual([]);
     expect(parseUnlocked('prisuttu napoleon __proto__ figatellu prisuttu')).toEqual(['figatellu', 'prisuttu']);
+    expect(parseUnlocked('fiadone-bonus fiadone')).toEqual(['fiadone', 'fiadone-bonus']);
     expect(parseUnlocked([...DIALOGUE_IDS].reverse().join(' '))).toEqual(DIALOGUE_IDS);
+  });
+
+  it('holds two cards per character, both given by its last two lines', () => {
+    const given = DIALOGUE_IDS.flatMap((id) => [3, 2, 1, 0].map((left) => cardGivenBy(id, left)));
+
+    expect(given.slice(0, 4)).toEqual([null, null, 'figatellu-bonus', 'figatellu']);
+    expect(new Set(given.filter((id) => id !== null))).toEqual(new Set(HOME_CARDS.map(({ id }) => id)));
   });
 
   it('shows posts a visitor understands, not the placeholders of this site’s blog', () => {

@@ -1,23 +1,23 @@
 'use client';
 
 /**
- * The home page's deck of cards, set side by side in a row: one per Corsicamon, face down until the reader has talked
- * to its character, then a preview of what a site can do.
+ * The home page's deck of cards, set side by side in a row: two per Corsicamon, face down until the reader has
+ * talked to their character, then a preview of what a site can do.
  *
  *     `pending` card ──> the deck brings it to the front ──> it turns over ──> `onTurned`
  *
  * Key design decisions:
- *     - A character gives its card with its last line, whether the reader pressed for it or let it talk. Given at the
- *       first press, the cards were all turned before anyone had read a word.
+ *     - A character gives a bonus with its last line but one and its card with the last, whether the reader pressed for
+ *       them or let it talk. Given at the first press, the cards were all turned before anyone had read a word.
  *     - A card turns over only once the deck is in view, so that nobody misses it. Nothing else on the screen says that
- *       it waits: the turn is the message, and a screen reader is told. Several cards unlocked meanwhile turn
- *       together, the last one shown.
+ *       it waits: the turn is the message, and a screen reader is told. The two cards of the last character
+ *       heard turn one after the other; those of the characters before it are found turned.
  *     - Every card has the same size: the page below never moves.
  *     - A secret card says who holds it, in a button that opens that character: a keyboard or a screen reader needs
  *       nothing else than the deck. Only the front card can be reached.
  *     - The previews are loaded with the first unlocked card (`home-card-scenes.tsx`): the page does not carry them.
  *     - Poses are written on the elements at each frame, and not kept in the state.
- *     - Without scripts and on paper, a list of the eight cards takes the deck's place.
+ *     - Without scripts and on paper, a list of the cards takes the deck's place.
  */
 import { REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
 import dynamic from 'next/dynamic';
@@ -35,10 +35,21 @@ import {
   type ReactNode,
 } from 'react';
 
-import { CARD_STEP, dealMs, landingOf, offsetOf, poseAt, UNLOCK_DELAY_MS } from './home-cards-state';
-import { DIALOGUE_PANELS, type DialogueId, type DialoguePanelSpec } from './home-dialogue-state';
+import {
+  ADMIRE_MS,
+  CARD_STEP,
+  dealMs,
+  HOME_CARDS,
+  landingOf,
+  offsetOf,
+  poseAt,
+  UNLOCK_DELAY_MS,
+  type CardId,
+  type HomeCard,
+} from './home-cards-state';
+import type { DialogueId, DialoguePanelSpec } from './home-dialogue-state';
 
-const COUNT = DIALOGUE_PANELS.length;
+const COUNT = HOME_CARDS.length;
 
 /** Pixels a pointer moves before a press becomes a swipe. */
 const SLOP = 8;
@@ -72,6 +83,8 @@ export interface HomeCardsCopy {
   readonly title: string;
   /** Names a card still face down. */
   readonly secret: string;
+  /** Names a bonus card still face down. */
+  readonly bonus: string;
   /** The button of a secret card, with `{name}`. */
   readonly listen: string;
   readonly previous: string;
@@ -80,7 +93,9 @@ export interface HomeCardsCopy {
   readonly position: string;
   /** Read out as a card is unlocked, with `{name}` and `{title}`. */
   readonly unlocked: string;
-  readonly items: Readonly<Record<DialogueId, { readonly title: string; readonly text: string }>>;
+  /** The same for a bonus card. */
+  readonly unlockedBonus: string;
+  readonly items: Readonly<Record<CardId, { readonly title: string; readonly text: string }>>;
 }
 
 interface InkStyle extends CSSProperties {
@@ -116,7 +131,7 @@ const inkOf = ({ accent, accentInk = '#ffffff' }: DialoguePanelSpec): InkStyle =
 });
 
 /** As rendered, once and for all: the deck writes over them. */
-const FIRST_STYLES: readonly CardStyle[] = DIALOGUE_PANELS.map((spec, index) => ({
+const FIRST_STYLES: readonly CardStyle[] = HOME_CARDS.map(({ spec }, index) => ({
   ...poseStyle(offsetOf(index, 0, COUNT)),
   ...inkOf(spec),
 }));
@@ -125,10 +140,10 @@ const noSubscription = (): (() => void) => () => undefined;
 
 /**
  * One card, on the side it shows. The server sends it blank: its place has a fixed size, it is far down the page, and
- * without JavaScript a list takes the deck's place. Eight pictures and buttons less in the HTML.
+ * without JavaScript a list takes the deck's place. So many pictures and buttons less in the HTML.
  */
 function DeckCard({
-  spec,
+  card: { id, spec, bonus },
   rank,
   copy,
   name,
@@ -139,7 +154,7 @@ function DeckCard({
   onSettled,
   onListen,
 }: {
-  readonly spec: DialoguePanelSpec;
+  readonly card: HomeCard;
   readonly rank: number;
   readonly copy: HomeCardsCopy;
   readonly name: string;
@@ -147,7 +162,7 @@ function DeckCard({
   readonly faceUp: boolean;
   /** Whether it is turning over, before and after it changes sides. */
   readonly turning: boolean;
-  readonly onTurned: () => void;
+  readonly onTurned: (id: CardId) => void;
   readonly onSettled: () => void;
   readonly onListen: (id: DialogueId) => void;
 }): ReactNode {
@@ -159,7 +174,7 @@ function DeckCard({
 
   const cardRef = useRef<HTMLDivElement>(null);
   const [width, height] = spec.frame;
-  const { title, text } = copy.items[spec.id];
+  const { title, text } = copy.items[id];
 
   useLayoutEffect(() => {
     const card = cardRef.current;
@@ -169,12 +184,15 @@ function DeckCard({
     const { frames, timing } = faceUp ? TURN_BACK : TURN_AWAY;
     const motion = card.animate([...frames], timing);
 
-    motion.onfinish = faceUp ? onSettled : onTurned;
+    motion.onfinish = () => {
+      if (faceUp) onSettled();
+      else onTurned(id);
+    };
 
     return () => {
       motion.cancel();
     };
-  }, [faceUp, onSettled, onTurned, turning]);
+  }, [faceUp, id, onSettled, onTurned, turning]);
 
   return (
     <div ref={cardRef} data-slot="card" data-face={faceUp ? 'front' : 'back'} data-turning={turning ? '' : undefined}>
@@ -187,7 +205,7 @@ function DeckCard({
             </span>
           </div>
           <div data-slot="card-scene">
-            <CardScene id={spec.id} locale={locale} />
+            <CardScene id={id} locale={locale} />
           </div>
           <div data-slot="card-foot">
             <Image
@@ -204,7 +222,7 @@ function DeckCard({
         <div data-slot="card-back">
           <span data-slot="card-shadow" aria-hidden="true">
             <Image
-              src={`/corsicamojis/${spec.sprite}/big/${Object.keys(spec.faces)[0] ?? 'smiling'}.png`}
+              src={`/corsicamojis/${spec.sprite}/big/${Object.keys(spec.faces)[bonus ? 1 : 0] ?? 'smiling'}.png`}
               alt=""
               width={width}
               height={height}
@@ -213,7 +231,7 @@ function DeckCard({
             />
             <b>?</b>
           </span>
-          <h4>{copy.secret}</h4>
+          <h4>{bonus ? copy.bonus : copy.secret}</h4>
           <button type="button" data-slot="card-listen" onClick={() => onListen(spec.id)}>
             {copy.listen.replace('{name}', name)}
           </button>
@@ -257,10 +275,10 @@ export function HomeCards({
   readonly copy: HomeCardsCopy;
   readonly cast: Readonly<Record<DialogueId, { readonly name: string }>>;
   readonly locale: 'en' | 'fr';
-  readonly unlocked: readonly DialogueId[];
+  readonly unlocked: readonly CardId[];
   /** Unlocked cards the reader has not seen turn over yet, oldest first. */
-  readonly pending: readonly DialogueId[];
-  readonly onTurned: () => void;
+  readonly pending: readonly CardId[];
+  readonly onTurned: (id: CardId) => void;
   readonly onListen: (id: DialogueId) => void;
 }): ReactNode {
   const reducedMotion = useMedia(REDUCED_MOTION_MEDIA, true);
@@ -275,10 +293,13 @@ export function HomeCards({
   const [front, setFront] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [inView, setInView] = useState(false);
-  const [turning, setTurning] = useState<DialogueId | null>(null);
+  const [turning, setTurning] = useState<CardId | null>(null);
   const [status, setStatus] = useState('');
 
-  const isFaceUp = (id: DialogueId): boolean => unlocked.includes(id) && !pending.includes(id);
+  /** Whether a card turned over just now, with another one waiting behind it. */
+  const admiredRef = useRef(false);
+
+  const isFaceUp = (id: CardId): boolean => unlocked.includes(id) && !pending.includes(id);
 
   const paint = useCallback((place: number): void => {
     placeRef.current = place;
@@ -354,38 +375,46 @@ export function HomeCards({
     };
   }, []);
 
-  const waiting = pending.at(-1);
+  const waiting = pending[0];
+  const newest = HOME_CARDS.find(({ id }) => id === pending.at(-1));
 
   const unlockedText =
-    waiting === undefined
+    newest === undefined
       ? null
-      : copy.unlocked.replace('{name}', cast[waiting].name).replace('{title}', copy.items[waiting].title);
+      : (newest.bonus ? copy.unlockedBonus : copy.unlocked)
+          .replace('{name}', cast[newest.spec.id].name)
+          .replace('{title}', copy.items[newest.id].title);
 
   useEffect(() => {
     if (waiting === undefined || !inView || dragging) return undefined;
 
-    const timer = window.setTimeout(() => {
-      const rank = DIALOGUE_PANELS.findIndex(({ id }) => id === waiting);
+    const timer = window.setTimeout(
+      () => {
+        admiredRef.current = pending.length > 1;
 
-      moveTo(targetRef.current + offsetOf(rank, targetRef.current, COUNT), () => {
-        if (reducedMotion) onTurned();
-        else
-          // With its preview at hand: a card would else show an empty window as it turns.
-          void loadScenes()
-            .catch(() => undefined)
-            .then(() => {
-              setTurning(waiting);
-            });
+        const rank = HOME_CARDS.findIndex(({ id }) => id === waiting);
 
-        // Said already: the same words are not read twice.
-        setStatus(unlockedText ?? '');
-      });
-    }, UNLOCK_DELAY_MS);
+        moveTo(targetRef.current + offsetOf(rank, targetRef.current, COUNT), () => {
+          if (reducedMotion) onTurned(waiting);
+          else
+            // With its preview at hand: a card would else show an empty window as it turns.
+            void loadScenes()
+              .catch(() => undefined)
+              .then(() => {
+                setTurning(waiting);
+              });
+
+          // Said already: the same words are not read twice.
+          setStatus(unlockedText ?? '');
+        });
+      },
+      admiredRef.current ? ADMIRE_MS : UNLOCK_DELAY_MS,
+    );
 
     return () => {
       window.clearTimeout(timer);
     };
-  }, [dragging, inView, moveTo, onTurned, reducedMotion, unlockedText, waiting]);
+  }, [dragging, inView, moveTo, onTurned, pending.length, reducedMotion, unlockedText, waiting]);
 
   const settle = useCallback((): void => {
     setTurning(null);
@@ -393,16 +422,16 @@ export function HomeCards({
 
   const step = (delta: 1 | -1): void => {
     const target = targetRef.current + delta;
-    const spec = DIALOGUE_PANELS[mod(target)];
+    const card = HOME_CARDS[mod(target)];
 
     moveTo(target);
 
-    if (spec)
+    if (card)
       setStatus(
         copy.position
           .replace('{rank}', String(mod(target) + 1))
           .replace('{count}', String(COUNT))
-          .replace('{title}', isFaceUp(spec.id) ? copy.items[spec.id].title : copy.secret),
+          .replace('{title}', isFaceUp(card.id) ? copy.items[card.id].title : card.bonus ? copy.bonus : copy.secret),
       );
   };
 
@@ -516,9 +545,9 @@ export function HomeCards({
             event.stopPropagation();
           }}
         >
-          {DIALOGUE_PANELS.map((spec, index) => (
+          {HOME_CARDS.map((card, index) => (
             <li
-              key={spec.id}
+              key={card.id}
               ref={(node) => {
                 cardRefs.current[index] = node;
               }}
@@ -527,13 +556,13 @@ export function HomeCards({
               inert={index !== front}
             >
               <DeckCard
-                spec={spec}
+                card={card}
                 rank={index + 1}
                 copy={copy}
-                name={cast[spec.id].name}
+                name={cast[card.spec.id].name}
                 locale={locale}
-                faceUp={isFaceUp(spec.id)}
-                turning={turning === spec.id}
+                faceUp={isFaceUp(card.id)}
+                turning={turning === card.id}
                 onTurned={onTurned}
                 onSettled={settle}
                 onListen={onListen}
@@ -554,9 +583,10 @@ export function HomeCards({
             </svg>
           </button>
           <div data-slot="cards-pips" aria-hidden="true">
-            {DIALOGUE_PANELS.map(({ id, accent }, index) => (
+            {HOME_CARDS.map(({ id, spec: { accent }, bonus }, index) => (
               <span
                 key={id}
+                data-bonus={bonus ? '' : undefined}
                 data-front={index === front ? '' : undefined}
                 data-unlocked={isFaceUp(id) ? '' : undefined}
                 style={{ '--character-accent': accent } as CSSProperties}
@@ -581,7 +611,7 @@ export function HomeCards({
       </div>
 
       <ul data-slot="cards-static-list">
-        {DIALOGUE_PANELS.map(({ id }) => (
+        {HOME_CARDS.map(({ id }) => (
           <li key={id} data-slot="mdx-li">
             <strong>{copy.items[id].title}</strong>
             <br />

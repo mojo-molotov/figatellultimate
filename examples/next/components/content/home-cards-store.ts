@@ -5,8 +5,7 @@
  */
 import { useMemo, useSyncExternalStore } from 'react';
 
-import { HOME_CARDS_STORAGE_KEY, parseUnlocked } from './home-cards-state';
-import type { DialogueId } from './home-dialogue-state';
+import { HOME_CARDS_STORAGE_KEY, parseUnlocked, type CardId } from './home-cards-state';
 
 const listeners = new Set<() => void>();
 let unsaved = '';
@@ -32,9 +31,9 @@ function subscribe(onChange: () => void): () => void {
 /**
  * Keeps a card unlocked.
  *
- * @param id - The character who gave it.
+ * @param id - The card.
  */
-export function unlockCard(id: DialogueId): void {
+export function unlockCard(id: CardId): void {
   unsaved = parseUnlocked(`${read()} ${id}`).join(' ');
 
   try {
@@ -51,7 +50,7 @@ export function unlockCard(id: DialogueId): void {
  *
  * @returns Their ids, in the order of the deck.
  */
-export function useUnlockedCards(): readonly DialogueId[] {
+export function useUnlockedCards(): readonly CardId[] {
   const stored = useSyncExternalStore(subscribe, read, () => '');
 
   return useMemo(() => parseUnlocked(stored), [stored]);

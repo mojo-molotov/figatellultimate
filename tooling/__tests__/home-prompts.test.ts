@@ -2,6 +2,7 @@
  * Command, folder names and texts of the home page's prompts
  * (`examples/next/components/content/home-prompts-state.ts`).
  */
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -12,7 +13,11 @@ import {
   renderPromptParts,
   slugifySiteName,
 } from '../../examples/next/components/content/home-prompts-state.ts';
+import { promptOf, remarkPrompts } from '../../examples/next/lib/prompts.ts';
+import { llmsMarkdownOf } from '../../packages/content-collections/src/llms.ts';
 import { parseCreateArgs } from '../../packages/create-figatellultimate/src/args.ts';
+
+const EXAMPLE = join(import.meta.dirname, '..', '..', 'examples', 'next');
 
 interface Prompts {
   readonly siteNamePlaceholder: string;
@@ -29,7 +34,7 @@ const hasPrompts = (value: unknown): value is { readonly journey: { readonly pro
 
 /** A locale's texts, by address: an import would bind the tooling to the example's generated files. */
 async function promptsOf(locale: 'en' | 'fr'): Promise<Prompts> {
-  const file = join(import.meta.dirname, '..', '..', 'examples', 'next', 'messages', `${locale}.ts`);
+  const file = join(EXAMPLE, 'messages', `${locale}.ts`);
   const messages: unknown = await import(pathToFileURL(file).href);
 
   if (!hasPrompts(messages)) throw new Error(`${locale}.ts holds no prompt for the home page.`);
@@ -41,6 +46,10 @@ const { fr, en } = { fr: await promptsOf('fr'), en: await promptsOf('en') };
 const unnamed = fr.siteNamePlaceholder;
 
 describe('the home page’s prompts', () => {
+  it('refuses a block that names no prompt, and says which exist', () => {
+    expect(() => promptOf('migrate.fr')).toThrow(/"migrate\.fr".*migration\.fr, migration\.en/);
+  });
+
   it.each([
     ['Élan Çà et là', 'elan-ca-et-la'],
     ['Cœur Æther Straße Łódź Ørsted', 'coeur-aether-strasse-lodz-orsted'],
@@ -92,14 +101,18 @@ describe('the home page’s prompts', () => {
       }
     });
 
-    it('uses migration wording on the existing-site prompt', () => {
-      const migrationPrompt = items[2]?.text ?? '';
+    it('gives the migration prompt from its only copy, on the home page and in the documentation', () => {
+      const folder = locale === 'fr' ? '' : 'en/';
+      const page = readFileSync(join(EXAMPLE, 'content', 'pages', folder, 'docs', 'migration.mdx'), 'utf8');
+      const shown = promptOf(`migration.${locale}`);
+      const words = (text: string): string => text.replaceAll(/\s+/g, ' ');
 
-      expect(migrationPrompt).toContain(
-        locale === 'fr'
-          ? 'Migre mon site actuel pour passer à figatellultimate'
-          : 'Migrate my current site to figatellultimate',
-      );
+      expect(page).toContain(`\`\`\`prompt\nmigration.${locale}\n\`\`\``);
+      expect(words(shown)).toBe(words(renderPrompt(items[2]?.text ?? '', { name: '', fallbackName, locale })));
+      expect(llmsMarkdownOf(page, { remarkPlugins: [remarkPrompts] })).toContain(`\`\`\`text\n${shown}\n\`\`\``);
+      // Cut by the wrapping, the command would no longer run as it is copied.
+      expect(shown.split('\n')).toContain(renderPrompt('{command}', { name: '', fallbackName, locale }));
+      expect(shown.split('\n').filter((line) => line.length > 74)).toEqual([]);
     });
 
     it('gives every prompt for an assistant the same title', () => {

@@ -217,17 +217,17 @@ export interface HomeDialogueHandle {
 /**
  * Interactive Corsicamon dialogue strip with desktop flex accordion, bust framing, emotion swaps and mobile card.
  *
- * @param props - Localized cast dialogue and UI labels, and what to do once a character has said its last line.
+ * @param props - Localized cast dialogue and UI labels, and what to do as a character says a line.
  * @returns The dialogue section (`data-slot="home-dialogue"`).
  */
 export function HomeDialogue({
   copy,
-  onHeard,
+  onLine,
   ref,
 }: {
   readonly copy: HomeDialogueCopy;
-  /** Called as a character says its last line, pressed for or on its own. */
-  readonly onHeard?: ((id: DialogueId) => void) | undefined;
+  /** Called as a character says a line, pressed for or on its own, with how many it has left. */
+  readonly onLine?: ((id: DialogueId, left: number) => void) | undefined;
   readonly ref?: Ref<HomeDialogueHandle> | undefined;
 }): ReactNode {
   const desktop = useMedia(DESKTOP_WIDTH_MEDIA, false);
@@ -345,9 +345,9 @@ export function HomeDialogue({
       setBubbleTick((tick) => tick + 1);
       setRevealedCount(progressiveWords ? 1 : Number.POSITIVE_INFINITY);
 
-      if (next.lineIndex[id] === lineCounts[id] - 1) onHeard?.(id);
+      onLine?.(id, lineCounts[id] - 1 - next.lineIndex[id]);
     },
-    [lineCounts, onHeard, progressiveWords, state],
+    [lineCounts, onLine, progressiveWords, state],
   );
 
   useEffect(() => {

@@ -1,7 +1,8 @@
 /**
  * Pixel-level analog CRT/VHS raster renderer for the hero TV's malfunction (`home-hero-tv.tsx`).
  *
- *     video ──unless frozen──> offscreen frame ──> per-scanline geometry (wave, V-hold roll + VBI, H-flagging,
+ *     video, its texts ──unless frozen──> offscreen frame
+ *                                              ──> per-scanline geometry (wave, V-hold roll + VBI, H-flagging,
  *                                                  head switching, sheared ribbons)
  *                                              ──> Y/Cr/Cb composite chroma lag & low-pass color bleed + color-killer
  *                                              ──> phosphor persistence, hum bar, herringbone, snow & oxide comets
@@ -11,6 +12,7 @@
  * buffers and an inline xorshift PRNG for smooth 60 fps analog chroma lag/smear and full cross-browser reliability
  * without relying on SVG filters over `<video>`.
  */
+import type { DrawCaptions } from './home-tv-captions';
 import { tapePictureAt, waveAt, type TapePicture, type TapeVariant } from './home-tv-state';
 
 /** Draws one moment of the malfunction onto the canvas. */
@@ -256,12 +258,14 @@ function paintBlanking(
  * @param canvas - Destination overlay canvas inside the TV screen.
  * @param video - Playing video element providing live frames.
  * @param variant - Active paired malfunction profile.
+ * @param drawCaptions - Draws the texts over each frame of the clip.
  * @returns Frame painter callback, or `null` when the clip has no decoded dimensions or 2D context fails.
  */
 export function tapePainter(
   canvas: HTMLCanvasElement,
   video: HTMLVideoElement,
-  variant: TapeVariant = 'tape-drag',
+  variant: TapeVariant,
+  drawCaptions: DrawCaptions,
 ): DrawTape | null {
   const { videoWidth: width, videoHeight: height } = video;
 
@@ -297,6 +301,7 @@ export function tapePainter(
 
     if (!picture.frozen || !drawn) {
       frameCtx.drawImage(video, 0, 0, width, height);
+      drawCaptions(frameCtx);
       sourcePixels = frameCtx.getImageData(0, 0, width, height).data;
       drawn = true;
     }

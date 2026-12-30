@@ -50,6 +50,8 @@
         "examples/next/components/content/home-card-scenes-copy.ts",
         "examples/next/components/content/home-*-state.ts",
         "examples/next/lib/file-trees.ts",
+        "examples/next/lib/prompts.ts",
+        "examples/next/prompts/**",
         "examples/next/scripts/acceptance.ts",
         "examples/next/scripts/browse-*.ts",
         "examples/next/scripts/report.ts",

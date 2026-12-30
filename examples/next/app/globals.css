@@ -502,6 +502,48 @@ main:has([data-slot='journey-bar']) {
   color: #e2e8f0;
   background: linear-gradient(to bottom, rgb(0 0 0 / 0.58), transparent);
 }
+/* A news ticker, slow, over a band that hides the text the clip itself carries there. */
+[data-slot='hero-tv-ticker'] {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 3;
+  overflow: hidden;
+  padding-block: 1.4rem 0.75rem;
+  background: linear-gradient(to top, #000 72%, transparent);
+  color: #e2e8f0;
+  font:
+    700 0.75rem/1.3 ui-monospace,
+    monospace;
+  text-align: center;
+}
+[data-captions='painted'] :is([data-slot='hero-tv-hud'], [data-slot='hero-tv-ticker']) {
+  opacity: 0;
+}
+/* Large enough to be read in the clip's own pixels, where it goes as the picture breaks down. */
+@media (min-width: 64rem) {
+  [data-slot='hero-tv-ticker'] {
+    font-size: 1rem;
+  }
+}
+[data-slot='hero-tv-ticker'] > p {
+  margin: 0;
+  font: inherit;
+}
+[data-slot='hero-tv-ticker-track'] {
+  display: flex;
+  width: max-content;
+  white-space: nowrap;
+  animation: hero-tv-ticker 10s linear infinite;
+}
+[data-slot='hero-tv-ticker-track'] > span {
+  padding-inline-end: 4rem;
+}
+/* By one copy of the five: the next one is then where it was. */
+@keyframes hero-tv-ticker {
+  to {
+    transform: translateX(-20%);
+  }
+}
 [data-slot='hero-tv-live'] {
   display: inline-flex;
   align-items: center;
@@ -2589,7 +2631,7 @@ main:has([data-slot='journey-bar']) {
     gap: 0.25rem;
   }
   [data-slot='cards-pips'] {
-    gap: 0.3rem;
+    gap: 0.25rem;
   }
 }
 [data-slot='cards-pips'] > span {
@@ -2599,12 +2641,24 @@ main:has([data-slot='journey-bar']) {
   border: 2px solid var(--fig-control-border);
   border-radius: 0.2rem;
 }
+/* A character's bonus is the smaller card beside its own. */
+[data-slot='cards-pips'] > [data-bonus] {
+  align-self: end;
+  height: 0.7rem;
+  margin-inline-start: -0.2rem;
+}
 [data-slot='cards-pips'] > [data-unlocked] {
   border-color: var(--character-accent);
   background: var(--character-accent);
 }
 [data-slot='cards-pips'] > [data-front] {
   scale: 1.35;
+}
+@media (max-width: 47.99rem) {
+  [data-slot='cards-pips'] > span {
+    width: 0.5rem;
+    border-width: 1.5px;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-slot='cards-pips'] > span {
@@ -3241,6 +3295,196 @@ main:has([data-slot='journey-bar']) {
   height: 9em;
   border-radius: 0.4em;
 }
+/* The bonus cards: what a site does out of sight, on one sheet. */
+[data-slot='scene-bonus'] {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1em;
+}
+@container (min-aspect-ratio: 1.2) {
+  [data-slot='scene-bonus'] > * {
+    font-size: 1.22em;
+  }
+}
+[data-slot='bonus-sheet'] {
+  box-sizing: border-box;
+  width: min(100%, 36em);
+  overflow: hidden;
+  border-radius: 0.9em;
+  background: #ffffff;
+  color: #17181a;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.12),
+    0 1.6em 2.6em -0.8em rgb(0 0 0 / 0.45);
+}
+[data-slot='bonus-sheet'] b {
+  display: block;
+  line-height: 1.25;
+}
+[data-slot='bonus-sheet'] kbd {
+  flex: none;
+  padding: 0.15em 0.5em;
+  border: 1px solid rgb(0 0 0 / 0.2);
+  border-radius: 0.35em;
+  color: #55585e;
+  font: inherit;
+  font-size: 0.85em;
+}
+[data-slot='bonus-sheet'] mark {
+  border-radius: 0.2em;
+  background: #fde68a;
+  color: inherit;
+}
+[data-slot='search-field'],
+[data-slot='feed-name'] {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  border-block-end: 1px solid rgb(0 0 0 / 0.12);
+}
+[data-slot='card-scene'] :is([data-slot='search-field'], [data-slot='feed-name']) {
+  padding: 0.8em 1em;
+  font-size: 1.15em;
+}
+:is([data-slot='search-field'], [data-slot='feed-name']) > svg {
+  flex: none;
+  width: 1.3em;
+  height: 1.3em;
+}
+[data-slot='feed-name'] > svg {
+  color: #c2410c;
+}
+[data-slot='search-field'] > span,
+[data-slot='feed-name'] > b {
+  flex: 1;
+}
+[data-slot='feed-name'] > span {
+  color: #55585e;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.85em;
+}
+[data-slot='search-hit'],
+[data-slot='feed-item'] {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  padding: 0.8em 1em;
+  line-height: 1.35;
+}
+[data-slot='search-hit'][data-chosen] {
+  background: #eef3f8;
+}
+[data-slot='search-hit'] > img {
+  flex: none;
+  width: 4em;
+  height: 4em;
+  border-radius: 0.5em;
+}
+:is([data-slot='search-hit'], [data-slot='feed-item']) > span {
+  flex: 1;
+}
+[data-slot='feed-item'] {
+  position: relative;
+  padding-inline-start: 2em;
+}
+[data-slot='feed-item'] + [data-slot='feed-item'] {
+  border-block-start: 1px solid rgb(0 0 0 / 0.1);
+}
+[data-slot='feed-item'][data-new]::before {
+  content: '';
+  position: absolute;
+  inset: 1.25em auto auto 0.85em;
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: #c2410c;
+}
+[data-slot='feed-item'] > small {
+  flex: none;
+  color: #55585e;
+  font-size: 0.9em;
+}
+[data-slot='bonus-sheet'][data-part='code'] {
+  background: #1c1f26;
+  color: #dfe3ea;
+}
+[data-slot='card-scene'] [data-slot='code-file'] {
+  padding: 0.7em 1.2em;
+  border-block-end: 1px solid rgb(255 255 255 / 0.14);
+  color: #b4bac5;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+[data-slot='bonus-sheet'] > pre {
+  margin: 0;
+  padding: 0.9em 0;
+  background: none;
+  color: inherit;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 1.1em;
+  line-height: 1.75;
+  white-space: pre;
+}
+[data-slot='bonus-sheet'] > pre > span {
+  display: block;
+  overflow: hidden;
+  padding-inline: 1.1em;
+  border-inline-start: 0.25em solid transparent;
+  text-overflow: ellipsis;
+}
+[data-slot='bonus-sheet'] > pre > [data-marked] {
+  border-color: #f0b429;
+  background: rgb(240 180 41 / 0.16);
+}
+[data-slot='bonus-sheet'] > pre :is(i, b, em, u) {
+  display: inline;
+  font-style: normal;
+  font-weight: inherit;
+  text-decoration: none;
+}
+[data-slot='bonus-sheet'] > pre i {
+  color: #8ab8ff;
+}
+[data-slot='bonus-sheet'] > pre b {
+  color: #f5b17b;
+}
+[data-slot='bonus-sheet'] > pre em {
+  color: #9fd89a;
+}
+[data-slot='bonus-sheet'] > pre u {
+  color: #f0b429;
+}
+[data-slot='bonus-seo'] {
+  display: grid;
+  gap: 0.6em;
+  width: min(100%, 34em);
+}
+[data-slot='bonus-seo'] > small {
+  font-size: 1em;
+  font-weight: 700;
+}
+[data-slot='bonus-seo'] > [data-slot='seo-menu'] {
+  display: flex;
+  gap: 1.4em;
+  margin-block-end: 0.8em;
+  padding: 0.8em 1.2em;
+  border-radius: 0.7em;
+  background: #ffffff;
+  color: #55585e;
+}
+[data-slot='seo-menu'] > b {
+  color: #0f766e;
+}
+[data-slot='bonus-sheet'][data-part='result'] {
+  width: 100%;
+  padding: 1em 1.2em 1.1em;
+}
+[data-slot='bonus-sheet'][data-part='result'] > b {
+  margin-block: 0.25em;
+  color: #1a4fb4;
+  font-size: 1.45em;
+}
 /* On a phone, the window is nearly square. */
 @container (max-aspect-ratio: 1.2) {
   [data-part='leaf'] {
@@ -3555,6 +3799,13 @@ main:has([data-slot='journey-bar']) {
       rgb(0 0 0 / 0.04) calc(100% - var(--melt-end) * 0.2),
       transparent
     );
+  }
+}
+/* A long text scrolls in its block: whole, it pushed the rest of the page several screens down. */
+@media screen and (scripting: enabled) {
+  [data-slot='prompts-card'] [data-slot='code-block-pre'] {
+    max-height: min(34rem, 75svh);
+    overflow-y: auto;
   }
 }
 @media (hover: hover) and (pointer: fine) {

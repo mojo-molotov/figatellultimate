@@ -2411,6 +2411,12 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       await home.locator('[data-slot="hero-tv-close"]').click();
       await turnOn(0.099);
       await intro.waitFor();
+      check(
+        (await home.locator('[data-slot="hero-tv-live"]').textContent()) === 'Publicité' &&
+          (await home.locator('[data-slot="hero-tv-ticker"] > p').textContent()) ===
+            'Vous ne pouvez pas passer cette publicité',
+        layout + ': the TV does not say that its clip is an advert, which cannot be skipped',
+      );
       await home.locator('[data-slot="hero-tv-screen"]').click();
       check(
         (await intro.evaluate((video: HTMLVideoElement) => !video.controls && !video.muted && video.playsInline)) &&
@@ -3678,12 +3684,27 @@ scenario('Effects', 'A Corsicamon gives its card', async (browser) => {
 
   const before = await placed();
 
+  // Pressed by script: when a click is tried again, Playwright scrolls, and the page seems moved by the card.
   const hear = async (rank: number, lines: number): Promise<void> => {
-    for (let line = 0; line < lines; line += 1) await page.locator('[data-slot="dialogue-panel"]').nth(rank).click();
+    for (let line = 0; line < lines; line += 1)
+      await page
+        .locator('[data-slot="dialogue-panel"]')
+        .nth(rank)
+        .evaluate((panel: HTMLElement) => {
+          panel.click();
+        });
   };
 
-  await hear(6, 3);
-  check((await status.textContent()) === '', '/: a Corsicamon gives its card before its last line');
+  await hear(6, 2);
+  check((await status.textContent()) === '', '/: a Corsicamon gives a card before its last line but one');
+  await hear(6, 1);
+  check(
+    await until(
+      page,
+      async () => (await status.textContent()) === 'Fiadone vous donne une carte bonus\u00a0: llms.txt',
+    ),
+    '/: a Corsicamon does not give its bonus with its last line but one, or gives its card too soon',
+  );
   await hear(6, 1);
   check(
     await until(page, async () => (await status.textContent()) === 'Fiadone vous donne sa carte\u00a0: React'),
@@ -3691,7 +3712,8 @@ scenario('Effects', 'A Corsicamon gives its card', async (browser) => {
   );
   check((await placed()) === before, `/: an unlocked card moves the page (${before} → ${await placed()})`);
   await deck.locator('[data-slot="cards-deck"]').scrollIntoViewIfNeeded();
-  check(await shows('React'), '/: the card of an opened Corsicamon does not turn over');
+  check(await shows('llms.txt'), '/: the bonus of an opened Corsicamon does not turn over');
+  check(await shows('React'), '/: the card of an opened Corsicamon does not turn over after its bonus');
 
   await front.getByRole('button', { name: 'Et le week-end' }).click();
   check(
@@ -3723,8 +3745,8 @@ scenario('Effects', 'A Corsicamon gives its card', async (browser) => {
 
   check(places.size === 1, `/: the settings move when the style changes (${[...places].join(' | ')})`);
 
-  await deck.getByRole('button', { name: 'Carte précédente' }).click();
-  await deck.getByRole('button', { name: 'Carte précédente' }).click();
+  for (let card = 0; card < 3; card += 1) await deck.getByRole('button', { name: 'Carte précédente' }).click();
+
   await front.getByRole('button', { name: 'Écouter Prisuttu' }).click();
   check(
     (await page.evaluate(() => document.activeElement?.textContent ?? '')).startsWith('Prisuttu'),
@@ -3752,11 +3774,11 @@ scenario('Effects', 'A Corsicamon gives its card', async (browser) => {
   await page.mouse.move(x + 150, y, { steps: 5 });
   await page.mouse.move(x + 320, y, { steps: 5 });
   await page.mouse.up();
-  check(await shows('React'), '/: a swipe to the right does not bring the previous card back');
+  check(await shows('llms.txt'), '/: a swipe to the right does not bring the previous card back');
 
   await page.reload({ waitUntil: 'networkidle' });
   check(
-    await until(page, async () => (await deck.locator('[data-face="front"]').count()) === 3),
+    await until(page, async () => (await deck.locator('[data-face="front"]').count()) === 6),
     '/: the unlocked cards are lost on the next visit',
   );
   await page.close();
@@ -3932,12 +3954,18 @@ scenario('Effects', 'The TV clip cut when it is scrolled away or muted', async (
       const pictures: string[] = [];
       let sampledAt = 0;
       let keepsPitch = true;
+      // The texts break down with the picture: those of the page give way to those drawn into it.
+      let captioned = false;
 
       while (tv.dataset['mode'] !== 'standby' && performance.now() < deadline) {
         slowest = Math.min(slowest, video.playbackRate);
         silenced ||= tv.dataset['mode'] === 'intro' && video.muted;
 
         if (video.playbackRate < 0.9) keepsPitch = video.preservesPitch;
+
+        captioned ||=
+          tv.dataset['captions'] === 'painted' &&
+          getComputedStyle(tv.querySelector('[data-slot="hero-tv-ticker"]') ?? tv).opacity === '0';
 
         const tape = tv.querySelector<HTMLCanvasElement>('canvas[data-slot="hero-tv-tape"]');
 
@@ -3981,6 +4009,7 @@ scenario('Effects', 'The TV clip cut when it is scrolled away or muted', async (
         sound: toggle?.getAttribute('aria-pressed'),
         slowest,
         keepsPitch,
+        captioned,
         paused: video.paused,
         ended: video.ended,
         rate: video.playbackRate,
@@ -4002,6 +4031,7 @@ scenario('Effects', 'The TV clip cut when it is scrolled away or muted', async (
         (way === 'scroll' || seen.sound === 'false') &&
         seen.lasted > 5100 &&
         !seen.keepsPitch &&
+        seen.captioned &&
         seen.paused &&
         !seen.ended &&
         seen.rate === 1,

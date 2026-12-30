@@ -1,4 +1,5 @@
 // The French messages, written against the schema and the reference for ICU arguments.
+import { migrationPrompt } from '../prompts/migration.fr.ts';
 import type { AppMessages } from './schema.ts';
 
 const SHARED = { blog: 'Blog' } as const;
@@ -416,6 +417,8 @@ export const journey = {
     tv: {
       playLabel: 'CLIQUEZ\u00a0!',
       channel: 'En direct',
+      advert: 'Publicité',
+      advertNote: 'Vous ne pouvez pas passer cette publicité',
       nextHint: 'Cliquez pour la réplique suivante',
       closeLabel: 'Revenir au logo',
       lines: [
@@ -630,52 +633,86 @@ export const journey = {
     },
   },
   cards: {
-    title: 'Huit idées à piquer pour votre site',
+    title: 'Seize idées à piquer pour votre site',
     secret: 'Carte secrète',
+    bonus: 'Carte bonus',
     listen: 'Écouter {name} jusqu’au bout',
     previous: 'Carte précédente',
     next: 'Carte suivante',
     position: 'Carte {rank} sur {count}\u00a0: {title}',
     unlocked: '{name} vous donne sa carte\u00a0: {title}',
+    unlockedBonus: '{name} vous donne une carte bonus\u00a0: {title}',
     items: {
       figatellu: {
         title: 'Thèmes',
         text: 'Trois palettes en exemple. Ajoutez les vôtres, autant que vous voulez.',
       },
+      'figatellu-bonus': {
+        title: 'Recherche',
+        text: 'Elle tourne dans le navigateur de vos lecteurs. Ni serveur, ni abonnement.',
+      },
       'donkey-sausage': {
         title: 'À votre goût',
         text: 'Couleurs, polices, mise en page, composants\u00a0: tout se change, rien ne vous est imposé.',
+      },
+      'donkey-sausage-bonus': {
+        title: 'Blocs de code',
+        text: 'Le nom du fichier en haut, et la ligne qui compte en couleur.',
       },
       castagna: {
         title: 'Aussi beau sur mobile',
         text: 'Le menu tient dans un bouton, le grand tableau défile.',
       },
+      'castagna-bonus': {
+        title: 'Flux RSS',
+        text: 'Vos abonnés reçoivent chaque article dans leur lecteur de flux.',
+      },
       'casu-martzu': {
         title: 'Mode sombre',
         text: 'La même page, de jour et de nuit, aux couleurs déjà choisies.',
+      },
+      'casu-martzu-bonus': {
+        title: 'Liens morts',
+        text: 'Une page change d’adresse\u00a0? Le build montre les liens à corriger.',
       },
       pietra: {
         title: 'Mises en page',
         text: '«\u00a0Centré\u00a0» pour lire un article, «\u00a0Plein\u00a0» pour en parcourir cent.',
       },
+      'pietra-bonus': {
+        title: 'Sitemap',
+        text: 'Vos pages et leurs traductions, déclarées aux moteurs à chaque build.',
+      },
       coppa: {
         title: 'Vos composants',
         text: 'Votre pied de page prend la place de celui du thème.',
+      },
+      'coppa-bonus': {
+        title: 'Contenu vérifié',
+        text: 'Un titre oublié\u00a0? Le build s’arrête, et la version en ligne reste en place.',
       },
       fiadone: {
         title: 'React',
         text: 'Vos lecteurs jouent avec vos chiffres au lieu de les survoler.',
       },
+      'fiadone-bonus': {
+        title: 'llms.txt',
+        text: 'Les assistants IA lisent vos pages en Markdown, sans menu ni décor.',
+      },
       prisuttu: {
         title: 'Open Graph',
         text: 'Collez un lien\u00a0: la photo et le titre de l’article arrivent avec lui.',
+      },
+      'prisuttu-bonus': {
+        title: 'SEO',
+        text: 'Un titre court pour le menu, un plus parlant pour les moteurs de recherche.',
       },
     },
   },
   prompts: {
     title: 'Confiez la suite à votre assistant IA',
     siteNameLabel: 'Le nom de votre site',
-    siteNamePlaceholder: 'Votre site',
+    siteNamePlaceholder: migrationPrompt.siteName,
     items: [
       {
         label: 'Créer le site',
@@ -705,16 +742,7 @@ Ensuite, dans le dossier {folder}\u00a0:
       {
         label: 'Reprendre mes articles existants',
         hint: 'À coller dans votre assistant',
-        text: `Migre mon site actuel pour passer à figatellultimate, sans toucher aux fichiers d’origine. Il est dans le dossier ouvert\u00a0; sinon, demande-moi où il est.
-1. Lis https://figatellultimate.vercel.app/docs/migration.md et suis ses étapes.
-2. Montre-moi ton plan et attends mon accord.
-3. Crée le nouveau site avec cette commande telle quelle, elle ne pose aucune question\u00a0:
-
-{command}
-
-4. Mets «\u00a0{name}\u00a0» comme nom du site dans {folder}/site.ts.
-5. Copie mes textes et mes images sans réécrire mes phrases.
-6. Lance npm run build, corrige ce qu’il signale et liste les adresses qui ont changé.`,
+        text: migrationPrompt.text,
       },
       {
         label: 'Sans assistant, juste la commande',

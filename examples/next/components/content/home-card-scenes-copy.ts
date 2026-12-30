@@ -42,6 +42,11 @@ export interface CardScenesCopy {
     readonly units: readonly [string, string];
   };
   readonly share: { readonly author: string; readonly message: string; readonly domain: string };
+  readonly search: { readonly query: string; readonly keys: string };
+  readonly feed: { readonly name: string; readonly dates: readonly [string, string, string] };
+  /** In the menu, then in the results of a search engine. */
+  readonly seo: { readonly short: string; readonly long: string; readonly menu: string; readonly results: string };
+  readonly llms: { readonly heading: string };
 }
 
 /** Visits by hour, in thousands, on a weekday then at the weekend. */
@@ -140,6 +145,15 @@ export const CARD_SCENES_COPY: Readonly<Record<'en' | 'fr', CardScenesCopy>> = {
       message: 'Une semaine en Laponie sans vider son compte\u00a0? On a fait le calcul.',
       domain: 'votre-site.fr',
     },
+    search: { query: 'lac', keys: 'Entrée' },
+    feed: { name: 'Carnets de route', dates: ['Aujourd’hui', 'Mardi', '12 mars'] },
+    seo: {
+      short: 'Laponie',
+      long: 'Aurores boréales en Laponie\u00a0: une semaine à petit prix',
+      menu: 'Dans votre menu',
+      results: 'Dans les résultats de recherche',
+    },
+    llms: { heading: 'Articles' },
   },
   en: {
     nav: { docs: 'Documentation', blog: 'Blog' },
@@ -214,5 +228,14 @@ export const CARD_SCENES_COPY: Readonly<Record<'en' | 'fr', CardScenesCopy>> = {
       message: 'A week in Lapland without emptying your account? We did the maths.',
       domain: 'your-site.com',
     },
+    search: { query: 'lake', keys: 'Enter' },
+    feed: { name: 'Travel notes', dates: ['Today', 'Tuesday', 'March 12'] },
+    seo: {
+      short: 'Lapland',
+      long: 'Northern lights in Lapland: a week on a small budget',
+      menu: 'In your menu',
+      results: 'In search results',
+    },
+    llms: { heading: 'Posts' },
   },
 };

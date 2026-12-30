@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * The previews on the home page's cards: one small scene per Corsicamon, loaded with the first unlocked card.
+ * The previews on the home page's cards: one small scene per card, loaded with the first unlocked card.
  *
  * Key design decisions:
  *     - Drawn with HTML and not from screenshots: they stay sharp at any size and speak the page's language. Their
@@ -16,7 +16,7 @@ import Image from 'next/image';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 
 import { BRANDS, CARD_SCENES_COPY, VISITS, type CardScenesCopy, type ScenePost } from './home-card-scenes-copy';
-import type { DialogueId } from './home-dialogue-state';
+import type { CardId } from './home-cards-state';
 
 /** The same widths for every picture: the image service keeps few versions. */
 const COVER_SIZES = '(min-width: 1024px) 384px, 256px';
@@ -398,7 +398,230 @@ function Share({ copy }: { readonly copy: CardScenesCopy }): ReactNode {
   );
 }
 
-const SCENES: Readonly<Record<DialogueId, (props: { readonly copy: CardScenesCopy }) => ReactNode>> = {
+/** The part of a title that a search found, as the reader sees it. */
+function Found({ text, query }: { readonly text: string; readonly query: string }): ReactNode {
+  const start = text.toLowerCase().indexOf(query);
+
+  if (start === -1) return text;
+
+  return (
+    <>
+      {text.slice(0, start)}
+      <mark>{text.slice(start, start + query.length)}</mark>
+      {text.slice(start + query.length)}
+    </>
+  );
+}
+
+function SearchBox({ copy }: { readonly copy: CardScenesCopy }): ReactNode {
+  const { lakes, reef } = copy.posts;
+
+  return (
+    <div data-slot="scene-bonus" aria-hidden="true">
+      <div data-slot="bonus-sheet" data-part="search">
+        <p data-slot="search-field">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+            <path d="m20 20-4.500-4.500M17 10.500a6.500 6.500 0 1 1-13 0 6.500 6.500 0 0 1 13 0Z" />
+          </svg>
+          <span>{copy.search.query}</span>
+          <kbd>⌘K</kbd>
+        </p>
+        <div data-slot="search-hit" data-chosen="">
+          <Cover post={lakes} />
+          <span>
+            <b>
+              <Found text={lakes.title} query={copy.search.query} />
+            </b>
+            {lakes.summary}
+          </span>
+          <kbd>{copy.search.keys}</kbd>
+        </div>
+        <div data-slot="search-hit">
+          <Cover post={reef} />
+          <span>
+            <b>{reef.title}</b>
+            {reef.summary}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** A window of code: its file's name, then its lines, already colored. */
+function CodeSheet({ file, children }: { readonly file: string; readonly children: ReactNode }): ReactNode {
+  return (
+    <div data-slot="scene-bonus" aria-hidden="true">
+      <div data-slot="bonus-sheet" data-part="code">
+        <p data-slot="code-file">{file}</p>
+        <pre>{children}</pre>
+      </div>
+    </div>
+  );
+}
+
+function CodeBlock(): ReactNode {
+  return (
+    <CodeSheet file="trip.ts">
+      <span>
+        <i>const</i> nights = <b>7</b>;
+      </span>
+      <span>
+        <i>const</i> cabin = <b>65</b>;
+      </span>
+      <span data-marked="">
+        <i>const</i> total = nights * cabin;
+      </span>
+      <span> </span>
+      <span>
+        console.log(
+        <em>
+          `€${'{'}total{'}'}`
+        </em>
+        );
+      </span>
+    </CodeSheet>
+  );
+}
+
+function Feed({ copy }: { readonly copy: CardScenesCopy }): ReactNode {
+  const { train, birds, lakes } = copy.posts;
+
+  return (
+    <div data-slot="scene-bonus" aria-hidden="true">
+      <div data-slot="bonus-sheet" data-part="feed">
+        <p data-slot="feed-name">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+            <path d="M5 5a14 14 0 0 1 14 14M5 11.500a7.500 7.500 0 0 1 7.500 7.500M5.500 18.500h.01" />
+          </svg>
+          <b>{copy.feed.name}</b>
+          <span>/feed.xml</span>
+        </p>
+        {[train, birds, lakes].map((post, index) => (
+          <div key={post.cover} data-slot="feed-item" data-new={index === 0 ? '' : undefined}>
+            <span>
+              <b>{post.title}</b>
+              {post.summary}
+            </span>
+            <small>{copy.feed.dates[index]}</small>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function DeadLink(): ReactNode {
+  return (
+    <CodeSheet file="$ figatellultimate build">
+      <span>content/blog/lapland.mdx</span>
+      <span data-marked="">
+        {'  '}
+        <u>▲</u> the link to <em>&quot;/blog/train&quot;</em>
+      </span>
+      <span data-marked="">{'    '}leads to no page of this site</span>
+      <span>
+        {'    '}→ did you mean <em>&quot;/blog/trains&quot;</em>?
+      </span>
+    </CodeSheet>
+  );
+}
+
+function Sitemap({ copy }: { readonly copy: CardScenesCopy }): ReactNode {
+  const site = copy.share.domain;
+
+  return (
+    <CodeSheet file="sitemap.xml">
+      <span>
+        <i>&lt;url&gt;</i>
+      </span>
+      <span>
+        {'  '}
+        <i>&lt;loc&gt;</i>
+        {site}/blog
+        <i>&lt;/loc&gt;</i>
+      </span>
+      {['fr', 'en'].map((lang) => (
+        <span key={lang} data-marked="">
+          {'  '}
+          <i>&lt;xhtml:link</i> hreflang=<em>&quot;{lang}&quot;</em> … <i>/&gt;</i>
+        </span>
+      ))}
+      <span>
+        {'  '}
+        <i>&lt;lastmod&gt;</i>2026-03-12<i>&lt;/lastmod&gt;</i>
+      </span>
+      <span>
+        <i>&lt;/url&gt;</i>
+      </span>
+    </CodeSheet>
+  );
+}
+
+function Checked(): ReactNode {
+  return (
+    <CodeSheet file="$ figatellultimate build">
+      <span>content/blog/lapland.mdx</span>
+      <span data-marked="">
+        {'  '}
+        <u>✖</u> required frontmatter field
+      </span>
+      <span data-marked="">
+        {'    '}
+        <em>&quot;title&quot;</em> is missing
+      </span>
+      <span>
+        {'    '}→ add <em>`title:`</em> to the frontmatter
+      </span>
+    </CodeSheet>
+  );
+}
+
+function Markdown({ copy }: { readonly copy: CardScenesCopy }): ReactNode {
+  const { lakes, train, aurora } = copy.posts;
+
+  return (
+    <CodeSheet file="llms.txt">
+      <span>
+        <i># {copy.feed.name}</i>
+      </span>
+      <span> </span>
+      <span>
+        <i>## {copy.llms.heading}</i>
+      </span>
+      {[lakes, train, aurora].map(({ title, cover }, index) => (
+        <span key={cover} data-marked={index === 0 ? '' : undefined}>
+          - [{title}](<em>….md</em>)
+        </span>
+      ))}
+    </CodeSheet>
+  );
+}
+
+function Seo({ copy }: { readonly copy: CardScenesCopy }): ReactNode {
+  const { short, long, menu, results } = copy.seo;
+
+  return (
+    <div data-slot="scene-bonus" aria-hidden="true">
+      <div data-slot="bonus-seo">
+        <small>{menu}</small>
+        <p data-slot="seo-menu">
+          <span>{copy.nav.docs}</span>
+          <b>{short}</b>
+          <span>{copy.nav.blog}</span>
+        </p>
+        <small>{results}</small>
+        <div data-slot="bonus-sheet" data-part="result">
+          <span>{copy.share.domain}</span>
+          <b>{long}</b>
+          <p>{copy.posts.aurora.summary}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const SCENES: Readonly<Record<CardId, (props: { readonly copy: CardScenesCopy }) => ReactNode>> = {
   figatellu: Themes,
   'donkey-sausage': Brand,
   castagna: Screens,
@@ -407,21 +630,23 @@ const SCENES: Readonly<Record<DialogueId, (props: { readonly copy: CardScenesCop
   coppa: Parts,
   fiadone: Component,
   prisuttu: Share,
+  'figatellu-bonus': SearchBox,
+  'donkey-sausage-bonus': CodeBlock,
+  'castagna-bonus': Feed,
+  'casu-martzu-bonus': DeadLink,
+  'pietra-bonus': Sitemap,
+  'coppa-bonus': Checked,
+  'fiadone-bonus': Markdown,
+  'prisuttu-bonus': Seo,
 };
 
 /**
  * The preview of one card.
  *
- * @param props - The character who gives the card, and the page's language.
+ * @param props - The card, and the page's language.
  * @returns The scene, filling its card's window.
  */
-export default function CardScene({
-  id,
-  locale,
-}: {
-  readonly id: DialogueId;
-  readonly locale: 'en' | 'fr';
-}): ReactNode {
+export default function CardScene({ id, locale }: { readonly id: CardId; readonly locale: 'en' | 'fr' }): ReactNode {
   const Scene = SCENES[id];
 
   return <Scene copy={CARD_SCENES_COPY[locale]} />;

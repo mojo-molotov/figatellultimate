@@ -10,6 +10,9 @@
  * `home-tv-audio.ts`), then a burst of soft snow. The clip muted by the reader ends the same way, still heard until
  * the TV is back on standby. Nothing stops a malfunction in progress, not even coming back to it.
  *
+ * The clip's texts (its badge, its ticker) are part of the broadcast: as it breaks down, they are drawn into its
+ * picture (`home-tv-captions.ts`) and those of the page are hidden.
+ *
  * In a hidden tab, the clip, its tape and the snow's sound wait for the reader, as the music does.
  */
 import { REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
@@ -38,6 +41,7 @@ import {
 import { HomeLogo } from './home-logo';
 import { useHomeSound } from './home-sound-context';
 import { createTapeAudio } from './home-tv-audio';
+import { captionPainter } from './home-tv-captions';
 import { letTapeDie } from './home-tv-farewell';
 import { tapePainter, type DrawTape } from './home-tv-picture';
 import { pickTapeVariant, TAPE_MS, tapeSoundAt, type TapeVariant } from './home-tv-state';
@@ -57,6 +61,8 @@ const NOISE_SRC = '/audio/se/tv-noise.ogg';
 /** Loud, as the snow of an old set is. */
 const NOISE_VOLUME = 0.65;
 const WORD_REVEAL_MS = 42;
+/** Copies of the note on the ticker: enough to fill the widest screen, and one more to leave by the left. */
+const TICKER_COPIES = 5;
 const FIGATELLU_FRAME = STROLLERS.figatellu.frame;
 
 const FIGATELLU_FACES: Readonly<Record<string, readonly [number, number]>> = {
@@ -72,6 +78,10 @@ type TvMode = 'standby' | 'intro' | 'static' | 'playing';
 export interface HomeHeroTvCopy {
   readonly playLabel: string;
   readonly channel: string;
+  /** What the clip is, in the place of `channel`: it interrupts the program. */
+  readonly advert: string;
+  /** At the bottom of the clip, which has no button to skip it. */
+  readonly advertNote: string;
   readonly nextHint: string;
   readonly closeLabel: string;
   readonly lines: readonly [DialogueBeat, ...DialogueBeat[]];
@@ -391,6 +401,7 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
     let played = 0;
     let frame = 0;
     let draw: DrawTape | null = null;
+    const ticker = root?.querySelector('[data-slot="hero-tv-ticker-track"]')?.getAnimations() ?? [];
 
     const onVisibility = (): void => {
       audio?.setPaused(document.hidden);
@@ -408,13 +419,20 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
       video.playbackRate = sound.rate;
       video.volume = sound.volume;
 
+      for (const animation of ticker) animation.playbackRate = sound.rate;
+
       if (!document.hidden) {
         audio?.update(sound);
 
         // Cut before its first frame, the clip has no picture yet.
-        if (tapeRef.current !== null) draw ??= tapePainter(tapeRef.current, video, variant);
+        if (tapeRef.current !== null && root !== null)
+          draw ??= tapePainter(tapeRef.current, video, variant, captionPainter(root, video));
 
-        draw?.(progress, now / 1000);
+        if (draw !== null && root !== null) {
+          draw(progress, now / 1000);
+          // Only once the picture holds them: hidden any sooner, the texts would blink.
+          root.dataset['captions'] = 'painted';
+        }
       }
 
       if (progress >= 1) finishIntro();
@@ -431,7 +449,10 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
       audio?.stop();
       variantRef.current = undefined;
 
-      if (root !== null) delete root.dataset['tapeVariant'];
+      if (root !== null) {
+        delete root.dataset['tapeVariant'];
+        delete root.dataset['captions'];
+      }
 
       // Out of the page, `letTapeDie` has it.
       if (!video.isConnected) return;
@@ -559,6 +580,27 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
           />
           {slowing && !reducedMotion ? <canvas ref={tapeRef} data-slot="hero-tv-tape" aria-hidden="true" /> : null}
           {!reducedMotion && (mode === 'intro' || mode === 'static') ? <TvStaticSnow /> : null}
+
+          {mode === 'intro' ? (
+            <>
+              <div data-slot="hero-tv-hud">
+                <span data-slot="hero-tv-live">
+                  <span data-slot="hero-tv-live-dot" aria-hidden="true" />
+                  <span>{copy.advert}</span>
+                </span>
+              </div>
+              <div data-slot="hero-tv-ticker">
+                <p className={reducedMotion ? undefined : 'sr-only'}>{copy.advertNote}</p>
+                {reducedMotion ? null : (
+                  <div data-slot="hero-tv-ticker-track" aria-hidden="true">
+                    {Array.from({ length: TICKER_COPIES }, (_, index) => (
+                      <span key={index}>{copy.advertNote}</span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          ) : null}
 
           {mode === 'playing' ? (
             <div data-slot="hero-tv-broadcast">

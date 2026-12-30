@@ -6,7 +6,8 @@
  *
  * Key design decisions:
  *     - One tree for every width, laid out by the stylesheet: a phone gets the same prompts.
- *     - The text to copy is the site's own code block, shown whole and wrapped, its title saying where to paste it.
+ *     - The text to copy is the site's own code block, wrapped, its title saying where to paste it. A long one scrolls
+ *       in its block.
  *     - The section is as high as what it shows, never as the tallest text: a room kept for it left a hole over what
  *       follows. Beside the choices, a shorter block is centered on their measured height, and they stay in view
  *       beside a taller one.
