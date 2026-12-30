@@ -1,6 +1,6 @@
 {
   "name": "@figatellultimate/visual-effects",
-  "version": "0.1.0",
+  "version": "0.1.99",
   "description": "Add React effects such as cursor glow, margin sparkles and animated cards to a figatellultimate site.",
   "license": "MIT",
   "keywords": [

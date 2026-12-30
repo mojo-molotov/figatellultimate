@@ -1,6 +1,6 @@
 {
   "name": "@figatellultimate/pagefind",
-  "version": "0.1.0",
+  "version": "0.1.99",
   "description": "Build a Pagefind search index for each language of a figatellultimate site.",
   "license": "MIT",
   "keywords": [

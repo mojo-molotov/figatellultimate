@@ -1,6 +1,6 @@
 {
   "name": "create-figatellultimate",
-  "version": "0.1.0",
+  "version": "0.1.99",
   "description": "Create a Next.js 16 site with typed MDX content, multiple languages and optional sections.",
   "license": "MIT",
   "keywords": [

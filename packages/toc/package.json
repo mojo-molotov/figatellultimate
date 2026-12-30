@@ -1,6 +1,6 @@
 {
   "name": "@figatellultimate/toc",
-  "version": "0.1.0",
+  "version": "0.1.99",
   "description": "Build a table of contents and identify the current heading without accessing the DOM.",
   "license": "MIT",
   "keywords": [

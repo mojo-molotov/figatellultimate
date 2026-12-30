@@ -1,6 +1,6 @@
 {
   "name": "@figatellultimate/content-collections",
-  "version": "0.1.0",
+  "version": "0.1.99",
   "description": "Load Content Collections documents into figatellultimate for validation and site generation.",
   "license": "MIT",
   "keywords": [

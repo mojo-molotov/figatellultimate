@@ -1,6 +1,6 @@
 {
   "name": "@figatellultimate/search",
-  "version": "0.1.0",
+  "version": "0.1.99",
   "description": "Search a figatellultimate site in the browser with Pagefind and optional React controls.",
   "license": "MIT",
   "keywords": [

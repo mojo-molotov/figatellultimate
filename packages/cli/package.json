@@ -1,6 +1,6 @@
 {
   "name": "@figatellultimate/cli",
-  "version": "0.1.0",
+  "version": "0.1.99",
   "description": "Build, validate and watch figatellultimate content from the command line.",
   "license": "MIT",
   "keywords": [

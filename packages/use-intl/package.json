@@ -1,6 +1,6 @@
 {
   "name": "@figatellultimate/use-intl",
-  "version": "0.1.0",
+  "version": "0.1.99",
   "description": "Translate generated messages with typed keys and ICU arguments using use-intl.",
   "license": "MIT",
   "keywords": [

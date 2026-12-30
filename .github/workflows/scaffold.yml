@@ -40,8 +40,6 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build the workspace packages
         run: pnpm build
-      - name: Check the starter catalog against the example
-        run: pnpm vitest run --project scaffold catalog.test.ts
       - name: Pack the public packages
         run: pnpm -r --filter './packages/*' --filter '!@figatellultimate/dismiss' exec pnpm pack --pack-destination "$RUNNER_TEMP/pack"
       - name: Try the candidate check

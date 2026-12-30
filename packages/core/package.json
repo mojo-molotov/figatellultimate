@@ -1,6 +1,6 @@
 {
   "name": "@figatellultimate/core",
-  "version": "0.1.0",
+  "version": "0.1.99",
   "description": "Define locales, collections, taxonomies and navigation for a figatellultimate site.",
   "license": "MIT",
   "keywords": [

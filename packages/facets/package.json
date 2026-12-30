@@ -1,6 +1,6 @@
 {
   "name": "@figatellultimate/facets",
-  "version": "0.1.0",
+  "version": "0.1.99",
   "description": "Filter, sort and paginate collections with shareable URLs and optional React controls.",
   "license": "MIT",
   "keywords": [

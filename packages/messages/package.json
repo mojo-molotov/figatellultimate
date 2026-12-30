@@ -1,6 +1,6 @@
 {
   "name": "@figatellultimate/messages",
-  "version": "0.1.0",
+  "version": "0.1.99",
   "description": "Check translation keys, ICU syntax, plurals and message arguments across locales.",
   "license": "MIT",
   "keywords": [
