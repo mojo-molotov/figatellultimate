@@ -70,6 +70,7 @@ interface ComponentUsage {
   readonly names: Set<string>;
   complete: boolean;
   ids?: string[] | undefined;
+  hrefs?: string[] | undefined;
   readonly evaluation?: MdxEvaluation | undefined;
 }
 
@@ -115,6 +116,11 @@ function rehypeMdxComponents(usage: ComponentUsage): (tree: MdxNode) => void {
     // A component may render anchors absent from the compiled tree. Never keep a partial list.
     if ((name !== undefined && !/^[a-z]/.test(name)) || node.name?.includes('.')) usage.ids = undefined;
 
+    // Only JSX attributes belong here. The link checker already reads Markdown links in the source.
+    const href = node.attributes?.find((attribute) => attribute.name === 'href')?.value;
+
+    if (typeof href === 'string') usage.hrefs?.push(href);
+
     const id = node.properties?.['id'] ?? node.attributes?.find((attribute) => attribute.name === 'id')?.value;
 
     if (typeof id === 'string') usage.ids?.push(id);
@@ -126,6 +132,7 @@ function rehypeMdxComponents(usage: ComponentUsage): (tree: MdxNode) => void {
   return (tree) => {
     usage.complete = true;
     usage.ids = [];
+    usage.hrefs = [];
     visit(tree);
   };
 }
@@ -242,7 +249,7 @@ export async function compileWithMdxMetadata<R>(
 }
 
 const metadataKey = (evaluation: MdxEvaluation | undefined): string =>
-  `${cacheKey()}_components_v3_${String(evaluation?.timeoutMs ?? DEFAULT_MDX_EVALUATION.timeoutMs)}_${String(evaluation?.memoryLimitMb ?? DEFAULT_MDX_EVALUATION.memoryLimitMb)}`;
+  `${cacheKey()}_components_v4_${String(evaluation?.timeoutMs ?? DEFAULT_MDX_EVALUATION.timeoutMs)}_${String(evaluation?.memoryLimitMb ?? DEFAULT_MDX_EVALUATION.memoryLimitMb)}`;
 
 /** A plain object type like MdxHeading so Content Collections can verify serialization. */
 type MdxMetadata<R> = {
@@ -251,6 +258,8 @@ type MdxMetadata<R> = {
   readonly mdxComponents?: string[];
   /** Absent when a component or expression can produce additional anchors. */
   readonly mdxIds?: string[];
+  /** Literal JSX links, even on pages with dynamic components. */
+  readonly mdxHrefs?: string[];
 };
 
 /** A page's code, and its component names when they can be determined statically. */
@@ -258,6 +267,7 @@ interface CodeAndComponents<R> {
   readonly code: R;
   readonly mdxComponents: string[] | undefined;
   readonly mdxIds: string[] | undefined;
+  readonly mdxHrefs: string[] | undefined;
 }
 
 /** A compilation that also gathers the components a page renders. */
@@ -276,6 +286,7 @@ const collecting =
 
     return {
       code,
+      mdxHrefs: usage.hrefs,
       mdxIds: usage.complete ? usage.ids : undefined,
       mdxComponents: usage.complete ? [...usage.names].sort() : undefined,
     };
@@ -290,6 +301,7 @@ const withMetadata = <R>({
 }): MdxMetadata<R> => ({
   mdx: mdx.code,
   headings,
+  ...(mdx.mdxHrefs === undefined ? {} : { mdxHrefs: mdx.mdxHrefs }),
   ...(mdx.mdxIds === undefined ? {} : { mdxIds: mdx.mdxIds }),
   ...(mdx.mdxComponents === undefined ? {} : { mdxComponents: mdx.mdxComponents }),
 });

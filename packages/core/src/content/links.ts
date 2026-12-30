@@ -46,7 +46,7 @@ export interface DeadLinksInput {
 const INLINE = new RegExp(String.raw`(?<!!)${LINK}`, 'g');
 
 const REFERENCE = new RegExp(String.raw`^ {0,3}\[${LINK_LABEL}+\]:\s*<?(?<address>[/#][^\s>]*)`, 'gm');
-const HTML_HREF = /\bhref=["'](?<address>[/#][^"']*)["']/g;
+const HTML_HREF = /\shref=["'](?<address>[/#][^"']*)["']/g;
 
 /** The address of a page, as compared: decoded, without query, fragment nor trailing slash; `undefined` for a file. */
 function pageOf(link: string): string | undefined {
@@ -71,8 +71,11 @@ function pageOf(link: string): string | undefined {
 }
 
 /** Browsers handle the top of the document and text directives without a matching element. */
-function fragmentOf(raw: string): string {
+function fragmentOf(raw: string, ids: readonly string[]): string {
   const part = raw.split(':~:')[0] ?? '';
+
+  // Browsers try the literal id before the percent-decoded spelling.
+  if (ids.includes(part)) return '';
 
   try {
     const decoded = decodeURIComponent(part);
@@ -168,7 +171,7 @@ export function deadLinks(input: DeadLinksInput): DeadLinkDiagnostic[] {
       targets.set(urls.url(descriptor), ids);
   }
 
-  return input.entries.flatMap(({ descriptor, body }) => {
+  return input.entries.flatMap(({ descriptor, body, data: metadata }) => {
     const prose = withoutCode(body);
     const dead = new Map<string, DeadLinkDiagnostic>();
 
@@ -213,7 +216,7 @@ export function deadLinks(input: DeadLinksInput): DeadLinkDiagnostic[] {
 
       if (!ids) return;
 
-      const fragment = fragmentOf(link.slice(hash + 1));
+      const fragment = fragmentOf(link.slice(hash + 1), ids);
 
       if (!fragment || ids.includes(fragment)) return;
 
@@ -247,7 +250,14 @@ export function deadLinks(input: DeadLinksInput): DeadLinkDiagnostic[] {
 
     for (const { groups } of prose.matchAll(REFERENCE)) check(unescapeAddress(groups?.['address'] ?? ''));
 
-    for (const { groups } of prose.matchAll(HTML_HREF)) check(groups?.['address'] ?? '');
+    const hrefs = metadata?.['mdxHrefs'];
+
+    if (Array.isArray(hrefs) && hrefs.every((href): href is string => typeof href === 'string')) {
+      for (const href of hrefs) check(href);
+    } else {
+      // Plain content sources may supply only a body.
+      for (const { groups } of prose.matchAll(HTML_HREF)) check(groups?.['address'] ?? '');
+    }
 
     return [...dead.values()];
   });
