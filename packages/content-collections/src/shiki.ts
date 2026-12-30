@@ -20,6 +20,7 @@
  *
  * Invariants, checked by `shiki.test.ts`:
  *     - A page has the same colors whatever the mode, whatever was compiled before it, and however slow the machine.
+ *     - Fence labels stay outside the code and the selected lines retain their syntax colors.
  *     - A fixed list names each language once, aliases included.
  */
 import type { MdxHighlightLanguages } from '@figatellultimate/core';
@@ -31,7 +32,45 @@ import {
   getSingletonHighlighter,
   isSpecialLang,
   type BundledLanguage,
+  type ShikiTransformer,
 } from 'shiki';
+
+/** Other plugins and tab groups share the fence metadata. Only a JSON object can opt into these annotations. */
+const annotateFence: ShikiTransformer = {
+  name: 'figatellultimate:annotations',
+  pre(node) {
+    const raw = this.options.meta?.__raw?.trim();
+
+    if (!raw?.startsWith('{')) return;
+
+    let metadata: unknown;
+
+    try {
+      metadata = JSON.parse(raw);
+    } catch {
+      return;
+    }
+
+    if (typeof metadata !== 'object' || metadata === null) return;
+
+    const filename = 'filename' in metadata ? metadata.filename : undefined;
+
+    if (typeof filename === 'string' && filename.trim() !== '') node.properties['data-filename'] = filename;
+
+    if (!('highlight' in metadata) || !Array.isArray(metadata.highlight)) return;
+
+    for (const number of metadata.highlight) {
+      if (typeof number !== 'number' || !Number.isInteger(number) || number < 1) continue;
+
+      const line = this.lines[number - 1];
+
+      if (!line) continue;
+
+      this.addClassToHast(line, 'highlighted');
+      line.properties.role = 'mark';
+    }
+  },
+};
 
 /** A page's highlighting, as unified runs it. */
 type Highlighting = ReturnType<typeof rehypeShikiFromHighlighter>;
@@ -216,6 +255,11 @@ export function rehypeHighlight(options: RehypeHighlightOptions): (...page: Para
     // Everything is loaded before the page is colored, which is synchronous: no other page can come in between.
     if (missing.size > 0) await highlighter.loadLanguage(...missing);
 
-    await rehypeShikiFromHighlighter(highlighter, { tokenizeTimeLimit: 0, ...shiki, lazy: false })(...page);
+    await rehypeShikiFromHighlighter(highlighter, {
+      tokenizeTimeLimit: 0,
+      ...shiki,
+      transformers: [annotateFence, ...(shiki.transformers ?? [])],
+      lazy: false,
+    })(...page);
   };
 }

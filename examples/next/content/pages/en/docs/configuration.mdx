@@ -880,6 +880,16 @@ const transform = createMdxTransform({
 });
 ```
 
+### Filenames and highlighted lines
+
+After the language on the opening fence, add a JSON object such as `{"filename":"total.ts","highlight":[3]}`. Both fields are optional. Count lines from 1. The copy button copies only the code, including its comments.
+
+```ts {"filename":"total.ts","highlight":[3]}
+// total.ts
+const prices = [2, 3];
+const total = prices.reduce((sum, price) => sum + price, 0);
+```
+
 ### Loaded languages
 
 <Corsicamon who="coppa" size="mini" mood="thinking">
