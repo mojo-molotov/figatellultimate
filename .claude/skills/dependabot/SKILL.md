@@ -27,7 +27,8 @@ Updates join `dev`, security updates included: it is the repository's default br
    - A version `.github/dependabot.yml` ignores for a known bug (with its reason in a comment) must not come back through another path, such as a group or a manual bump.
    - Packages released together move together. `@commitlint/config-conventional` bumped alone once added a rule that `@commitlint/cli`, left behind, did not know, and every commit failed its lint. Bump the sibling in the same pass, in its own commit.
    - pnpm's supply-chain policy stays as it is. A version too recent for pnpm to install waits for the next weekly run. Never add a `minimumReleaseAgeExclude` or any other exception to let it in, and never add `pnpm.overrides` to force transitive versions or silence advisories: wait for upstream releases and Dependabot pull requests instead.
-   - A version is a week old at least, a security update excepted: it boards as soon as it is read and green. Dependabot waits by itself (`cooldown`), but cannot read the date of some images, and says so at the top of its pull request ("Cooldown could not be applied"). Look for the release's date then: qlty 0.682.1 was proposed after four days, and waited for the next run.
+   - A version is a week old at least, a security update excepted: it boards as soon as it is read and green, unless a comment says why it waits (below). Dependabot waits by itself (`cooldown`), but cannot read the date of some images, and says so at the top of its pull request ("Cooldown could not be applied"). Look for the release's date then: qlty 0.682.1 was proposed after four days, and waited for the next run.
+   - **An update that waits says so on its pull request**, at once, in one comment: why it waits, what waiting costs (the flaw it fixes and whether it reaches us), what was read of it, and what ends the wait, with a date. Without it, a green pull request looks forgotten. A security update may wait too, when it is days old, no scan knows it yet and its flaw does not reach us.
    - The version is not written elsewhere. `git grep` the old one: Semgrep's was also in the script that replaces its image without Docker, whose tests stayed green on the wrong version.
    - A major version that needs code changes is not merged here: hand it back (below).
 
@@ -42,7 +43,7 @@ Updates join `dev`, security updates included: it is the repository's default br
 
    The command squashes the pull request and deletes its branch. Never merge by hand with `gh pr merge`: a Dependabot pull request targets `dev`, and would land there. If Dependabot rebased it since it was read, the command refuses the SHA: go back to step 2, read the update again and note its new head, never just fetch the new SHA.
 
-   A security update does not wait for the others: it takes a Dependabot train at once, alone if need be.
+   A security update that boards does not wait for the others: it takes a Dependabot train at once, alone if need be.
 
    Then look for the Vercel deployments of that pull request alone, and delete them:
 
