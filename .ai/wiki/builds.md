@@ -27,3 +27,9 @@ date: 2026-12-27
 - evidence: on macOS 27.3.1 arm64, Node 26.15.1, the example’s default blog policy put zero of 2,000 generated posts in the sitemap. With indexing enabled only in the full load copy, all 2,000 had primary locations. Chromium showed 300 French decrees and 136 with the harp tag, matching the source files.
 - redo: `pnpm --filter figatellultimate-example-next example:load --posts 1000`. Preserve the copy’s `benchmark.json` outside the generated folder and pass its path to `--previous` on the next run.
 - consequence: two indexed Next builds without concurrent tooling tests took 37.10 and 41.19 seconds with peak footprints of 7,932.9 and 8,092.9 MiB. The intervening build overlapped the tooling suite and took 70.37 seconds at 8,026.3 MiB. The comparison flagged both repeats as slower. Three single observations under different machine loads cannot establish a regression.
+
+## Content Collections accepts compiled MDX metadata as an object type alias
+
+- date: 2026-12-30
+- evidence: with an interface for `MdxMetadata` in `packages/content-collections/src/mdx.ts`, all four example collections failed the serializable return type check. An object type alias with the same fields passed `pnpm example:typecheck` (19 tasks). The package tests alone passed both forms.
+- redo: `pnpm --filter figatellultimate-example-next example:load --suite pipeline --posts 1000 --runs 3`. On macOS arm64 with Node 26, the cold build took 9.9 s at `1f6d396bb` and 10.0 s collecting anchor ids in the component pass. Without workers the same comparison was 12.7 and 12.9 s. Three runs per configuration give only a local comparison.

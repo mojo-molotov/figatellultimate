@@ -173,7 +173,9 @@ $ figatellultimate build
       → did you mean "/blog/news/beta-2"?
 ```
 
-C’est un avertissement&nbsp;: le site se construit quand même. Les pages que vous écrivez vous-même dans le dossier `app/` sont reconnues, mais l’ancre d’un lien (`#annexe`) n’est pas vérifiée.
+C’est un avertissement&nbsp;: le site se construit quand même. Les pages que vous écrivez vous-même dans le dossier `app/` sont reconnues.
+
+Pour un lien comme `#annexe` ou `/docs/setup#annexe`, le build vérifie les identifiants des titres, les attributs `id` et les ancres comme `<a name="annexe">` de la page visée. Si un composant peut ajouter des ancres au rendu ou si la compilation ne fournit pas la liste des identifiants, le build ne vérifie pas les ancres de cette page.
 
 Un lien vers un autre site reçoit `rel="nofollow"`, qui demande aux moteurs de recherche de ne pas en tenir compte.  
 Pour recommander une adresse, écrivez le lien avec `rel="follow"`&nbsp;:
