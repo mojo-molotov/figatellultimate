@@ -45,7 +45,8 @@ jobs:
         env:
           HEAD_REF: ${{ github.head_ref }}
           BASE_REF: ${{ github.base_ref }}
-        run: node tooling/gitflow.ts "$HEAD_REF" "$BASE_REF"
+          FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository && '--fork' || '' }}
+        run: node tooling/gitflow.ts "$HEAD_REF" "$BASE_REF" ${FORK:+"$FORK"}
       # Here rather than in a workflow of its own: this job runs for every pull request already. A label that could not
       # be given does not make the branch wrong.
       - name: Label the pull request
@@ -169,7 +170,7 @@ jobs:
       # release. Dependabot's commit bodies also quote release notes over commitlint's line length.
       # A train's pull requests had theirs checked one by one, Dependabot's excepted, which need none.
       - name: Changesets
-        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]' && !startsWith(github.event.pull_request.head.ref, 'changeset-release/') && !(github.head_ref == 'main' && github.base_ref == 'dev') && !(startsWith(github.head_ref, 'train/') && github.base_ref == 'dev')
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]' && !startsWith(github.event.pull_request.head.ref, 'changeset-release/') && !(github.head_ref == 'main' && github.base_ref == 'dev' && github.event.pull_request.head.repo.full_name == github.repository) && !(startsWith(github.head_ref, 'train/') && github.base_ref == 'dev')
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
@@ -186,13 +187,18 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: pnpm styling:breaks "origin/$BASE_REF"
       # Batches and trains carry commits already checked, squashed since by GitHub, which can push a 94-100 character PR
-      # title past 100 chars by appending " (#NNN)", and cannot rewrite their history.
+      # title past 100 chars by appending " (#NNN)", and cannot rewrite their history. A fork's commits get a warning:
+      # the train squashes them under the pull request's title, which tooling/train.ts checks.
       - name: Conventional commits
         if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]' && !(startsWith(github.head_ref, 'batch/') && github.base_ref == 'main') && !(startsWith(github.head_ref, 'train/') && github.base_ref == 'dev')
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
+          FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+        run: |
+          if pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose; then exit 0; fi
+          if [ "$FORK" != true ]; then exit 1; fi
+          echo '::warning::These commit titles do not follow our convention. Nothing to do: a maintainer sets the final one.'
 
   # What a pull request may bring in, checked in a minute or two; CodeQL's long analysis is weekly (security.yml).
   scan:

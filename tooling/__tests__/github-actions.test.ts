@@ -270,6 +270,8 @@ describe('GitHub Actions', () => {
     const mainParams: unknown = Reflect.get(Object(statusRuleOf(mainRuleset)), 'parameters');
 
     expect(reviewWorkflow).toMatch(/^ {4}name: Review answered$/m);
+    // A contribution from a fork's own `main` is no train: this check can only fail on it.
+    expect(reviewWorkflow).toContain('github.event.pull_request.head.repo.full_name == github.repository');
     expect(reviewWorkflow).toContain(
       'types: [opened, edited, synchronize, reopened, ready_for_review, assigned, unassigned]',
     );
@@ -433,7 +435,10 @@ describe('GitHub Actions', () => {
     const changesets = /\n {6}- name: Changesets\n([\s\S]*?)\n {6}- name:/.exec(ci)?.[1] ?? '';
 
     expect(changesets).toContain("!startsWith(github.event.pull_request.head.ref, 'changeset-release/')");
-    expect(changesets).toContain("!(github.head_ref == 'main' && github.base_ref == 'dev')");
+    // This repository's own main alone: a fork can call its branch the same.
+    expect(changesets).toContain(
+      "!(github.head_ref == 'main' && github.base_ref == 'dev' && github.event.pull_request.head.repo.full_name == github.repository)",
+    );
 
     // A train's pull requests had both checks one by one, on commits GitHub has squashed since.
     const messages = /\n {6}- name: Conventional commits\n([\s\S]*?)\n\n/.exec(ci)?.[1] ?? '';
@@ -644,6 +649,8 @@ describe('GitHub Actions', () => {
       };
 
       execFileSync('git', ['init', '-q'], { cwd: renameRepo, env: gitEnv });
+      // Never the developer's key: its agent runs out of memory when the whole gate runs at once.
+      execFileSync('git', ['config', 'commit.gpgsign', 'false'], { cwd: renameRepo, env: gitEnv });
       mkdirSync(join(renameRepo, 'tooling'), { recursive: true });
       mkdirSync(join(renameRepo, 'docs'), { recursive: true });
       writeFileSync(join(renameRepo, 'tooling', 'helper.ts'), 'export const value = 1;\n');

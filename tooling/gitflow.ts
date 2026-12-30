@@ -28,15 +28,18 @@
  *       where it goes. A batch has no such branch: it carries no change of its own, and starts again from `dev`.
  *     - The check reads names only, in CI, where nobody can skip it. The `pre-push` hook (`.husky/pre-push`) refuses a
  *       direct push to `main`, `dev` or a train sooner, on the machine.
+ *     - A fork's branch keeps the name its author gave it: the squash leaves none of it in `dev`, and a red check on a
+ *       name closed a good first contribution. Only the names that mean something here are refused.
  *     - `dev` is the repository's default branch: GitHub takes Dependabot's configuration and the weekly workflows
  *       from that branch, and would read them in the last batch's state on `main`.
  *
- * Invariants, checked by `__tests__/gitflow.test.ts`:
+ * Invariants, checked by `__tests__/gitflow.test.ts`, for this repository's own branches unless a fork is named:
  *     - Only `batch/*`, `release/*`, `changeset-release/*` and `hotfix/*` reach `main`; `dev` never joins directly.
  *     - Only `feature/*`, `fix/*`, `dependabot/*`, `train/*` and `main` reach `dev`; any other branch is refused.
  *     - A train takes `feature/*`, `fix/*` and `wagon/*` alone, a Dependabot train `dependabot/*` and `wagon/*` alone,
  *       and neither reaches `main`.
  *     - A `wagon/*` joins a train, and nothing else.
+ *     - A fork's branch joins `dev` and an ordinary train alone, never under a reserved name, whatever its case.
  *
  * Limitations:
  *     - A feature's pull request targets `dev` until it boards, so that its CI runs: this check lets it join `dev`,
@@ -60,6 +63,9 @@ const HOTFIX = new RegExp(`^hotfix/${NAME}$`);
 const CHANGESET_RELEASE = new RegExp(`^changeset-release/${NAME}$`);
 const DEPENDABOT = /^dependabot\//;
 const MAIN = /^main$/;
+
+/** Names that open a door here. Any case: GitHub's workflow expressions compare without it. */
+const RESERVED = /^(?:train|wagon|dependabot|batch|release|changeset-release|hotfix)\//i;
 
 const JOINS: Readonly<Record<string, readonly RegExp[]>> = {
   dev: [FEATURE, FIX, DEPENDABOT, TRAIN, DEPENDABOT_TRAIN, MAIN],
@@ -99,13 +105,24 @@ export const isTrain = (branch: string): boolean => TRAIN.test(branch) || isDepe
  *
  * @param head - The branch to merge.
  * @param base - The branch it targets.
+ * @param fork - Whether the branch is in someone else's copy of the repository.
  * @returns What is wrong and how to fix it, `undefined` when the pull request follows gitflow.
  *
  * @example
  * gitflowProblem('feature/series', 'dev'); // undefined
  * gitflowProblem('feature/series', 'main'); // '"feature/series" cannot join "main": …'
+ * gitflowProblem('patch-1', 'dev', true); // undefined
  */
-export function gitflowProblem(head: string, base: string): string | undefined {
+export function gitflowProblem(head: string, base: string, fork = false): string | undefined {
+  if (fork) {
+    if (base !== 'dev' && !TRAIN.test(base))
+      return `"${head}" cannot join "${base}": a fork's pull request targets "dev" (gh pr edit --base dev).`;
+
+    return RESERVED.test(head)
+      ? `"${head}" cannot join "${base}": this repository uses that prefix for its own branches. Any other name will do.`
+      : undefined;
+  }
+
   const joining = TRAIN.test(base) ? PASSENGERS : isDependabotTrain(base) ? UPDATES : JOINS[base];
 
   if (joining === undefined) return `"${base}" takes no pull request: target "dev", or "main" for a batch.`;
@@ -133,13 +150,13 @@ export function gitflowProblem(head: string, base: string): string | undefined {
 }
 
 if (import.meta.main) {
-  const [head, base] = process.argv.slice(2);
+  const [head, base, option] = process.argv.slice(2);
 
-  if (head === undefined || base === undefined) {
-    process.stderr.write('Usage: node tooling/gitflow.ts <branch to merge> <branch it targets>\n');
+  if (head === undefined || base === undefined || (option !== undefined && option !== '--fork')) {
+    process.stderr.write('Usage: node tooling/gitflow.ts <branch to merge> <branch it targets> [--fork]\n');
     process.exitCode = 2;
   } else {
-    const problem = gitflowProblem(head, base);
+    const problem = gitflowProblem(head, base, option === '--fork');
 
     if (problem !== undefined) {
       process.stderr.write(`${problem}\n`);

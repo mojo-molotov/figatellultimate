@@ -137,11 +137,15 @@ it('keeps ignored notes, nested checkouts and a detached rebase when deleting me
   });
 
   const git = (cwd: string, ...args: string[]) =>
-    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], {
-      cwd,
-      encoding: 'utf8',
-      stdio: 'pipe',
-    }).trim();
+    execFileSync(
+      'git',
+      ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args],
+      {
+        cwd,
+        encoding: 'utf8',
+        stdio: 'pipe',
+      },
+    ).trim();
 
   git(root, 'init', '-b', 'dev');
   git(root, 'init', '--bare', join(root, 'origin.git'));

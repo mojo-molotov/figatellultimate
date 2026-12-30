@@ -4,7 +4,7 @@ Both `dev` (what comes next) and `main` (what is stable, published or not) are p
 
 ## Protected branches
 
-- **`dev`**: accepts pull requests from `feature/<name>` and `fix/<name>` branches (lowercase letters, digits, hyphens) once a `train/<date>` carries them (a fix made on the train itself is a `wagon/<name>`, which joins that train alone), from Dependabot on a `train/dependabot-<date>` of its own, or back-merges from `main`.
+- **`dev`**: accepts pull requests from `feature/<name>` and `fix/<name>` branches (lowercase letters, digits, hyphens) once a `train/<date>` carries them (a fix made on the train itself is a `wagon/<name>`, which joins that train alone), from Dependabot on a `train/dependabot-<date>` of its own, or back-merges from `main`. A fork's branch keeps its own name, unless it takes one reserved here.
 - **`main`**: accepts `batch/<date>`, `release/<version>`, `changeset-release/*` and `hotfix/<name>`, never `dev` itself.
 
 Direct pushes (`non_fast_forward`), force pushes, and branch deletions (`deletion`) are disabled on both branches, with no bypass actors (`bypass_actors: []`), including for administrators. `required_linear_history` is intentionally **not** enabled because `train/*`, `batch/*`, and `main` back-merges use merge commits.
@@ -19,7 +19,7 @@ Direct pushes (`non_fast_forward`), force pushes, and branch deletions (`deletio
 | `Test (ubuntu-latest, Node 26)`                 | Verifies unit, integration, and tooling suites on Linux with Node 26.                                                                             |
 | `Test (windows-latest, Node 24)`                | Verifies cross-platform behavior on Windows with Node 24.                                                                                         |
 | `Test (windows-latest, Node 26)`                | Verifies cross-platform behavior on Windows with Node 26.                                                                                         |
-| `Gitflow (branch rules)`                        | Enforces branch naming (`feature/*` / `fix/*` / `wagon/*`) and target branch rules (`dev` / `train/*` / `main`) on pull requests (skipped on direct post-merge pushes).   |
+| `Gitflow (branch rules)`                        | Enforces branch naming (`feature/*` / `fix/*` / `wagon/*`, a fork's branch aside) and target branch rules (`dev` / `train/*` / `main`) on pull requests (skipped on direct post-merge pushes).   |
 
 `dev` requires two statuses more. They are given only to what may join it, so that GitHub holds any other merge there, in yellow:
 
