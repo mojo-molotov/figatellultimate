@@ -18,6 +18,8 @@
  *       answers the train's own review, which could otherwise never end.
  *     - The local branch is left alone: `gh --delete-branch` deletes it without looking at commits nobody pushed.
  *       GitHub deletes its own copy, and the gitflow skill says what to compare before deleting the machine's.
+ *     - A fork's pull request boards under its author's branch name and commit titles. Its title becomes the commit's
+ *       on `dev`, so that one follows the convention: a maintainer corrects it, not the author.
  *     - The merge is pinned to the head the checks ran on: a commit pushed meanwhile makes GitHub refuse it.
  *
  * Invariants, checked by `__tests__/train.test.ts`:
@@ -34,11 +36,14 @@
  *     - The review of the train and its merge into `dev` are `tooling/train-merge.ts`'s.
  */
 import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
 
 import * as v from 'valibot';
 
 import { gitflowProblem, isDependabotTrain } from './gitflow.ts';
 import { trustProblems } from './pr-trust.ts';
+
+const ROOT = join(import.meta.dirname, '..');
 
 /** Pull requests a train carries at most, its wagons aside. */
 export const MAX_PASSENGERS = 5;
@@ -61,6 +66,8 @@ export interface Boarding {
   /** The branch to board. */
   readonly head: string;
   readonly train: string;
+  /** Whether the branch is in someone else's copy of the repository. */
+  readonly fork: boolean;
   readonly checks: readonly Check[];
   /** Whether the head to merge was given as the one that was read. */
   readonly read: boolean;
@@ -115,6 +122,7 @@ export function checkProblems(checks: readonly Check[]): readonly string[] {
 export function boardingProblems({
   head,
   train,
+  fork,
   checks,
   read,
   files,
@@ -122,7 +130,7 @@ export function boardingProblems({
   trainFiles,
 }: Boarding): readonly string[] {
   const problems: string[] = [];
-  const branch = gitflowProblem(head, train);
+  const branch = gitflowProblem(head, train, fork);
 
   if (branch !== undefined) problems.push(branch);
 
@@ -222,13 +230,36 @@ const pullRequest = v.object({
   baseRefName: v.string(),
   headRefName: v.string(),
   headRefOid: v.pipe(v.string(), v.length(40)),
+  isCrossRepository: v.boolean(),
+  title: v.string(),
 });
 
 const viewOf = (gh: Gh, number: string): v.InferOutput<typeof pullRequest> =>
   v.parse(
     pullRequest,
-    JSON.parse(read(gh, ['pr', 'view', number, '--json', 'state,baseRefName,headRefName,headRefOid'])),
+    JSON.parse(
+      read(gh, ['pr', 'view', number, '--json', 'state,baseRefName,headRefName,headRefOid,isCrossRepository,title']),
+    ),
   );
+
+/** The commit a fork's pull request leaves on the train: GitHub would take a lone commit's title, which nothing checked. */
+const subjectOf = (number: string, title: string): string => `${title} (#${number})`;
+
+function titleProblems(number: string, title: string): readonly string[] {
+  const { status, stdout, error } = spawnSync(process.execPath, [join(ROOT, 'node_modules/@commitlint/cli/cli.js')], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    input: subjectOf(number, title),
+  });
+
+  if (error !== undefined) throw new Error(`commitlint could not run: ${error.message}`);
+
+  return status === 0
+    ? []
+    : [
+        `Its title becomes a commit of dev and must follow the convention. Correct it for its author: gh pr edit ${number} --title "<type>(<scope>): <summary>"\n${stdout.trim()}`,
+      ];
+}
 
 /** Outcome of boarding a batch of pull requests on a train. */
 export interface BatchResult {
@@ -275,6 +306,7 @@ function mergePullRequest(
   train: string,
   baseRefName: string,
   headRefOid: string,
+  subject: string | undefined,
   gh: Gh,
 ): readonly string[] {
   const target = (base: string): Answer => gh(['pr', 'edit', number, '--base', base]);
@@ -282,7 +314,15 @@ function mergePullRequest(
 
   const merged =
     targeted === undefined || targeted.status === 0
-      ? gh(['pr', 'merge', number, '--squash', '--match-head-commit', headRefOid])
+      ? gh([
+          'pr',
+          'merge',
+          number,
+          '--squash',
+          '--match-head-commit',
+          headRefOid,
+          ...(subject === undefined ? [] : ['--subject', subject]),
+        ])
       : undefined;
 
   const refused =
@@ -345,6 +385,7 @@ export function boardBatch(
     readonly baseRefName: string;
     readonly headRefName: string;
     readonly headRefOid: string;
+    readonly subject: string | undefined;
   }
 
   const candidates: Candidate[] = [];
@@ -366,7 +407,7 @@ export function boardBatch(
   let cumulativeTrainFiles: string[] = [];
 
   for (const number of numbers) {
-    const { state, baseRefName, headRefName, headRefOid } = viewOf(gh, number);
+    const { state, baseRefName, headRefName, headRefOid, isCrossRepository: fork, title } = viewOf(gh, number);
 
     if (state !== 'OPEN') {
       failed.push({ number, problems: [`It is ${state.toLowerCase()} already, its target being ${baseRefName}.`] });
@@ -418,12 +459,14 @@ export function boardBatch(
       ...boardingProblems({
         head: headRefName,
         train,
+        fork,
         checks: checksOf(gh, number),
         read: sha !== undefined,
         files,
         passengers: cumulativePassengers,
         trainFiles: cumulativeTrainFiles,
       }),
+      ...(fork ? titleProblems(number, title) : []),
       ...trustProblems(number, headRefOid, (args) => read(gh, args)),
     ];
 
@@ -437,7 +480,13 @@ export function boardBatch(
       cumulativeTrainFiles.push(...files);
     }
 
-    candidates.push({ number, baseRefName, headRefName, headRefOid });
+    candidates.push({
+      number,
+      baseRefName,
+      headRefName,
+      headRefOid,
+      subject: fork ? subjectOf(number, title) : undefined,
+    });
   }
 
   if (failed.length > 0) return { boarded: [], failed };
@@ -445,7 +494,14 @@ export function boardBatch(
   const boarded: string[] = [];
 
   for (const candidate of candidates) {
-    const problems = mergePullRequest(candidate.number, train, candidate.baseRefName, candidate.headRefOid, gh);
+    const problems = mergePullRequest(
+      candidate.number,
+      train,
+      candidate.baseRefName,
+      candidate.headRefOid,
+      candidate.subject,
+      gh,
+    );
 
     if (problems.length > 0) return { boarded, failed: [{ number: candidate.number, problems }] };
 

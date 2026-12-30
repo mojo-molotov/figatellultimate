@@ -433,7 +433,10 @@ describe('GitHub Actions', () => {
     const changesets = /\n {6}- name: Changesets\n([\s\S]*?)\n {6}- name:/.exec(ci)?.[1] ?? '';
 
     expect(changesets).toContain("!startsWith(github.event.pull_request.head.ref, 'changeset-release/')");
-    expect(changesets).toContain("!(github.head_ref == 'main' && github.base_ref == 'dev')");
+    // This repository's own main alone: a fork can call its branch the same.
+    expect(changesets).toContain(
+      "!(github.head_ref == 'main' && github.base_ref == 'dev' && github.event.pull_request.head.repo.full_name == github.repository)",
+    );
 
     // A train's pull requests had both checks one by one, on commits GitHub has squashed since.
     const messages = /\n {6}- name: Conventional commits\n([\s\S]*?)\n\n/.exec(ci)?.[1] ?? '';
