@@ -116,7 +116,13 @@ When a site has French and English pages for the same content:
 
 ## 6. Long pages
 
-A long reference page is not a fault, and length alone is never a reason to split it: one page is searched, linked and read in one place. What makes it tiring is an order with no reason, the « fourre-tout ». The configuration page's 21 sections were each right, yet they mixed the site's settings with the collections' options, and drafts hid under a table of options.
+**Past 3,000 words, code included, a page is cut by subject**, in both languages, without waiting to be asked: a reader looks for one option among twenty sections. `example-docs.test.ts` refuses a longer one. What is about to go over is cut in the pull request that adds to it, never trimmed of facts to fit.
+
+- **Cut where a part is read by itself**: each page answers one question, under a title of its own. Two halves of one task stay together.
+- **The old address still opens**: its page stays, and names the new ones under the old anchors, since what follows `#` never reaches a server and no redirect can sort the sections. With the overview, it is the only page to link others of the documentation. The first cut writes that exception in `example-docs.test.ts`.
+- **The reading order, the search, the published skill and the READMEs** follow the parts to their new page.
+
+Under that length, what makes a page tiring is an order with no reason, the « fourre-tout ». The configuration page's 21 sections were each right, yet they mixed the site's settings with the collections' options, and drafts hid under a table of options.
 
 **Find the thread first.** Ask what the reader's thing goes through, and order the sections along it. For the configuration it is a document: where it is stored (locales, collections, files), its address (URLs, routes), what it holds (metadata, MDX, code, images), what ties it to the others (taxonomies, related entries, folder pages, navigation), what is published of it (drafts, deindexing, LLMs). An order by package, by date of addition or by the option's place in the types is the tool's, not the reader's.
 
