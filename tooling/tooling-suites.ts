@@ -52,7 +52,6 @@ export const TOOLING_SUITES: Readonly<Record<string, readonly string[]>> = {
     'tooling/__tests__/gitflow-report.test.ts',
     'tooling/__tests__/graph-snapshots.test.ts',
     'tooling/__tests__/history-recovery.test.ts',
-    'tooling/__tests__/image-viewer.test.ts',
     'tooling/__tests__/issue-audit.test.ts',
     'tooling/__tests__/issue-readiness.test.ts',
     'tooling/__tests__/issue-template-review.test.ts',

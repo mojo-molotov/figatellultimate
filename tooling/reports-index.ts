@@ -36,7 +36,7 @@
  *       The button under the table stops it, as on the other reports (`report-motion.ts`): the page's one script.
  *     - Markdown reports are rendered here for their subset (headings, lists, tables, code, images, links and bold),
  *       escaped, in the same look. The page's own images, alone on their lines, are figures: one is shown whole,
- *       several are a gallery, and a click enlarges them (`image-viewer.ts`). A report's results are the counts its
+ *       several are a gallery, and each links to its original image. A report's results are the counts its
  *       producer gives, never read from its text, which changes with its wording.
  *       A run's page, metadata and assets are stored together; the newest run supplies the root's page and metadata.
  *     - A Markdown family keeps the number of runs its workflow gives (`keep`), each with its own page
@@ -87,7 +87,6 @@ import { DATA_FILE, dashboardData, GAUGE_COLORS, gaugeTone, hoverOnly, runDate }
 import { graphArchive } from './dashboards/graph-snapshots.ts';
 import { roadmapCompletion } from './dashboards/roadmap.ts';
 import { isLighthouseImagesHeading } from './lighthouse-images.ts';
-import { IMAGE_VIEWER_HTML, IMAGE_VIEWER_STYLE } from './image-viewer.ts';
 import {
   buildCiDigest,
   buildGitflowDigest,
@@ -814,7 +813,7 @@ const inline = (text: string): string =>
 /** An image published with the page, alone on its line: a figure, its text as the caption; one alone takes the page's width, several a gallery. */
 const IMAGE_LINE = /^!\[([^\]]*)\]\(((?![a-z][a-z\d+.-]*:|\/\/)[^)\s]+)\)$/i;
 
-const figure = (line: string, family: string | undefined): string => {
+const figure = (line: string): string => {
   const [, label = '', href = ''] = IMAGE_LINE.exec(line) ?? [];
   const safe = safeHref(href);
 
@@ -822,9 +821,8 @@ const figure = (line: string, family: string | undefined): string => {
 
   const [name = '', detail] = label.split(/: (.*)/s);
   const caption = `<strong>${escape(name)}</strong>${detail === undefined ? '' : ` <span>${escape(detail)}</span>`}`;
-  const interactive = family === 'arch-graphs' && /^files\/[a-z\d-]+\.svg$/.test(safe) ? ' data-interactive-graph' : '';
 
-  return `<figure><a href="${escape(safe)}"${interactive}><img src="${escape(safe)}" alt="${escape(label)}" loading="lazy"></a><figcaption>${caption}</figcaption></figure>`;
+  return `<figure><a href="${escape(safe)}"><img src="${escape(safe)}" alt="${escape(label)}" loading="lazy"></a><figcaption>${caption}</figcaption></figure>`;
 };
 
 const cells = (line: string): string[] =>
@@ -1083,7 +1081,7 @@ export function renderMarkdownPage(
     } else if (IMAGE_LINE.test(line)) {
       const figures: string[] = [];
 
-      for (; i < lines.length && IMAGE_LINE.test(lines[i] ?? ''); i++) figures.push(figure(lines[i] ?? '', family));
+      for (; i < lines.length && IMAGE_LINE.test(lines[i] ?? ''); i++) figures.push(figure(lines[i] ?? ''));
 
       i--;
       html.push(`<div class="${figures.length === 1 ? 'plate' : 'gallery'}">${figures.join('')}</div>`);
@@ -1094,7 +1092,6 @@ export function renderMarkdownPage(
 
   if (historyMode !== undefined) html.push(renderLighthouseHistory(history, historyMode));
 
-  const viewer = html.some((block) => block.includes('<figure><a'));
   const historyTooltips = html.some((block) => block.includes('class="history-chart"'));
 
   const hasBenchChart = html.some(
@@ -1107,9 +1104,9 @@ export function renderMarkdownPage(
 
   return page(
     numbered(title),
-    `<div class="report-topbar"><p class="parent-link"><a href="${escape(safeBack)}">../</a> <span class="muted">Parent Directory</span></p>${REPORT_THEME_BUTTON}</div>\n${html.join('\n')}${previousRuns(previous)}\n${REPORT_THEME_SCRIPT}\n${REPORT_SHELL_SCRIPT}${viewer ? `\n${IMAGE_VIEWER_HTML}` : ''}${historyTooltips ? `\n${LIGHTHOUSE_HISTORY_TOOLTIPS}` : ''}${isRoadmap ? `\n${ROADMAP_HTML}` : ''}`,
+    `<div class="report-topbar"><p class="parent-link"><a href="${escape(safeBack)}">../</a> <span class="muted">Parent Directory</span></p>${REPORT_THEME_BUTTON}</div>\n${html.join('\n')}${previousRuns(previous)}\n${REPORT_THEME_SCRIPT}\n${REPORT_SHELL_SCRIPT}${historyTooltips ? `\n${LIGHTHOUSE_HISTORY_TOOLTIPS}` : ''}${isRoadmap ? `\n${ROADMAP_HTML}` : ''}`,
     FOOTER_HTML,
-    `${MARKDOWN_REPORT_STYLE}${REPORT_THEME_TOGGLE_STYLE}${REPORT_SHELL_STYLE}${hasBenchChart ? REPORT_CHART_STYLE : ''}${historyTooltips ? LIGHTHOUSE_HISTORY_STYLE : ''}${viewer ? IMAGE_VIEWER_STYLE : ''}${isRoadmap ? ROADMAP_STYLE : ''}`,
+    `${MARKDOWN_REPORT_STYLE}${REPORT_THEME_TOGGLE_STYLE}${REPORT_SHELL_STYLE}${hasBenchChart ? REPORT_CHART_STYLE : ''}${historyTooltips ? LIGHTHOUSE_HISTORY_STYLE : ''}${isRoadmap ? ROADMAP_STYLE : ''}`,
   );
 }
 

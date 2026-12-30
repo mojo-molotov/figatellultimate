@@ -93,7 +93,12 @@ describe('the dependency graphs', () => {
     expect(html).toContain('<h2>package by package</h2>');
     expect(html).toContain('alt="workspace"');
     expect(html).not.toContain('2 packages, 1 import');
-    expect(html.match(/ data-interactive-graph/g)).toHaveLength(3);
+
+    for (const name of ['workspace', 'core', 'ui']) {
+      expect(html).toContain(`<figure><a href="files/${name}.svg"><img src="files/${name}.svg"`);
+    }
+
+    expect(html).not.toContain('class="viewer"');
     expect(html).toContain('href="files/graphs.json"');
     expect(html).toContain('<span>Raw graphs (JSON)</span>');
     expect(html).toContain('href="files/architecture.md"');
