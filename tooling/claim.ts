@@ -9,6 +9,8 @@
  *                       └─ free ──> comment ──> read again ──┬─ another came first ──> refused
  *                                                            └─ held ──> an issue's card moves to In Progress
  *
+ * A renewal moves the card too: the command says to run it again when a step failed, and that step may be this one.
+ *
  * Exit codes: `0` held, released or free; `1` another session or a pull request has the work; `2` wrong arguments, or
  * GitHub could not be read or changed.
  *
@@ -54,7 +56,7 @@ const closingSchema = v.object({
     repository: v.object({
       issue: v.object({
         closedByPullRequestsReferences: v.object({
-          nodes: v.array(v.object({ number: v.number(), state: v.string() })),
+          nodes: v.array(v.object({ number: v.number(), state: v.string(), isCrossRepository: v.boolean() })),
         }),
       }),
     }),
@@ -78,9 +80,12 @@ export interface ClaimOutcome {
   readonly message: string;
 }
 
-function openPullRequestsOf(gh: Gh, issue: string): readonly number[] {
+function openPullRequestsOf(
+  gh: Gh,
+  issue: string,
+): readonly { readonly number: number; readonly isCrossRepository: boolean }[] {
   const query =
-    'query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issue(number: $number) { closedByPullRequestsReferences(first: 20) { nodes { number state } } } } }';
+    'query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issue(number: $number) { closedByPullRequestsReferences(first: 20) { nodes { number state isCrossRepository } } } } }';
 
   const answer = v.parse(
     closingSchema,
@@ -100,9 +105,7 @@ function openPullRequestsOf(gh: Gh, issue: string): readonly number[] {
     ),
   );
 
-  return answer.data.repository.issue.closedByPullRequestsReferences.nodes
-    .filter(({ state }) => state === 'OPEN')
-    .map(({ number }) => number);
+  return answer.data.repository.issue.closedByPullRequestsReferences.nodes.filter(({ state }) => state === 'OPEN');
 }
 
 /** Until when an issue waits for someone from outside: from the last time it was given the label. */
@@ -208,7 +211,9 @@ export function runClaim(
     if (pull !== undefined)
       return {
         exitCode: 1,
-        message: `#${String(pull)} is open for #${number}: claim it instead, pnpm claim ${String(pull)}`,
+        message: pull.isCrossRepository
+          ? `#${String(pull.number)}, from a fork, is open for #${number}: help it land, or ask the maintainer who goes on.`
+          : `#${String(pull.number)} is open for #${number}: claim it instead, pnpm claim ${String(pull.number)}`,
       };
   }
 
@@ -216,7 +221,7 @@ export function runClaim(
 
   const id = post(
     { action: 'claim', holder: session, hours },
-    `Session \`${session}\` works on this${place}. The claim ends ${String(hours)} h after this comment unless renewed.`,
+    `Session \`${session}\` works on this${place}. The claim lasts ${String(hours)} h from this comment, longer if the one it renews does.`,
   );
 
   const after = comments();
@@ -235,7 +240,7 @@ export function runClaim(
 
   const message = `This session holds #${number} until ${new Date(holder.until).toISOString()}.`;
 
-  if (target.pull || held !== undefined) return { exitCode: 0, message };
+  if (target.pull) return { exitCode: 0, message };
 
   const stuck = (reason: string): ClaimOutcome => ({
     exitCode: 2,

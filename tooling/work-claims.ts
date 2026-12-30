@@ -120,9 +120,15 @@ export function activeClaim(comments: readonly ClaimComment[], now: number): Act
 
     const at = Date.parse(comment.at);
 
-    if (held !== undefined && held.until > at && held.holder !== event.holder) continue;
+    const standing = held !== undefined && held.until > at ? held : undefined;
 
-    held = event.action === 'claim' ? { holder: event.holder, until: at + event.hours * HOUR } : undefined;
+    if (standing !== undefined && standing.holder !== event.holder) continue;
+
+    // A renewal never shortens a claim: the holder releases it for that.
+    held =
+      event.action === 'claim'
+        ? { holder: event.holder, until: Math.max(standing?.until ?? 0, at + event.hours * HOUR) }
+        : undefined;
   }
 
   return held !== undefined && held.until > now ? held : undefined;

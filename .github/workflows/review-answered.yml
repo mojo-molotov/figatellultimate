@@ -25,10 +25,12 @@ permissions: {}
 jobs:
   review-answered:
     name: Review answered
+    # A fork's `main` is a contribution like any other, not our back-merge.
     if: >-
       github.event.pull_request.state == 'open' &&
       github.event.pull_request.draft == false &&
       github.event.pull_request.base.ref == 'dev' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
       (startsWith(github.event.pull_request.head.ref, 'train/') || github.event.pull_request.head.ref == 'main')
     timeout-minutes: 5
     runs-on: ubuntu-latest

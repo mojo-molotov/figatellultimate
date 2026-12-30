@@ -53,6 +53,8 @@ export interface Pull {
   readonly number: number;
   readonly title: string;
   readonly head: string;
+  /** From a fork, a branch's name says nothing: its `main` is not ours. */
+  readonly fork: boolean;
   readonly base: string;
   readonly state: 'open' | 'merged' | 'closed';
   readonly isDraft: boolean;
@@ -164,7 +166,9 @@ export interface GitflowFacts {
 }
 
 /** What a pull request is, by its branch. */
-function kindOf(head: string): Kind {
+function kindOf(head: string, fork: boolean): Kind {
+  if (fork) return 'change';
+
   if (isTrain(head)) return 'train';
 
   if (head === 'main') return 'back-merge';
@@ -295,7 +299,7 @@ export function gitflowFacts(pulls: readonly Pull[], history: History, runs: Run
   const steps = shown
     .map((pull): Step => {
       const { number, sha, base, body } = pull;
-      const kind = kindOf(pull.head);
+      const kind = kindOf(pull.head, pull.fork);
       const commit = sha === null ? undefined : history.commits.get(sha);
       const review = reviewOf(body);
       const carrier = carriers.find((batch) => sha !== null && batch.sha !== sha && batch.brought.has(sha));
@@ -431,6 +435,7 @@ const pullSchema = v.object({
   isDraft: v.boolean(),
   mergeable: mergeableSchema,
   headRefName: v.string(),
+  isCrossRepository: v.boolean(),
   baseRefName: v.string(),
   createdAt: v.string(),
   mergedAt: v.nullable(v.string()),
@@ -459,7 +464,7 @@ const QUERY = `query($owner: String!, $name: String!, $after: String) {
     pullRequests(first: 100, after: $after, orderBy: { field: CREATED_AT, direction: ASC }) {
       pageInfo { hasNextPage endCursor }
       nodes {
-        number title body state isDraft mergeable headRefName baseRefName createdAt mergedAt closedAt additions
+        number title body state isDraft mergeable headRefName isCrossRepository baseRefName createdAt mergedAt closedAt additions
         deletions changedFiles mergeCommit { oid } closingIssuesReferences(first: 20) { nodes { number } }
         reviews { totalCount }
       }
@@ -556,6 +561,7 @@ export function readPulls(gh: Gh): readonly Pull[] {
         number: node.number,
         title: node.title,
         head: node.headRefName,
+        fork: node.isCrossRepository,
         base: node.baseRefName,
         state: node.state === 'OPEN' ? 'open' : node.state === 'MERGED' ? 'merged' : 'closed',
         isDraft: node.isDraft,

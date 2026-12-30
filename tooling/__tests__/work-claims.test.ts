@@ -110,7 +110,7 @@ function github({
   comments?: readonly ClaimComment[];
   pull?: boolean;
   state?: string;
-  closing?: readonly { number: number; state: string }[];
+  closing?: readonly { number: number; state: string; isCrossRepository: boolean }[];
   rival?: boolean;
   listed?: boolean;
   board?: boolean;
@@ -179,7 +179,7 @@ function github({
 }
 
 describe('runClaim', () => {
-  it('holds an issue against another session, moves its card once, then frees it', () => {
+  it('holds an issue against another session, and moves its card again on a renewal', () => {
     const { run, writes } = github();
 
     expect(run()).toMatchObject({ exitCode: 0 });
@@ -197,7 +197,8 @@ describe('runClaim', () => {
 
     expect(writes).toHaveLength(3);
     expect(run({ hours: 3 }).message).toContain('2026-12-30T13:00');
-    expect(writes).toHaveLength(4);
+    expect(writes.slice(4)).toEqual(writes.slice(1, 3));
+    expect(run().message).toContain('2026-12-30T13:00');
   });
 
   it('releases what it holds, and says so when there is nothing to release', () => {
@@ -229,7 +230,20 @@ describe('runClaim', () => {
 
   it.each<[string, Parameters<typeof github>[0], Partial<ClaimRequest>, number, string]>([
     ['a closed issue', { state: 'closed' }, {}, 1, 'closed'],
-    ['an issue that an open pull request closes', { closing: [{ number: 12, state: 'OPEN' }] }, {}, 1, 'claim 12'],
+    [
+      'an issue that an open pull request closes',
+      { closing: [{ number: 12, state: 'OPEN', isCrossRepository: false }] },
+      {},
+      1,
+      'claim 12',
+    ],
+    [
+      'an issue that a pull request from a fork closes',
+      { closing: [{ number: 12, state: 'OPEN', isCrossRepository: true }] },
+      {},
+      1,
+      'ask the maintainer',
+    ],
     [
       'an issue called again to people from outside less than 7 days ago',
       { called: ['2026-12-01T10:00:00Z', '2026-12-23T10:00:01Z'] },
@@ -256,7 +270,9 @@ describe('runClaim', () => {
   });
 
   it('claims an issue whose pull request was closed', () => {
-    expect(github({ closing: [{ number: 12, state: 'CLOSED' }] }).run()).toMatchObject({ exitCode: 0 });
+    expect(github({ closing: [{ number: 12, state: 'CLOSED', isCrossRepository: false }] }).run()).toMatchObject({
+      exitCode: 0,
+    });
   });
 
   it('never reports as held a claim GitHub does not list, nor hides a card that did not move', () => {
@@ -306,6 +322,7 @@ describe('the commands that board and merge', () => {
             headRefName: head,
             headRefOid: sha,
             isCrossRepository: false,
+            title: 'fix: keep the feed',
             body: '',
           }),
         );
@@ -324,5 +341,17 @@ describe('the commands that board and merge', () => {
     };
 
     expect(act(gh).join('\n')).toContain(`Session ${ANN} holds #7`);
+  });
+
+  it('board nothing on a train that another session holds', () => {
+    const held = github({ comments: [comment(1, 0, claim(ANN))] });
+
+    // Pull request 7 is the train's own; nothing is asked about its passenger.
+    const gh = (args: readonly string[]) =>
+      args.join(' ').startsWith('pr list --head train/2026-12-30 ')
+        ? { status: 0, stdout: '[{"number":7}]', stderr: '' }
+        : held.gh(args);
+
+    expect(board('8', 'train/2026-12-30', undefined, gh)).toEqual([expect.stringContaining(`Session ${ANN} holds #7`)]);
   });
 });
