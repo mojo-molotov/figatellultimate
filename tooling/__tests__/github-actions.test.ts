@@ -270,6 +270,8 @@ describe('GitHub Actions', () => {
     const mainParams: unknown = Reflect.get(Object(statusRuleOf(mainRuleset)), 'parameters');
 
     expect(reviewWorkflow).toMatch(/^ {4}name: Review answered$/m);
+    // A contribution from a fork's own `main` is no train: this check can only fail on it.
+    expect(reviewWorkflow).toContain('github.event.pull_request.head.repo.full_name == github.repository');
     expect(reviewWorkflow).toContain(
       'types: [opened, edited, synchronize, reopened, ready_for_review, assigned, unassigned]',
     );
@@ -647,6 +649,8 @@ describe('GitHub Actions', () => {
       };
 
       execFileSync('git', ['init', '-q'], { cwd: renameRepo, env: gitEnv });
+      // Never the developer's key: its agent runs out of memory when the whole gate runs at once.
+      execFileSync('git', ['config', 'commit.gpgsign', 'false'], { cwd: renameRepo, env: gitEnv });
       mkdirSync(join(renameRepo, 'tooling'), { recursive: true });
       mkdirSync(join(renameRepo, 'docs'), { recursive: true });
       writeFileSync(join(renameRepo, 'tooling', 'helper.ts'), 'export const value = 1;\n');

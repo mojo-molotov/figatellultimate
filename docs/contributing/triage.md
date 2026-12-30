@@ -157,12 +157,12 @@ Every session signs in as `@mojo-molotov`, so the assignee does not say which on
 
 | Command | Effect |
 | --- | --- |
-| `pnpm claim <n>` | Holds the work for 2 hours, or renews it. `--hours` takes 1 to 24. |
+| `pnpm claim <n>` | Holds the work for 2 hours, or renews it, never for less than it had left. `--hours` takes 1 to 24. |
 | `pnpm claim <n> --status` | Says who holds it. Writes nothing. |
 | `pnpm claim <n> --release` | Frees it. Only the holder can. |
 
 - The first claim wins. The others exit 1, and so does the claim of an issue that an open pull request closes.
-- `tooling/train.ts` and `tooling/train-merge.ts` refuse a pull request that another session holds. One that nobody claimed goes through.
+- `tooling/train.ts` and `tooling/train-merge.ts` refuse a pull request that another session holds, and boarding refuses a train that another one holds. What nobody claimed goes through.
 - An issue labeled `help wanted` is refused for its first 7 days with the label: it is [kept for people from outside](good-first-issues.md#kept-for-people-from-outside).
 - A claim ends by itself. To free the work of a lost session sooner, a maintainer deletes its claim comment. An agent never does.
 - Codex and Claude Code identify their sessions. For another tool, set `WORK_CLAIM_SESSION` to a name of its own. Only a hash of it is published.

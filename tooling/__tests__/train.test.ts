@@ -187,6 +187,7 @@ describe('board', () => {
 
   it.each([
     ['whose title is no commit’s', { title: 'Refuse --fix when a file has unstaged changes' }, 'gh pr edit 7 --title'],
+    ['whose title only looks like Git’s', { title: 'Revert the feed’s date format' }, 'gh pr edit 7 --title'],
     ['that borrows a name of ours', { head: 'wagon/review', base: TRAIN }, 'uses that prefix'],
   ])('changes nothing for a fork’s pull request %s', (_, answers, reason) => {
     const { pull, gh, merges } = github({ fork: true, ...answers });
@@ -270,7 +271,9 @@ describe('board', () => {
 
       if (command === 'api graphql') return ok(madeBy(pull.headRefOid));
 
-      if (command === 'pr list') return ok(JSON.stringify([{ number: 1, headRefName: 'feature/first' }]));
+      // The train has no pull request of its own yet.
+      if (command === 'pr list')
+        return ok(args.includes('--head') ? '[]' : JSON.stringify([{ number: 1, headRefName: 'feature/first' }]));
 
       if (
         args[0] === 'api' &&
@@ -376,7 +379,7 @@ describe('boardBatch', () => {
         return ok(madeBy(getPr(number).headRefOid));
       }
 
-      if (command === 'pr list') return ok(JSON.stringify(aboard));
+      if (command === 'pr list') return ok(args.includes('--head') ? '[]' : JSON.stringify(aboard));
 
       if (args[0] === 'api' && args[1]?.includes('/compare/') === true) {
         const oid = args[1].split('...')[1];

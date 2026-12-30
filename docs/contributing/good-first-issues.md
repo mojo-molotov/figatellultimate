@@ -19,7 +19,7 @@ Every labeled issue must include:
 1. **Files to touch:** exact paths (or directories) involved.
 2. **Commands to run:** exact local verification commands (e.g. `pnpm exec vitest run <path>`, `pnpm exec eslint <path> --max-warnings 0`, `pnpm format:check`).
 3. **Expected result:** clear, testable acceptance criteria matching the PR checks (including whether a changeset under `.changeset/` is needed).
-4. **Branch rule reminder:** topic branch named `feature/<name>` or `fix/<name>` targeting `dev`.
+4. **Branch rule reminder:** the pull request targets `dev`. From a fork, any branch name will do.
 
 ## Kept for people from outside
 
