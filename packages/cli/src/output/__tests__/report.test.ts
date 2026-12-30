@@ -14,6 +14,22 @@ const missingTitle = (sourcePath: string): Diagnostic => ({
 });
 
 describe('report', () => {
+  it('distinguishes a missing anchor from a missing page', () => {
+    expect(
+      explain({
+        code: 'dead-link',
+        severity: 'warning',
+        collection: 'blog',
+        sourcePath: 'news.mdx',
+        data: { link: '/docs#instal', fragment: 'instal' },
+        suggestions: ['#install'],
+      }),
+    ).toEqual({
+      message: 'the link to "/docs#instal" points to a missing anchor',
+      hint: 'did you mean "#install"?',
+    });
+  });
+
   it('explains a diagnostic with where, why and how to fix it', () => {
     expect(
       explain({

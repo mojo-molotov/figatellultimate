@@ -188,5 +188,5 @@ export async function deadLinksOf(
 
   const app = await appRoutesOf(config, directory);
 
-  return dead.filter(({ data }) => !app.answers(data.link));
+  return dead.filter(({ data }) => data.fragment !== undefined || !app.answers(data.link));
 }
