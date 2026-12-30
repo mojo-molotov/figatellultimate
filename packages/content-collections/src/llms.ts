@@ -42,6 +42,7 @@ import { unified } from 'unified';
 import type { MdxEvaluation } from '@figatellultimate/core';
 
 import type { MdxPlugin } from './mdx.js';
+export { remarkCitations } from './footnotes.js';
 import { mdxText, readMdxValue, UNKNOWN } from './mdx-literals.js';
 
 /** A component's props as written in the content, with expressions evaluated in isolation. */

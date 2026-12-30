@@ -3,6 +3,7 @@ import remarkGfm from 'remark-gfm';
 import { expect, it } from 'vitest';
 
 import type { HastNode } from '../headings.js';
+import { llmsMarkdownOf, remarkCitations } from '../llms.js';
 import { createMdxTransform, type CacheFn } from '../mdx.js';
 
 const page = {
@@ -73,6 +74,69 @@ it('rejects unknown citations, including inherited names', async () => {
   });
 
   await expect(transform({ ...page, content: '[@constructor]' }, { cache })).rejects.toThrow('constructor');
+});
+
+/** The headings, the tags and the text of a page that may cite these sources. */
+async function rendered(content: string) {
+  let nodes: HastNode[] = [];
+
+  const transform = createMdxTransform({
+    compile: compileMDX,
+    remarkPlugins: [remarkGfm],
+    footnotes: () => ({
+      label: 'Notes',
+      backLabel: 'Back',
+      bibliography: { a: 'Atlas', müller2020: 'Müller', 'doi/10.1+x y': 'Paper' },
+    }),
+    rehypePlugins: [
+      () => (root: HastNode) => {
+        nodes = descendants(root);
+      },
+    ],
+  });
+
+  const { headings } = await transform({ ...page, content }, { cache });
+
+  return { headings, nodes, text: nodes.map((node) => node.value ?? '').join('') };
+}
+
+it('cites a key of any alphabet, and refuses a marker that would reach the reader', async () => {
+  const { text } = await rendered('[@müller2020] and [@doi/10.1+x y].');
+
+  expect(text).toContain('Müller');
+  expect(text).toContain('Paper');
+  expect(text).not.toContain('[@');
+
+  for (const marker of ['[@muller2020]', '[@]', '[@a *b*]']) await expect(rendered(marker)).rejects.toThrow('[@');
+});
+
+it('leaves an escaped marker as it is, beside one that cites', async () => {
+  const { text } = await rendered('> Write \\[@a] or \\[@everyone]\n> to cite [@a].');
+
+  expect(text).toContain('Write [@a] or [@everyone]\nto cite 1.');
+  expect(text).toContain('Atlas');
+});
+
+it('cites nothing inside a component that is a link', async () => {
+  const { nodes, text } = await rendered('<Card href="/x">See [@a]</Card> <Note>See [@a]</Note>');
+
+  expect(text).toContain('See [@a]');
+  expect(nodes.filter((node) => node.properties?.['dataFootnoteRef'] !== undefined)).toHaveLength(1);
+});
+
+it('keeps the numbers of the notes out of the headings and their anchors', async () => {
+  const { headings } = await rendered('First[^n].\n\n## Relief [@a]\n\n## Rivers[^n]\n\n[^n]: Note.');
+
+  expect(headings).toEqual([
+    { id: 'relief', text: 'Relief', depth: 2 },
+    { id: 'rivers', text: 'Rivers', depth: 2 },
+  ]);
+});
+
+it('gives the Markdown for LLMs the same sources', () => {
+  const markdown = llmsMarkdownOf('See [@a], not \\[@b].', { remarkPlugins: [[remarkCitations, { a: 'Atlas' }]] });
+
+  expect(markdown).toBe('See [^citation-1], not \\[@b].\n\n[^citation-1]: Atlas\n');
 });
 
 it('keys cached pages by their labels and source data', async () => {

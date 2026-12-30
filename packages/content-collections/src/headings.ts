@@ -4,6 +4,7 @@
  *
  * Invariants, checked by `headings.test.ts`:
  *     - Ids unique per document, an existing id kept.
+ *     - A footnote's number is no part of a heading's text nor of its id: it changes with the notes above it.
  *     - Empty headings out, and the hidden label GFM writes above the footnotes; the others in document order.
  */
 import type { Heading } from '@figatellultimate/toc';
@@ -22,9 +23,12 @@ export interface HastNode {
 
 const HEADING = /^h([1-6])$/;
 
-/** A node's text, as a reader sees it: every text node below it, joined. */
-const textOf = (node: HastNode): string =>
-  node.type === 'text' ? (node.value ?? '') : (node.children ?? []).map(textOf).join('');
+/** A node's text, as a reader sees it: every text node below it, joined, the numbers of the footnotes aside. */
+const textOf = (node: HastNode): string => {
+  if (node.properties?.['dataFootnoteRef'] !== undefined) return '';
+
+  return node.type === 'text' ? (node.value ?? '') : (node.children ?? []).map(textOf).join('');
+};
 
 /**
  * A rehype plugin for the MDX compilation: the headings' ids, and the headings themselves.
