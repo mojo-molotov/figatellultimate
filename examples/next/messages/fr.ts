@@ -467,7 +467,7 @@ export const journey = {
           },
           {
             mood: 'smug',
-            text: 'Sous «\u00a0Couleurs\u00a0», cliquez sur Maquis, puis sur Scandola. Regardez le bouton «\u00a0Créer mon site\u00a0».',
+            text: 'Sous «\u00a0Couleurs\u00a0», cliquez sur Maquis, puis sur Scandola.',
           },
           {
             mood: 'winking',

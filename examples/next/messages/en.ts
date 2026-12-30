@@ -470,7 +470,7 @@ export const journey = {
           },
           {
             mood: 'smug',
-            text: 'Under Colors, click Maquis, then Scandola. Watch the button that invites you to create your site.',
+            text: 'Under Colors, click Maquis, then Scandola.',
           },
           {
             mood: 'winking',
