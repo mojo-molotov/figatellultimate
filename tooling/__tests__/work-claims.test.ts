@@ -105,6 +105,7 @@ function github({
   rival = false,
   listed = true,
   board: onBoard = true,
+  called = [],
 }: {
   comments?: readonly ClaimComment[];
   pull?: boolean;
@@ -113,6 +114,8 @@ function github({
   rival?: boolean;
   listed?: boolean;
   board?: boolean;
+  /** When the issue was given `help wanted`. */
+  called?: readonly string[];
 } = {}) {
   const list = [...comments];
   const writes: string[] = [];
@@ -135,7 +138,10 @@ function github({
     if (call.includes('/issues/7/comments'))
       return { status: 0, stdout: list.map((entry) => JSON.stringify(entry)).join('\n'), stderr: '' };
 
-    if (call.includes('/issues/7 ')) return ok({ state, pull });
+    if (call.includes('/issues/7 '))
+      return ok({ state, pull, labels: called.length > 0 ? ['bug', 'help wanted'] : ['bug'] });
+
+    if (call.includes('/issues/7/events')) return { status: 0, stdout: `${called.join('\n')}\n`, stderr: '' };
 
     if (call.includes('closedByPullRequestsReferences'))
       return ok({ data: { repository: { issue: { closedByPullRequestsReferences: { nodes: closing } } } } });
@@ -224,6 +230,13 @@ describe('runClaim', () => {
   it.each<[string, Parameters<typeof github>[0], Partial<ClaimRequest>, number, string]>([
     ['a closed issue', { state: 'closed' }, {}, 1, 'closed'],
     ['an issue that an open pull request closes', { closing: [{ number: 12, state: 'OPEN' }] }, {}, 1, 'claim 12'],
+    [
+      'an issue called again to people from outside less than 7 days ago',
+      { called: ['2026-12-01T10:00:00Z', '2026-12-23T10:00:01Z'] },
+      {},
+      1,
+      'until 2026-12-30T10:00:01',
+    ],
     ['a session nothing identifies', {}, { session: undefined }, 2, 'WORK_CLAIM_SESSION'],
     ['too many hours', {}, { hours: 25 }, 2, 'Usage'],
     ['hours that are no number', {}, { hours: Number('x') }, 2, 'Usage'],
@@ -236,6 +249,10 @@ describe('runClaim', () => {
     expect(refused.exitCode).toBe(exitCode);
     expect(refused.message).toContain(reason);
     expect(writes).toEqual([]);
+  });
+
+  it('claims an issue nobody from outside took in 7 days', () => {
+    expect(github({ called: ['2026-12-23T10:00:00Z'] }).run()).toMatchObject({ exitCode: 0 });
   });
 
   it('claims an issue whose pull request was closed', () => {

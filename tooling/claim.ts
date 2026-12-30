@@ -15,6 +15,7 @@
  * Invariants, checked by `__tests__/work-claims.test.ts`:
  *     - Success means that the claim was read back from GitHub and stands.
  *     - An issue that an open pull request closes is not claimed: the pull request is.
+ *     - An issue labeled `help wanted` is left to people from outside for its first 7 days with that label.
  *     - A card that does not move is reported, and the claim that succeeded is kept.
  *
  * Limitations:
@@ -40,9 +41,13 @@ import {
 
 const DEFAULT_HOURS = 2;
 
+/** The label that keeps an issue for people from outside, and for how long. */
+const OPEN_CALL = 'help wanted';
+const OPEN_CALL_DAYS = 7;
+
 const USAGE = `Usage: pnpm claim <issue or pull request> [--hours <1-${String(MAX_CLAIM_HOURS)}> | --release | --status]`;
 
-const targetSchema = v.object({ state: v.string(), pull: v.boolean() });
+const targetSchema = v.object({ state: v.string(), pull: v.boolean(), labels: v.array(v.string()) });
 
 const closingSchema = v.object({
   data: v.object({
@@ -98,6 +103,22 @@ function openPullRequestsOf(gh: Gh, issue: string): readonly number[] {
   return answer.data.repository.issue.closedByPullRequestsReferences.nodes
     .filter(({ state }) => state === 'OPEN')
     .map(({ number }) => number);
+}
+
+/** Until when an issue waits for someone from outside: from the last time it was given the label. */
+function reservedUntil(gh: Gh, issue: string): number {
+  const given = read(gh, [
+    'api',
+    '--paginate',
+    `repos/{owner}/{repo}/issues/${issue}/events?per_page=100`,
+    '--jq',
+    `.[] | select(.event == "labeled" and .label.name == "${OPEN_CALL}") | .created_at`,
+  ])
+    .split(/\r?\n/)
+    .filter((line) => line !== '')
+    .map((line) => Date.parse(line));
+
+  return Math.max(...given) + OPEN_CALL_DAYS * 24 * 60 * 60 * 1000;
 }
 
 /**
@@ -162,13 +183,26 @@ export function runClaim(
   const target = v.parse(
     targetSchema,
     JSON.parse(
-      read(gh, ['api', `repos/{owner}/{repo}/issues/${number}`, '--jq', '{state, pull: (.pull_request != null)}']),
+      read(gh, [
+        'api',
+        `repos/{owner}/{repo}/issues/${number}`,
+        '--jq',
+        '{state, pull: (.pull_request != null), labels: [.labels[].name]}',
+      ]),
     ),
   );
 
   if (target.state !== 'open') return { exitCode: 1, message: `#${number} is ${target.state}: nothing to claim.` };
 
   if (!target.pull && held === undefined) {
+    const reserved = target.labels.includes(OPEN_CALL) ? reservedUntil(gh, number) : 0;
+
+    if (reserved > Date.now())
+      return {
+        exitCode: 1,
+        message: `#${number} is kept for people from outside until ${new Date(reserved).toISOString()}. If it cannot wait, the maintainer removes "${OPEN_CALL}".`,
+      };
+
     const [pull] = openPullRequestsOf(gh, number);
 
     if (pull !== undefined)

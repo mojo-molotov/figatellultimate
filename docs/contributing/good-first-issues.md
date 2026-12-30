@@ -21,6 +21,13 @@ Every labeled issue must include:
 3. **Expected result:** clear, testable acceptance criteria matching the PR checks (including whether a changeset under `.changeset/` is needed).
 4. **Branch rule reminder:** topic branch named `feature/<name>` or `fix/<name>` targeting `dev`.
 
+## Kept for people from outside
+
+Give a prepared issue both `good first issue` and `help wanted`. For 7 days from the second label, `pnpm claim` refuses it to our agent sessions, which would otherwise fix it within hours. After that, anyone may take it.
+
+- Never label a security fault, or anything that is broken for users now: it cannot wait 7 days.
+- If one becomes urgent meanwhile, a maintainer removes `help wanted`. An agent never does.
+
 ## Review cadence
 
 Maintainers review the `good first issue` queue when triaging milestones:
