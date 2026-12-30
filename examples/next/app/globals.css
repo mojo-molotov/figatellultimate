@@ -252,16 +252,15 @@ main:has([data-slot='journey-bar']) {
   text-align: center;
 }
 [data-slot='journey-step']#intro {
-  --step-column: 76rem;
+  --step-column: min(94vw, 90rem);
 
-  padding-block: clamp(1.75rem, 4vw, 3.25rem) var(--step-pad);
+  padding-block: clamp(1.75rem, 4vw, 3.25rem) clamp(2.5rem, 5vw, 4rem);
 }
 [data-slot='home-hero'] {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: clamp(1.75rem, 3.5vw, 3.5rem);
+  gap: clamp(1.75rem, 3.5vw, 4rem);
   align-items: center;
-  max-width: 76rem;
   margin-inline: auto;
 }
 [data-slot='home-hero-copy'] {
@@ -296,7 +295,7 @@ main:has([data-slot='journey-bar']) {
 }
 @media (min-width: 1024px) {
   [data-slot='home-hero'] {
-    grid-template-columns: minmax(22rem, 1.06fr) minmax(24rem, 1fr);
+    grid-template-columns: minmax(26rem, 1.32fr) minmax(22rem, 0.9fr);
     text-align: start;
   }
   [data-slot='home-hero-copy'] {
@@ -327,7 +326,7 @@ main:has([data-slot='journey-bar']) {
   }
 }
 [data-slot='home-hero-tv'] {
-  width: min(100%, 34rem);
+  width: min(100%, 52rem);
   margin-inline: auto;
 }
 [data-slot='hero-tv-bezel'] {
@@ -661,9 +660,17 @@ main:has([data-slot='journey-bar']) {
     background: linear-gradient(115deg, transparent 40%, var(--wash));
   }
   [data-slot='journey-step']#intro {
-    min-height: calc(100svh - var(--fig-navbar-height, 3.25rem) - 3.375rem);
+    --step-column: min(94vw, 90rem);
+
     box-sizing: border-box;
+    padding-block: clamp(2.25rem, 4.5vh, 3.75rem) clamp(2.75rem, 5.5vh, 4.25rem);
     background: radial-gradient(ellipse at 50% 0%, var(--wash), transparent 75%);
+  }
+  :root[data-site-theme='scandola'] [data-slot='journey-step']#intro {
+    --step-column: min(96vw, 110rem);
+  }
+  :root[data-site-theme='scandola'] [data-slot='home-hero-tv'] {
+    width: min(100%, 60rem);
   }
   [data-slot='journey-bar'] {
     /*
@@ -1548,35 +1555,36 @@ main:has([data-slot='journey-bar']) {
   initial-value: 0;
 }
 @keyframes home-cta-spiral {
-  to {
+  0% {
+    --along: 0;
+  }
+  52%,
+  100% {
     --along: 1;
   }
 }
-/* Soft organic bubble pop-in at its corner, readable curved glide inward, then fade as it slides under the button. */
+/* Clockwise corner-by-corner relay: each bubble pops in, glides smoothly in over ~2.9 s, and overlaps softly with the next corner. */
 @keyframes home-cta-pop {
   0% {
     opacity: 0;
-    scale: 0.6;
+    scale: 0.65;
+  }
+  8% {
+    opacity: 1;
+    scale: 1.03;
   }
   16% {
     opacity: 1;
-    scale: 1.02;
-  }
-  30% {
-    opacity: 1;
     scale: 1;
   }
-  74% {
-    opacity: 0.94;
-    scale: 0.88;
+  42% {
+    opacity: 0.92;
+    scale: 0.86;
   }
-  94% {
-    opacity: 0.25;
-    scale: 0.62;
-  }
+  52%,
   100% {
     opacity: 0;
-    scale: 0.48;
+    scale: 0.5;
   }
 }
 [data-slot='home-cta-stage'] {
@@ -1657,7 +1665,7 @@ main:has([data-slot='journey-bar']) {
     /* Anchored on the button's center and layered UNDER mascot (2) and trigger (3) so bubbles curve cleanly under it. */
     display: block;
     position: absolute;
-    inset: auto auto 2.3rem 50%;
+    inset: auto auto 1.75rem 50%;
     z-index: 1;
     pointer-events: none;
     opacity: 0;
@@ -1677,34 +1685,33 @@ main:has([data-slot='journey-bar']) {
     line-height: 1.25;
     text-align: center;
     /*
-     * Four-corner curved spiral: each label originates in its own corner around the CTA, lingers readably while
-     * curving gently clockwise (+36 deg), then accelerates softly under the button. Bottom corners stay compact
-     * vertically so all four stay cleanly inside the hero viewport. Motion keeps running during the slow leave fade.
+     * Clockwise corner-by-corner relay (TL -> TR -> BR -> BL): each corner launches 1.4 s after the previous one,
+     * curving gently (+40 deg) inward over ~2.9 s so consecutive corners overlap smoothly without crowding all at once.
      */
-    --corner-angle: -154deg;
-    --corner-y: 0.46;
-    --ring: calc(clamp(15.5rem, 17vw, 19rem) + var(--bubble-wave) * 1.1rem);
-    --theta: calc(var(--corner-angle) + var(--along) * 36deg);
+    --corner-angle: -152deg;
+    --corner-y: 0.48;
+    --ring: clamp(15.5rem, 17vw, 19rem);
+    --theta: calc(var(--corner-angle) + var(--along) * 40deg);
     --radius: calc(var(--ring) * (1 - var(--along)));
 
     translate: calc(cos(var(--theta)) * var(--radius) - 50%)
       calc(sin(var(--theta)) * var(--radius) * var(--corner-y) - 50%);
     animation:
-      home-cta-spiral 6.4s cubic-bezier(0.42, 0.04, 0.74, 0.42) infinite backwards,
-      home-cta-pop 6.4s ease-in-out infinite backwards;
-    animation-delay: calc(var(--bubble-index) * 0.8s);
+      home-cta-spiral 5.6s cubic-bezier(0.42, 0.04, 0.74, 0.42) infinite backwards,
+      home-cta-pop 5.6s ease-in-out infinite backwards;
+    animation-delay: calc(var(--bubble-index) * 1.4s);
   }
-  [data-slot='home-cta-bubble']:nth-child(4n + 2) {
-    --corner-angle: -26deg;
-    --corner-y: 0.46;
+  [data-slot='home-cta-bubble']:nth-child(2) {
+    --corner-angle: -28deg;
+    --corner-y: 0.48;
   }
-  [data-slot='home-cta-bubble']:nth-child(4n + 3) {
-    --corner-angle: 20deg;
-    --corner-y: 0.22;
+  [data-slot='home-cta-bubble']:nth-child(3) {
+    --corner-angle: 26deg;
+    --corner-y: 0.4;
   }
-  [data-slot='home-cta-bubble']:nth-child(4n + 4) {
-    --corner-angle: 160deg;
-    --corner-y: 0.22;
+  [data-slot='home-cta-bubble']:nth-child(4) {
+    --corner-angle: 154deg;
+    --corner-y: 0.4;
   }
 }
 
@@ -2276,48 +2283,6 @@ main:has([data-slot='journey-bar']) {
     background: Mark;
     color: MarkText;
   }
-}
-
-/* What comes with every site: nine cards. */
-[data-slot='home-showcase'] h3 {
-  margin: 0 0 0.35rem;
-  font: 800 clamp(1.45rem, 3vw, 2.1rem)/1.15 var(--fig-heading-font, var(--fig-font));
-  letter-spacing: -0.025em;
-}
-[data-slot='home-showcase'] > p {
-  margin: 0 0 1.5rem;
-}
-[data-slot='home-showcase'] ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
-  gap: 1rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-[data-slot='home-showcase'] li {
-  display: grid;
-  align-content: start;
-  gap: 0.4rem;
-  margin: 0;
-  padding: 1.25rem;
-  border: 2px solid var(--fig-border);
-  border-radius: 1rem;
-  background: var(--fig-bg);
-}
-[data-slot='home-showcase'] small {
-  color: var(--fig-accent);
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-[data-slot='home-showcase'] strong {
-  font-size: 1.15rem;
-  line-height: 1.3;
-}
-[data-slot='home-showcase'] li p {
-  margin: 0;
-  font-size: 0.95rem;
-  line-height: 1.55;
 }
 
 /* The home page's questions: cards that turn over (`questions.tsx`). The side in sight gives the card its height. */

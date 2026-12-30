@@ -451,14 +451,20 @@ export const journey = {
         lines: [
           {
             mood: 'grinning',
-            text: 'Une commande crée votre site sur votre ordinateur\u00a0: ouvrez-le et remplacez le premier titre par le vôtre.',
+            text: 'Une commande, un dossier, et votre site tourne déjà en local. Modifiez un titre, sauvegardez, c’est prêt.',
+          },
+          {
+            mood: 'smug',
+            text: 'Chaque page est prérendue en HTML statique au build. Rapide dès la première visite, sans serveur à gérer.',
           },
           {
             mood: 'winking',
-            text: 'Votre dernier CMS demandait douze extensions. Ici, un dossier suffit, une page à la fois.',
+            text: 'Douze extensions juste pour démarrer un blog\u00a0? Ici, un simple dossier remplace toute la machinerie.',
           },
-          { mood: 'smug', text: 'Tout sort en HTML prêt à l’emploi, jamais de serveur qui transpire.' },
-          { mood: 'furious', text: 'Qui a poussé sans lancer la vérification\u00a0? Qu’il se dénonce\u00a0!' },
+          {
+            mood: 'furious',
+            text: 'Qui a encore poussé en production sans lancer le build local\u00a0? Vérifiez avant de déployer\u00a0!',
+          },
         ],
       },
       'donkey-sausage': {
@@ -466,16 +472,19 @@ export const journey = {
         lines: [
           {
             mood: 'smiling',
-            text: 'Pas besoin de connaître React pour écrire\u00a0: un simple fichier texte et j’avance tout seul.',
+            text: 'Pas besoin de connaître React pour publier\u00a0: ouvrez un fichier Markdown, écrivez, le site suit.',
+          },
+          {
+            mood: 'winking',
+            text: 'Vous publiez une série en plusieurs chapitres\u00a0? Les liens précédent et suivant se génèrent tout seuls.',
           },
           {
             mood: 'thinking',
-            text: 'Vous avez déjà un ancien blog\u00a0? On le migre proprement sans réécrire vos phrases.',
+            text: 'Vous avez déjà un blog ailleurs\u00a0? Importez vos textes et vos images sans déformer une seule virgule.',
           },
-          { mood: 'winking', text: 'Vos séries d’articles s’enchaînent toutes seules, chapitre après chapitre.' },
           {
             mood: 'grinning',
-            text: 'Même votre assistant IA s’y retrouve\u00a0: la doc et les types lui montrent le chemin.',
+            text: 'Même vos assistants IA travaillent proprement ici\u00a0: conventions claires, types stricts, aucune zone grise.',
           },
         ],
       },
@@ -484,14 +493,20 @@ export const journey = {
         lines: [
           {
             mood: 'smiling',
-            text: 'Ajoutez une page dans son dossier et elle rejoint aussitôt le menu, le sommaire et le fil d’Ariane.',
+            text: 'Déposez une page dans un dossier\u00a0: menu, sommaire et fil d’Ariane se mettent à jour automatiquement.',
           },
           {
             mood: 'surprised',
-            text: 'Écrivez aujourd’hui, traduisez à votre rythme\u00a0: rangez chaque langue dans son dossier, aucun souci.',
+            text: 'En français aujourd’hui, en anglais la semaine prochaine\u00a0? Chaque langue a son dossier, publiez à votre rythme.',
           },
-          { mood: 'winking', text: 'Ouvrez une même page en deux langues pour comparer le résultat côte à côte.' },
-          { mood: 'grinning', text: 'Votre guide reste clair et lisible même avec mille articles en rayon.' },
+          {
+            mood: 'winking',
+            text: 'Ouvrez deux versions d’une même page côte à côte\u00a0: vous voyez aussitôt ce qui reste à traduire.',
+          },
+          {
+            mood: 'grinning',
+            text: 'Dix pages ou mille articles, la navigation reste limpide du premier au dernier niveau.',
+          },
         ],
       },
       'casu-martzu': {
@@ -499,11 +514,20 @@ export const journey = {
         lines: [
           {
             mood: 'suspicious',
-            text: 'Une image manque ou un lien est cassé\u00a0? Je vous indique le fichier exact à corriger.',
+            text: 'Une image introuvable ou un lien cassé\u00a0? Repéré au build, avec le fichier et la ligne exacts.',
           },
-          { mood: 'mocking', text: 'Deux pages sur la même adresse\u00a0? Pas sous mon nez, merci.' },
-          { mood: 'smug', text: 'Quand mon build est vert, vous pouvez fermer l’ordinateur pour le week-end.' },
-          { mood: 'angry', text: 'Pas de champ mystère ni de date bancale dans mon registre.' },
+          {
+            mood: 'angry',
+            text: 'Date invalide, auteur absent ou champ inconnu\u00a0? Bloqué avant la mise en ligne, pas découvert par vos lecteurs\u00a0!',
+          },
+          {
+            mood: 'mocking',
+            text: 'Deux pages qui réclament la même adresse\u00a0? Conflit signalé net, avant même le déploiement.',
+          },
+          {
+            mood: 'smug',
+            text: 'Quand le build passe au vert, fermez l’ordinateur tranquille\u00a0: rien n’a été laissé au hasard.',
+          },
         ],
       },
       pietra: {
@@ -511,26 +535,41 @@ export const journey = {
         lines: [
           {
             mood: 'thinking',
-            text: 'Cherchez «\u00a0installation\u00a0» en haut de cette page\u00a0: vos lecteurs auront la même recherche sur votre site.',
+            text: 'Tapez «\u00a0installation\u00a0» dans la recherche en haut\u00a0: vos lecteurs auront exactement la même sur votre site.',
           },
           {
             mood: 'smiling',
-            text: 'Trois lettres tapées et ils tombent pile sur la bonne page, sans abonnement mensuel caché.',
+            text: 'Trois lettres suffisent pour tomber sur la bonne page. Tout tourne côté navigateur, sans service payant.',
           },
           {
             mood: 'winking',
-            text: 'Un article ajouté, un build lancé, et l’index dans le navigateur est déjà à jour.',
+            text: 'Un nouvel article publié, un build lancé, et l’index local connaît déjà chaque titre.',
           },
-          { mood: 'grinning', text: 'Même vos anciens billets retrouvent la lumière en un instant.' },
+          {
+            mood: 'grinning',
+            text: 'Même un ancien billet enfoui dans les archives ressort en un quart de seconde.',
+          },
         ],
       },
       coppa: {
         name: 'Coppa',
         lines: [
-          { mood: 'smug', text: 'Clair, sombre, Maquis ou Scandola\u00a0: votre contenu ne bouge pas d’un poil.' },
-          { mood: 'smiling', text: 'Changez la palette en haut de l’écran, le contraste reste carré.' },
-          { mood: 'mocking', text: 'Des styles qui se battent entre eux\u00a0? On a rangé ça en couches nettes.' },
-          { mood: 'winking', text: 'Gardez votre propre CSS, ajoutez vos composants et faites-en votre site.' },
+          {
+            mood: 'smug',
+            text: 'Clair, sombre, Maquis ou Scandola\u00a0: changez toute l’ambiance du site sans toucher à vos textes.',
+          },
+          {
+            mood: 'smiling',
+            text: 'Essayez la palette en haut à droite\u00a0: les contrastes et la lisibilité restent impeccables d’emblée.',
+          },
+          {
+            mood: 'mocking',
+            text: 'Fini les feuilles de style qui se marchent dessus\u00a0: tout est isolé dans des couches CSS propres.',
+          },
+          {
+            mood: 'winking',
+            text: 'Envie d’un design sur mesure\u00a0? Ajoutez votre CSS et vos composants React, rien ne vous bloque.',
+          },
         ],
       },
       fiadone: {
@@ -538,14 +577,20 @@ export const journey = {
         lines: [
           {
             mood: 'smiling',
-            text: 'Léger comme un brocciu frais\u00a0: vos pages s’affichent avant même que le café refroidisse.',
+            text: 'Des pages légères qui s’affichent instantanément, sans faire mouliner le navigateur de vos visiteurs.',
           },
-          { mood: 'winking', text: 'Pas de serveur à réveiller ni de cache capricieux, tout est déjà cuit au build.' },
           {
             mood: 'surprised',
-            text: 'Mille billets en rayon et le navigateur ne bronche même pas\u00a0? Goûtez voir.',
+            text: 'Mille articles sur votre blog\u00a0? Chaque page de liste ne charge que ses cartes, jamais le reste.',
           },
-          { mood: 'grinning', text: 'Un zeste de MDX, deux dossiers propres, et votre site fond dans la bouche.' },
+          {
+            mood: 'winking',
+            text: 'Aucune base de données à héberger ni de cache à surveiller\u00a0: tout est prêt dès la compilation.',
+          },
+          {
+            mood: 'grinning',
+            text: 'Deux dossiers, du Markdown ou du MDX, et votre site encaisse le trafic sans broncher.',
+          },
         ],
       },
       prisuttu: {
@@ -553,14 +598,20 @@ export const journey = {
         lines: [
           {
             mood: 'grinning',
-            text: 'Affiné dans votre dépôt Git\u00a0: vos textes vieillissent bien et restent toujours à vous.',
+            text: 'Vos articles vivent en fichiers simples dans votre dépôt Git\u00a0: pas de base propriétaire, tout reste à vous.',
           },
           {
             mood: 'smug',
-            text: 'Flux RSS, plan du site et cartes de partage\u00a0? Servis d’office, sans supplément.',
+            text: 'Sitemap, flux RSS, flux JSON et aperçus de partage\u00a0? Générés automatiquement d’après vos dossiers.',
           },
-          { mood: 'furious', text: 'Un CMS qui prend vos articles en otage\u00a0? Hors de ma cave\u00a0!' },
-          { mood: 'winking', text: 'Licence MIT et zéro dépendance cachée\u00a0: vous gardez la clé du séchoir.' },
+          {
+            mood: 'furious',
+            text: 'Un CMS qui verrouille vos propres textes derrière un abonnement\u00a0? Hors de question\u00a0!',
+          },
+          {
+            mood: 'winking',
+            text: 'Open source sous licence MIT\u00a0: vous gardez la main sur votre code et votre contenu pour de bon.',
+          },
         ],
       },
     },
@@ -617,57 +668,6 @@ Ensuite, dans le dossier {folder}\u00a0:
     ],
     copy: 'Copier le texte',
     copied: 'Texte copié',
-  },
-  showcase: {
-    title: 'Tout est déjà dans votre site.',
-    lead: 'Rien à installer en plus, rien à relier vous-même.',
-    items: [
-      {
-        title: 'Contenu MDX typé',
-        badge: 'Zéro champ fantôme',
-        summary: 'Chaque article est vérifié avant le build\u00a0: date, auteur, résumé et étiquettes.',
-      },
-      {
-        title: 'Traductions à votre rythme',
-        badge: 'FR · EN et plus',
-        summary: 'Rangez chaque langue dans son dossier et publiez sans attendre que tout soit traduit.',
-      },
-      {
-        title: 'Recherche dans le navigateur',
-        badge: 'Sans abonnement',
-        summary: 'Vos lecteurs filtrent toute votre documentation en temps réel sans serveur externe.',
-      },
-      {
-        title: 'Liens et images vérifiés',
-        badge: 'Avant publication',
-        summary: 'Une image absente ou un lien mort est signalé avant qu’un visiteur tombe dessus.',
-      },
-      {
-        title: 'Thèmes et palettes',
-        badge: 'Clair · Sombre',
-        summary: 'Changez de mise en page ou de couleurs sans réécrire un seul de vos articles.',
-      },
-      {
-        title: 'Séries et chapitres',
-        badge: 'Navigation guidée',
-        summary: 'Reliez plusieurs articles dans un ordre précis avec liens précédent et suivant.',
-      },
-      {
-        title: 'Flux RSS et plan du site',
-        badge: 'SEO prêt',
-        summary: 'Sitemap, flux RSS, flux JSON et cartes de partage suivent vos pages automatiquement.',
-      },
-      {
-        title: 'Pages légères au chargement',
-        badge: 'Prérendu Next.js',
-        summary: 'Chaque liste ne charge que sa tranche de cartes, même avec mille articles.',
-      },
-      {
-        title: 'Fichiers 100\u00a0% à vous',
-        badge: 'Licence MIT',
-        summary: 'Vos textes vivent dans votre dépôt Git, sans base de données ni abonnement bloquant.',
-      },
-    ],
   },
   aiReady: {
     eyebrow: 'Prêt pour l’IA',

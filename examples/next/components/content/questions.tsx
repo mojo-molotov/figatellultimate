@@ -74,8 +74,31 @@ const TAKEN_OVER_PX = 120;
 /** Ends the move under way, when another card is pressed. */
 let settle = (): void => undefined;
 
+/** Bottom edge of any sticky or fixed top navigation chrome currently visible in the viewport, in pixels. */
+function topChromeHeight(): number {
+  let bottom = 0;
+
+  for (const selector of ['[data-slot="navbar"]', '[data-slot="journey-bar"]']) {
+    const bar = document.querySelector(selector);
+
+    if (bar === null) continue;
+
+    const { position } = getComputedStyle(bar);
+
+    if (position !== 'fixed' && position !== 'sticky') continue;
+
+    const rect = bar.getBoundingClientRect();
+
+    if (rect.height > 0 && rect.bottom > bottom) bottom = rect.bottom;
+  }
+
+  return Math.max(0, bottom);
+}
+
 /**
- * Brings a card whole into the window while it turns, whatever the cards above it do meanwhile.
+ * Brings a card into view while it turns, whatever the cards above it do meanwhile. On desktop, opening a card centers
+ * its expanded container vertically in the viewport space below the navigation bar; closing or narrow viewports keep
+ * the card gently within the viewport bounds.
  *
  * The card has a place at each frame, and the page scrolls so that it is there. Once the reader scrolls for good, that
  * place moves with them: the card folding above is still made up for. Giving up at the first wheel event, as before, left
@@ -84,10 +107,15 @@ let settle = (): void => undefined;
  * @param element - The card.
  * @param from - Its place when pressed, from the top of the window.
  * @param height - Its height once turned.
+ * @param opening - Whether the card is opening (`true`) or closing (`false`).
  */
-function bringIntoView(element: HTMLElement, from: number, height: number): void {
-  const top = (document.querySelector('[data-slot="journey-bar"]')?.getBoundingClientRect().height ?? 0) + MARGIN;
-  const target = Math.max(top, Math.min(from, window.innerHeight - MARGIN - height));
+function bringIntoView(element: HTMLElement, from: number, height: number, opening: boolean): void {
+  const chromeTop = topChromeHeight();
+  const minTop = chromeTop + MARGIN;
+  const maxTop = window.innerHeight - MARGIN - height;
+  const desktop = window.matchMedia('(min-width: 1024px)').matches;
+  const centered = chromeTop + (window.innerHeight - chromeTop - height) / 2;
+  const target = opening && desktop ? Math.max(minTop, centered) : Math.max(minTop, Math.min(from, maxTop));
   const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : TURN_MS;
   const startedAt = performance.now();
   let ended = false;
@@ -225,7 +253,7 @@ export function Question({ who, mood, question, children }: QuestionProps): Reac
 
     if (pressedAt.current !== null) {
       (open ? back : front).current?.focus({ preventScroll: true });
-      bringIntoView(element, pressedAt.current, element.offsetHeight);
+      bringIntoView(element, pressedAt.current, element.offsetHeight, open);
       pressedAt.current = null;
     }
 

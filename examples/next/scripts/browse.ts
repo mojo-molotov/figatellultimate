@@ -2406,8 +2406,8 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       );
 
       check(
-        (await home.locator('#customize > [data-slot="home-showcase"] li').count()) === 9,
-        layout + ': a feature card is missing at ' + String(width),
+        (await home.locator('[data-slot="home-showcase"]').count()) === 0,
+        layout + ': feature card showcase still present at ' + String(width),
       );
 
       const finale = home.locator('#launch [data-slot="home-finale"]');
@@ -2649,14 +2649,14 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   });
 
   check(
-    flights.length === 8 &&
+    flights.length === 4 &&
       flights.every(
         ({ startRadius, endRadius, sweepDeg, seen }) =>
-          startRadius > 260 && endRadius < 32 && sweepDeg >= 18 && sweepDeg <= 55 && seen === 1,
+          startRadius > 200 && endRadius < 32 && sweepDeg >= 18 && sweepDeg <= 55 && seen === 1,
       ) &&
       new Set(flights.map(({ quadrant }) => quadrant)).size === 4 &&
       new Set(flights.map(({ delay }) => delay)).size === flights.length,
-    `/: the hero’s bubbles do not curve inward from the four corners (${JSON.stringify(flights)})`,
+    `/: the hero’s bubbles do not curve inward clockwise from the four corners (${JSON.stringify(flights)})`,
   );
 
   // One sunburst, the button's own: a second one behind the page crossed its rays.

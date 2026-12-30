@@ -38,6 +38,11 @@ export interface DialoguePanelSpec {
    * were not all cut alike, and an arm or a headband's knot moves the middle of a picture away from its character's.
    */
   readonly faces: Readonly<Record<string, readonly [number, number]>>;
+  /**
+   * Optional framing override when the panel is collapsed narrow, ensuring at least one eye/pupil remains clearly
+   * visible inside the resting slice (e.g. wide-faced characters like Fiadone).
+   */
+  readonly closedFace?: readonly [number, number];
 }
 
 /** Ordered panel definitions. */
@@ -55,6 +60,7 @@ export const DIALOGUE_PANELS: readonly DialoguePanelSpec[] = [
     accent: '#57534e',
     frame: STROLLERS['donkey-sausage'].frame,
     faces: { smiling: [50, 55], thinking: [50, 55], winking: [50, 55], grinning: [50, 55] },
+    closedFace: [37, 55],
   },
   {
     id: 'castagna',
@@ -62,6 +68,7 @@ export const DIALOGUE_PANELS: readonly DialoguePanelSpec[] = [
     accent: '#b45309',
     frame: STROLLERS.castagna.frame,
     faces: { smiling: [42.5, 53], surprised: [42.5, 56], winking: [42.5, 53], grinning: [42.5, 55] },
+    closedFace: [57, 53],
   },
   {
     id: 'casu-martzu',
@@ -69,6 +76,7 @@ export const DIALOGUE_PANELS: readonly DialoguePanelSpec[] = [
     accent: '#15803d',
     frame: STROLLERS['casu-martzu'].frame,
     faces: { suspicious: [45, 48], mocking: [45, 48], smug: [45, 48], angry: [45, 48] },
+    closedFace: [54, 48],
   },
   {
     id: 'pietra',
@@ -83,6 +91,7 @@ export const DIALOGUE_PANELS: readonly DialoguePanelSpec[] = [
     accent: '#9f1239',
     frame: STROLLERS.coppa.frame,
     faces: { smug: [46, 50], smiling: [49.5, 50], mocking: [59.5, 50], winking: [55, 50] },
+    closedFace: [58, 50],
   },
   {
     id: 'fiadone',
@@ -90,6 +99,7 @@ export const DIALOGUE_PANELS: readonly DialoguePanelSpec[] = [
     accent: '#a16207',
     frame: STROLLERS.fiadone.frame,
     faces: { smiling: [50, 56], winking: [50, 56], surprised: [50, 56], grinning: [50, 56] },
+    closedFace: [35, 54],
   },
   {
     id: 'prisuttu',

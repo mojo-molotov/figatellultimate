@@ -27,7 +27,6 @@ const DESKTOP_WIDTH_MEDIA = '(min-width: 1024px)';
 const BUBBLE_UNMOUNT_MS = 1050;
 
 interface BubbleStyle extends CSSProperties {
-  readonly '--bubble-wave': number;
   readonly '--bubble-index': number;
 }
 
@@ -95,11 +94,8 @@ function InteractiveHeroCta({
         </div>
         {mounted ? (
           <div data-slot="home-cta-bubbles" aria-hidden="true">
-            {[...bubbles, ...bubbles].map((text, index) => {
-              const style: BubbleStyle = {
-                '--bubble-wave': Math.floor(index / 4),
-                '--bubble-index': index,
-              };
+            {bubbles.map((text, index) => {
+              const style: BubbleStyle = { '--bubble-index': index };
 
               return (
                 <span key={index} data-slot="home-cta-bubble" className={BUBBLE_LOOK} style={style}>

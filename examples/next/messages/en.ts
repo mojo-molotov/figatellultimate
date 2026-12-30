@@ -454,14 +454,20 @@ export const journey = {
         lines: [
           {
             mood: 'grinning',
-            text: 'One command starts your site right on your computer: open it and replace the first heading with your own.',
+            text: 'One command, one folder, and your site is already running locally. Edit a heading, save, and you are live.',
+          },
+          {
+            mood: 'smug',
+            text: 'Every page is prerendered to static HTML at build time. Fast from the very first visit, with no server to tend.',
           },
           {
             mood: 'winking',
-            text: 'Your last CMS begged for twelve plugins. Around here one folder does it, a page at a time.',
+            text: 'Twelve plugins just to launch a blog? Here, one plain folder replaces the whole contraption.',
           },
-          { mood: 'smug', text: 'We serve ready-made HTML straight off the grill, no sweating server required.' },
-          { mood: 'furious', text: 'Who pushed without running the check? Step forward right now!' },
+          {
+            mood: 'furious',
+            text: 'Who pushed to production without running the local build again? Always verify before deploying!',
+          },
         ],
       },
       'donkey-sausage': {
@@ -469,11 +475,20 @@ export const journey = {
         lines: [
           {
             mood: 'smiling',
-            text: 'No need to learn React just to write: drop a plain text file and I handle the rest.',
+            text: 'No React needed to publish: open a Markdown file, write your page, and the site follows.',
           },
-          { mood: 'thinking', text: 'Already have an older blog? We migrate it cleanly without rewriting your words.' },
-          { mood: 'winking', text: 'Your multi-part series wire themselves up automatically, chapter after chapter.' },
-          { mood: 'grinning', text: 'Even your AI assistant feels right at home: the docs and types point the way.' },
+          {
+            mood: 'winking',
+            text: 'Writing a multi-part series? Previous and next chapter links generate themselves automatically.',
+          },
+          {
+            mood: 'thinking',
+            text: 'Already running a blog elsewhere? Bring over your posts and pictures without changing a single comma.',
+          },
+          {
+            mood: 'grinning',
+            text: 'Even your AI assistants stay on track here: clear conventions, strict types, zero grey areas.',
+          },
         ],
       },
       castagna: {
@@ -481,14 +496,20 @@ export const journey = {
         lines: [
           {
             mood: 'smiling',
-            text: 'Add a page to its folder and it joins the menu, table of contents and breadcrumbs automatically.',
+            text: 'Drop a page into a folder: menu, table of contents and breadcrumbs update automatically.',
           },
           {
             mood: 'surprised',
-            text: 'Write today, translate at your pace: give each language its own folder, zero hassle.',
+            text: 'French today, English next week? Every language gets its own folder, so you publish at your own pace.',
           },
-          { mood: 'winking', text: 'Open the same page in two languages side by side to compare every line.' },
-          { mood: 'grinning', text: 'Your guide stays clear and nimble even when a thousand posts line the shelf.' },
+          {
+            mood: 'winking',
+            text: 'Open two versions of the same page side by side: spot what still needs translating at a glance.',
+          },
+          {
+            mood: 'grinning',
+            text: 'Ten pages or a thousand posts, navigation stays crystal clear from the top level down.',
+          },
         ],
       },
       'casu-martzu': {
@@ -496,11 +517,20 @@ export const journey = {
         lines: [
           {
             mood: 'suspicious',
-            text: 'Missing picture or broken link? My check points straight to the exact file to fix.',
+            text: 'Missing picture or broken link? Caught at build time, down to the exact file and line.',
           },
-          { mood: 'mocking', text: 'Two pages fighting over the same address? Not on my watch.' },
-          { mood: 'smug', text: 'When my build turns green, you can close the laptop for the weekend.' },
-          { mood: 'angry', text: 'No mystery fields and no crooked dates in my registry.' },
+          {
+            mood: 'angry',
+            text: 'Invalid date, missing author or unknown field? Stopped before launch, never discovered by your readers!',
+          },
+          {
+            mood: 'mocking',
+            text: 'Two pages claiming the same URL? Conflict flagged cleanly before anything ships.',
+          },
+          {
+            mood: 'smug',
+            text: 'When the build turns green, close your laptop in peace: nothing was left to chance.',
+          },
         ],
       },
       pietra: {
@@ -508,32 +538,62 @@ export const journey = {
         lines: [
           {
             mood: 'thinking',
-            text: 'Try searching “installation” at the top of this page: your readers get that same search built in.',
+            text: 'Type “installation” in the search bar above: your readers get that exact same search on your site.',
           },
           {
             mood: 'smiling',
-            text: 'Three letters typed and they land straight on the right page, with zero monthly search bill.',
+            text: 'Three letters are enough to land on the right page. Everything runs in the browser, with no paid service.',
           },
-          { mood: 'winking', text: 'Add a post, run a build, and the in-browser index already knows every heading.' },
-          { mood: 'grinning', text: 'Even your oldest stories come back into the spotlight in a flash.' },
+          {
+            mood: 'winking',
+            text: 'Publish a post, run a build, and the local index already knows every new heading.',
+          },
+          {
+            mood: 'grinning',
+            text: 'Even an older post buried deep in the archives surfaces in a quarter of a second.',
+          },
         ],
       },
       coppa: {
         name: 'Coppa',
         lines: [
-          { mood: 'smug', text: 'Light, dark, Maquis or Scandola: your prose never skips a beat.' },
-          { mood: 'smiling', text: 'Flip the palette at the top of the screen and contrast stays rock solid.' },
-          { mood: 'mocking', text: 'Styles brawling in the alley? We sorted them into clean cascade layers.' },
-          { mood: 'winking', text: 'Bring your own CSS, plug in your components, and make it unmistakably yours.' },
+          {
+            mood: 'smug',
+            text: 'Light, dark, Maquis or Scandola: switch the entire look of the site without touching your writing.',
+          },
+          {
+            mood: 'smiling',
+            text: 'Try the palette picker at the top right: contrast and legibility hold up right out of the box.',
+          },
+          {
+            mood: 'mocking',
+            text: 'No more stylesheets fighting each other: everything is isolated in clean CSS cascade layers.',
+          },
+          {
+            mood: 'winking',
+            text: 'Want a custom look? Add your own CSS and React components, nothing stands in your way.',
+          },
         ],
       },
       fiadone: {
         name: 'Fiadone',
         lines: [
-          { mood: 'smiling', text: 'Light as fresh brocciu: your pages show up before the coffee even cools.' },
-          { mood: 'winking', text: 'No sleeping server and no fussy cache: everything is baked right at build time.' },
-          { mood: 'surprised', text: 'A thousand posts on the shelf and the browser barely blinks? Take a bite.' },
-          { mood: 'grinning', text: 'A zest of MDX, two tidy folders, and your site melts right into place.' },
+          {
+            mood: 'smiling',
+            text: 'Lightweight pages that render instantly without making your visitors’ browser break a sweat.',
+          },
+          {
+            mood: 'surprised',
+            text: 'A thousand posts on your blog? Each listing page loads only its own cards, never the rest.',
+          },
+          {
+            mood: 'winking',
+            text: 'No database to host and no fragile cache to watch: everything is ready straight from the build.',
+          },
+          {
+            mood: 'grinning',
+            text: 'Two folders, Markdown or MDX, and your site handles traffic spikes without flinching.',
+          },
         ],
       },
       prisuttu: {
@@ -541,11 +601,20 @@ export const journey = {
         lines: [
           {
             mood: 'grinning',
-            text: 'Cured right inside your Git repo: your writing ages well and stays yours forever.',
+            text: 'Your articles live as plain files inside your Git repository: no proprietary database, everything stays yours.',
           },
-          { mood: 'smug', text: 'RSS feeds, sitemap and share cards? Served on the house, no extra plugin.' },
-          { mood: 'furious', text: 'A CMS holding your own articles hostage? Out of my cellar!' },
-          { mood: 'winking', text: 'MIT licensed with zero lock-in: you keep the key to the smokehouse.' },
+          {
+            mood: 'smug',
+            text: 'Sitemap, RSS feed, JSON feed and social share cards? Generated automatically from your folders.',
+          },
+          {
+            mood: 'furious',
+            text: 'A CMS locking your own writing behind a monthly subscription? Out of the question!',
+          },
+          {
+            mood: 'winking',
+            text: 'Open source under the MIT license: you keep full control of your code and content for good.',
+          },
         ],
       },
     },
@@ -602,57 +671,6 @@ Then, in the {folder} folder:
     ],
     copy: 'Copy the text',
     copied: 'Text copied',
-  },
-  showcase: {
-    title: 'It all comes with your site.',
-    lead: 'Nothing more to install, nothing to wire up yourself.',
-    items: [
-      {
-        title: 'Typed MDX content',
-        badge: 'Zero drift',
-        summary: 'Every post is checked before build: dates, authors, summaries and declared tags.',
-      },
-      {
-        title: 'Translate at your pace',
-        badge: 'EN · FR & more',
-        summary: 'Keep each language in its own folder and publish pages as soon as they are ready.',
-      },
-      {
-        title: 'Browser-side search',
-        badge: 'No search bill',
-        summary: 'Visitors search your whole docs or blog live without a paid search backend.',
-      },
-      {
-        title: 'Checked links & images',
-        badge: 'Before deploy',
-        summary: 'Missing images and broken internal links fail locally before readers ever see them.',
-      },
-      {
-        title: 'Layouts & palettes',
-        badge: 'Light · Dark',
-        summary: 'Switch layouts or color palettes without rewriting a single content file.',
-      },
-      {
-        title: 'Guided series',
-        badge: 'Ordered parts',
-        summary: 'Chain multi-part tutorials together with automatic previous and next links.',
-      },
-      {
-        title: 'Feeds & sitemaps',
-        badge: 'SEO ready',
-        summary: 'Sitemaps, RSS feeds, JSON feeds and social previews update from your folders.',
-      },
-      {
-        title: 'Fast prerendered pages',
-        badge: 'Next.js static',
-        summary: 'Each listing page ships only its own slice of cards, even with a thousand posts.',
-      },
-      {
-        title: 'Files stay yours',
-        badge: 'MIT License',
-        summary: 'Your words live in plain Git files with no database lock-in and no hosted CMS.',
-      },
-    ],
   },
   aiReady: {
     eyebrow: 'AI-ready',

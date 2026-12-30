@@ -919,11 +919,25 @@ function createMixer(ctx: AudioContext): Mixer {
   };
 }
 
-async function loadTrack(ctx: AudioContext, track: HomeBgmTrack): Promise<AudioBuffer | null> {
+async function loadTrack(
+  ctx: AudioContext,
+  track: HomeBgmTrack,
+  cache: Map<string, AudioBuffer>,
+): Promise<AudioBuffer | null> {
+  const cached = cache.get(track.src);
+
+  if (cached !== undefined) return cached;
+
   try {
     const response = await fetch(track.src);
 
-    return response.ok ? await ctx.decodeAudioData(await response.arrayBuffer()) : null;
+    if (!response.ok) return null;
+
+    const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
+
+    cache.set(track.src, buffer);
+
+    return buffer;
   } catch {
     return null;
   }
@@ -938,6 +952,7 @@ async function loadTrack(ctx: AudioContext, track: HomeBgmTrack): Promise<AudioB
 export function createHomeBgmPlayer(onTrack: (src: string) => void): HomeBgmPlayer {
   const ctx = new AudioContext();
   const mixer = createMixer(ctx);
+  const cache = new Map<string, AudioBuffer>();
   let wanted = false;
   let closed = false;
   let heard = false;
@@ -959,12 +974,12 @@ export function createHomeBgmPlayer(onTrack: (src: string) => void): HomeBgmPlay
 
   const loadOther = async (current: HomeBgmTrack) => {
     const track = pickOther(HOME_BGM_TRACKS, [current], Math.random);
-    const buffer = await loadTrack(ctx, track);
+    const buffer = await loadTrack(ctx, track, cache);
 
     if (buffer !== null) return { track, buffer };
 
     const third = pickOther(HOME_BGM_TRACKS, [current, track], Math.random);
-    const other = await loadTrack(ctx, third);
+    const other = await loadTrack(ctx, third, cache);
 
     return other === null ? null : { track: third, buffer: other };
   };
@@ -1026,7 +1041,7 @@ export function createHomeBgmPlayer(onTrack: (src: string) => void): HomeBgmPlay
 
   const loadFirst = async (): Promise<void> => {
     const track = pickOther(HOME_BGM_TRACKS, [], Math.random);
-    const buffer = await loadTrack(ctx, track);
+    const buffer = await loadTrack(ctx, track, cache);
 
     if (buffer === null) {
       loading = null;
@@ -1048,6 +1063,11 @@ export function createHomeBgmPlayer(onTrack: (src: string) => void): HomeBgmPlay
         ),
         [],
       );
+
+      // Warm remaining tracks into the in-memory cache so future transitions never re-fetch or stall if offline.
+      for (const other of HOME_BGM_TRACKS) {
+        if (other.src !== track.src) void loadTrack(ctx, other, cache);
+      }
     }
   };
 

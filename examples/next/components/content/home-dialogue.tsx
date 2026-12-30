@@ -56,9 +56,13 @@ interface SpriteStyle extends CSSProperties {
   readonly '--face-y': number;
 }
 
-/** What centers a character's face in its frame, whatever the picture's own margins. */
-function framingOf({ frame: [width, height], faces }: DialoguePanelSpec, mood: string): SpriteStyle {
-  const [across, down] = faces[mood] ?? [50, 50];
+/** What centers a character's face in its frame, using `closedFace` in collapsed panels so an eye stays visible. */
+function framingOf(
+  { frame: [width, height], faces, closedFace }: DialoguePanelSpec,
+  mood: string,
+  open: boolean,
+): SpriteStyle {
+  const [across, down] = (!open && closedFace !== undefined ? closedFace : faces[mood]) ?? [50, 50];
 
   return { '--ratio': width / height, '--face-x': across, '--face-y': down / 100 };
 }
@@ -88,6 +92,7 @@ function DialogueActor({
   lineIndex,
   beat,
   playing,
+  open,
   sizes,
 }: {
   readonly spec: DialoguePanelSpec;
@@ -96,6 +101,7 @@ function DialogueActor({
   /** Changes with each line spoken; `0` before the first. */
   readonly beat: number;
   readonly playing: boolean;
+  readonly open: boolean;
   readonly sizes: string;
 }): ReactNode {
   const actorRef = useRef<HTMLSpanElement>(null);
@@ -127,7 +133,7 @@ function DialogueActor({
           width={width}
           height={height}
           sizes={sizes}
-          style={framingOf(spec, shown)}
+          style={framingOf(spec, shown, open)}
         />
       ))}
     </span>
@@ -377,6 +383,7 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
                       lineIndex={state.lineIndex[panel.id]}
                       beat={isActive ? bubbleTick : 0}
                       playing={isActive && playing}
+                      open={isActive}
                       sizes="(min-width: 1024px) 22rem, 12rem"
                     />
                     {isActive ? count : null}
@@ -430,6 +437,7 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
                     lineIndex={activeLineIndex}
                     beat={bubbleTick}
                     playing={playing}
+                    open
                     sizes="12rem"
                   />
                   {count}
