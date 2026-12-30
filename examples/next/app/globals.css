@@ -1559,12 +1559,12 @@ main:has([data-slot='journey-bar']) {
   inherits: false;
   initial-value: 0;
 }
-/* A new corner enters every quarter turn. The oldest label fades as the third arrives. */
+/* Each round takes half the cycle. The next round enters while the first finishes its inward arc. */
 @keyframes home-cta-spiral {
   0% {
     --along: 0;
   }
-  72%,
+  60%,
   100% {
     --along: 1;
   }
@@ -1574,19 +1574,23 @@ main:has([data-slot='journey-bar']) {
     opacity: 0;
     scale: 0.84;
   }
-  9% {
+  5% {
     opacity: 1;
     scale: 1;
   }
-  27% {
+  19% {
     opacity: 1;
     scale: 0.98;
   }
-  45% {
-    opacity: 0.54;
-    scale: 0.8;
+  34% {
+    opacity: 0.68;
+    scale: 0.86;
   }
-  65%,
+  50% {
+    opacity: 0.34;
+    scale: 0.7;
+  }
+  60%,
   100% {
     opacity: 0;
     scale: 0.5;
@@ -1698,8 +1702,8 @@ main:has([data-slot='journey-bar']) {
     line-height: 1.25;
     text-align: center;
     /* Clockwise from the upper left. */
-    --step: 1.2s;
-    --cycle: calc(4 * var(--step));
+    --step: 1s;
+    --cycle: calc(8 * var(--step));
     --corner-angle: -158deg;
     --corner-y: 0.67;
     /* Reserve half a label and keep the arc inside the space beside the TV. */

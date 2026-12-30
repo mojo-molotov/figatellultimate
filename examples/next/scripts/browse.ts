@@ -2653,6 +2653,7 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
           startRadius: Math.round(places[0]?.radius ?? 0),
           endRadius: Math.round(places.at(-1)?.radius ?? 0),
           sweepDeg: Math.round((turned * 180) / Math.PI),
+          overlap: places[25]?.opacity ?? 0,
           seen: Math.max(...places.map(({ opacity }) => opacity)),
         },
       ];
@@ -2660,15 +2661,21 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   });
 
   check(
-    flights.length === 4 &&
+    flights.length === 8 &&
       flights.every(
-        ({ startRadius, endRadius, sweepDeg, seen }) =>
-          startRadius > 200 && endRadius < 32 && sweepDeg >= 18 && sweepDeg <= 55 && seen === 1,
+        ({ startRadius, endRadius, sweepDeg, seen, overlap }) =>
+          startRadius > 200 &&
+          endRadius < 32 &&
+          sweepDeg >= 18 &&
+          sweepDeg <= 55 &&
+          seen === 1 &&
+          overlap > 0 &&
+          overlap < 0.5,
       ) &&
       new Set(flights.map(({ quadrant }) => quadrant)).size === 4 &&
       flights
         .sort((a, b) => a.delay - b.delay)
-        .every(({ delay, duration, quadrant }, i) => Math.abs(delay - (i * duration) / 4) < 1 && quadrant === i),
+        .every(({ delay, duration, quadrant }, i) => Math.abs(delay - (i * duration) / 8) < 1 && quadrant === i % 4),
     `/: the hero’s bubbles do not curve inward clockwise from the four corners (${JSON.stringify(flights)})`,
   );
 

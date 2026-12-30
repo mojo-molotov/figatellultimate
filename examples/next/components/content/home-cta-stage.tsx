@@ -1,6 +1,6 @@
 'use client';
 
-/** Each corner launches one label in turn and draws its next phrase between flights.
+/** Two clockwise rounds share one clock. Each corner starts its next label before the previous flight ends.
  * A quick return to the button resumes the same wave during the leave fade.
  */
 import { DESKTOP_MEDIA, REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
@@ -20,7 +20,7 @@ interface BubbleStyle extends CSSProperties {
 }
 
 function BubbleWave({ bubbles }: { readonly bubbles: readonly string[] }): ReactNode {
-  const [labels, setLabels] = useState(bubbles);
+  const [labels, setLabels] = useState([...bubbles, ...bubbles]);
 
   return labels.map((text, index) => {
     const style: BubbleStyle = { '--bubble-index': index };
@@ -31,7 +31,7 @@ function BubbleWave({ bubbles }: { readonly bubbles: readonly string[] }): React
       setLabels((current) => {
         // Avoid the outgoing label in this corner and the two most recent arrivals elsewhere.
         const previous = (steps: number) => current[(index + current.length - steps) % current.length];
-        const recent = [current[index], previous(1), previous(2)];
+        const recent = [previous(bubbles.length), previous(1), previous(2)];
         const choices = bubbles.filter((label) => !recent.includes(label));
         const next = choices[Math.floor(draw * choices.length)] ?? text;
 
@@ -43,9 +43,12 @@ function BubbleWave({ bubbles }: { readonly bubbles: readonly string[] }): React
       <span
         key={index}
         data-slot="home-cta-bubble"
-        data-corner={index}
+        data-corner={index % bubbles.length}
         className={BUBBLE_LOOK}
         style={style}
+        onAnimationStart={(event) => {
+          if (index >= bubbles.length && event.animationName === 'home-cta-pop') refresh();
+        }}
         onAnimationIteration={(event) => {
           if (event.animationName === 'home-cta-pop') refresh();
         }}
