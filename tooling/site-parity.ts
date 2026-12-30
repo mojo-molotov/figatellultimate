@@ -52,8 +52,14 @@ async function documentation(page: Page, path: string, copy?: string) {
         // Scandola gives paginated sections larger type at 64rem. Model the starter's unpaginated list.
         list.replaceChildren(item);
         section.replaceWith(list);
-        part('link').textContent = 'Premiers pas';
-        part('description').textContent = description;
+        const title = part('link');
+        const summary = part('description');
+
+        if (!title.textContent.trim() || !summary.textContent.trim())
+          throw new Error('Missing example documentation card text');
+
+        title.textContent = 'Premiers pas';
+        summary.textContent = description;
       }
     },
     { description: copy },
@@ -208,7 +214,7 @@ async function alignPosts(starter: Page, example: Page): Promise<void> {
       for (const [index, text] of texts.entries()) {
         const node = nodes[index];
 
-        if (!node || !text.trim()) throw new Error('Missing blog card text');
+        if (!node?.textContent.trim() || !text.trim()) throw new Error('Missing blog card text');
 
         node.textContent = text;
       }
