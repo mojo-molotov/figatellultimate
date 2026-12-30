@@ -51,6 +51,25 @@ async function expectReachable({ content, items }: { content: HTMLElement; items
 }
 
 describe.skipIf(!inBrowser)('popups holding many items, with styles.css', () => {
+  it('keeps sixty plain language links reachable when the menu chunk fails', async () => {
+    render(
+      <div>
+        <button type="button">Language</button>
+        <span data-slot="locale-switcher-links">
+          {Array.from({ length: 60 }, (_, i) => (
+            <a key={i} href={'#l' + String(i)} data-slot="locale-switcher-item">
+              Language {i}
+            </a>
+          ))}
+        </span>
+      </div>,
+    );
+    const list = await opened('locale-switcher-links', 'locale-switcher-item');
+
+    await expectReachable(list);
+    expect(list.content.scrollTop).toBeGreaterThan(0);
+  });
+
   it("keeps the locale switcher's menu of sixty locales within the screen, scrolling", async () => {
     const user = userEvent.setup();
     const locales = Array.from({ length: 60 }, (_, index) => `l${String(index)}`);

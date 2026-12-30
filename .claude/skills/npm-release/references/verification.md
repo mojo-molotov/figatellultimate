@@ -23,7 +23,7 @@ Installing tarballs with `npm install ./a.tgz ./b.tgz` is not faithful: a depend
 `node tooling/release/local-registry.mts <dir> [--port 4873] [-- <command>]` starts Verdaccio (`npx verdaccio@7`, Node ≥ 24) with a temporary storage, publishes every tarball found in `<dir>` (recursively) with a throwaway user, and proxies all other packages from npmjs.org. With a command after `--`, it runs it with `npm_config_registry` set, then stops and exits with the command's code — the form for scripts and CI:
 
 ```bash
-node tooling/release/local-registry.mts <dir> -- node tooling/release/smoke-consumer.mts <dir> --bins
+node tooling/release/local-registry.mts <dir> -- node tooling/release/smoke-consumer.mts <dir> --bins --build-site
 ```
 
 Without a command it stays up until interrupted; run it in the background (it is a server), then in a consumer outside the repo:
@@ -43,7 +43,7 @@ Without Verdaccio: `smoke-consumer.mts <dir> --tarballs` installs the tarball fi
 
 ## 4. Smoke tests in the consumer
 
-`node tooling/release/smoke-consumer.mts <dir> [--bins] [--with <pkg>]... [--skip <regex>]... [--tarballs] [--keep]` automates the first three below, each package alone in a fresh folder outside the repo. Type errors count only in the tested packages' own files; errors inside third-party declarations (a framework's `.d.ts`) are reported as a number. The consumer proves what no in-repo check can:
+`node tooling/release/smoke-consumer.mts <dir> [--bins] [--build-site] [--with <pkg>]... [--skip <regex>]... [--tarballs] [--keep]` automates the first three below, each package alone in a fresh folder outside the repo. Type errors count only in the tested packages' own files; errors inside third-party declarations (a framework's `.d.ts`) are reported as a number. The consumer proves what no in-repo check can:
 
 - **Runtime**: `node --input-type=module -e "await import('<pkg>'); await import('<pkg>/<subpath>')"` for every public entry (list them from each `exports`). For React/browser entries, import them in a bundler build instead (the example app's build).
 - **Types**: a `check.ts` importing every entry, compiled with `tsc --noEmit` under `moduleResolution: "bundler"` and again under `"node16"` (and `strict`, `verbatimModuleSyntax`), with `skipLibCheck: false` so the shipped `.d.ts` files are checked.

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Smoke test of packed packages from a clean consumer, the way a user meets them after `npm install`.
 //
-//   node smoke-consumer.mts <dir-with-.tgz> [--skip <regex>]... [--bins] [--skip-lib-check] [--typescript <range>]
+//   node smoke-consumer.mts <dir-with-.tgz> [--skip <regex>]... [--bins] [--build-site] [--skip-lib-check] [--typescript <range>]
 //                                           [--with <package>]... [--tarballs] [--keep]
 //
 // Reads each tarball's package.json (recursively found in the directory), then for each package, alone in a fresh
@@ -13,6 +13,8 @@
 //      strict, with the shipped .d.ts files checked (skipLibCheck false unless --skip-lib-check); only errors in
 //      the packed packages' own files count, those inside third-party declarations are reported as a number;
 //   4. with --bins: runs every bin with --help and expects exit code 0.
+// --build-site then creates the default starter from the packed files, installs and builds it, and fails on any line
+// nobody has reviewed (candidate-site.mts). It needs local-registry.mts, and never keeps its folder, even with --keep.
 // --tarballs installs the .tgz files themselves, together in one folder, instead of name@version from a registry:
 // enough for a single package or packages without dependencies on each other, which then need no local registry.
 // --with <package> adds what a real consumer would have next to them: optional peers an entry needs (`@wrksz/themes`),
@@ -27,6 +29,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import process from 'node:process';
 
+import { buildCandidateSite } from './candidate-site.mts';
 import { NPM_CLI } from './npm-cli.mts';
 
 const args = process.argv.slice(2);
@@ -38,7 +41,7 @@ const packDir = args.find(
 
 if (packDir === undefined) {
   console.error(
-    'Usage: node smoke-consumer.mts <dir-with-.tgz> [--skip <pattern>]... [--bins] [--skip-lib-check] [--keep]',
+    'Usage: node smoke-consumer.mts <dir-with-.tgz> [--skip <pattern>]... [--bins] [--build-site] [--skip-lib-check] [--keep]',
   );
   process.exit(2);
 }
@@ -225,6 +228,16 @@ export type Modules = [${typed.map((_, index) => `typeof m${String(index)}`).joi
 
 if (flag('tarballs')) tryPackages(manifests, tarballs);
 else for (const manifest of manifests) tryPackages([manifest], [`${manifest.name}@${manifest.version}`]);
+
+// Last, and never thrown: a line it refuses must not hide what is wrong with a package.
+if (flag('build-site')) {
+  try {
+    buildCandidateSite(tarballs, manifests);
+    console.log('ok    a new site, built from the packed packages');
+  } catch (error) {
+    failures.push(`new site: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
 
 for (const failure of failures) console.error(`\nFAIL  ${failure}`);
 
