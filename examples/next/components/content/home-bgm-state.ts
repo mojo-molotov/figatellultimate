@@ -92,70 +92,47 @@ type Stroke = readonly [length: number, to: number];
 /** What a hand does to a record before it lets it go on the drop. */
 export interface Scratch {
   readonly strokes: readonly Stroke[];
-  /** The fader is chopped meanwhile, eight times a beat. */
-  readonly chop: boolean;
 }
 
-/** The scratches a hand may play, each ending where it started: on the drop. */
+/**
+ * The scratches a hand may play, each ending where it started: on the drop. A few long strokes, never much faster than
+ * the record plays by itself: quick, wide or chopped by the fader, they hurt the ear.
+ */
 const SCRATCHES: readonly [Scratch, ...Scratch[]] = [
-  // Back and forth, wide.
+  // Back and forth.
   {
-    chop: false,
     strokes: [
-      [0.5, 1.4],
-      [0.5, 0],
-      [0.25, 0.8],
-      [0.25, 0],
-      [0.25, 0.8],
-      [0.25, 0],
-      [0.5, 1.7],
-      [0.5, 0],
+      [0.75, 0.8],
+      [0.75, 0],
+      [0.5, 0.45],
+      [0.75, 0],
     ],
   },
-  // Chopped by the fader.
+  // One long push, let go slowly.
   {
-    chop: true,
     strokes: [
-      [0.5, 0.95],
-      [0.5, 0.05],
-      [0.5, 1.2],
-      [0.5, 0],
-      [0.25, 0.65],
-      [0.25, 0],
-      [0.5, 1.4],
-      [0.5, 0],
+      [1, 1.1],
+      [0.5, 0.6],
+      [1.25, 0],
     ],
   },
-  // Frantic.
+  // Three small ones.
   {
-    chop: false,
     strokes: [
-      [0.25, 1.1],
-      [0.25, 0],
-      [0.125, 0.6],
-      [0.125, 0],
-      [0.125, 0.6],
-      [0.125, 0],
-      [0.25, 1.3],
-      [0.25, 0.2],
-      [0.125, 0.8],
-      [0.125, 0],
-      [0.125, 0.8],
-      [0.125, 0],
-      [0.5, 2.1],
+      [0.5, 0.5],
       [0.5, 0],
+      [0.5, 0.5],
+      [0.5, 0],
+      [0.5, 0.6],
+      [0.75, 0],
     ],
   },
-  // Spun back, then caught.
+  // Pulled back, then released.
   {
-    chop: false,
     strokes: [
-      [1.25, -9],
-      [0.5, -7.6],
-      [0.25, -8.4],
-      [0.25, -7.4],
-      [0.25, -8.2],
-      [1, 0],
+      [1.25, -2],
+      [0.5, -1.6],
+      [1.25, 0],
     ],
   },
 ];
@@ -167,9 +144,9 @@ const SCRATCHES: readonly [Scratch, ...Scratch[]] = [
  * @returns The strokes to play.
  */
 export function drawScratch(random: () => number): Scratch {
-  const { strokes, chop } = SCRATCHES[Math.floor(random() * SCRATCHES.length)] ?? SCRATCHES[0];
+  const { strokes } = SCRATCHES[Math.floor(random() * SCRATCHES.length)] ?? SCRATCHES[0];
 
-  return { chop, strokes: strokes.map(([length, to]) => [length, to * (0.85 + random() * 0.35)]) };
+  return { strokes: strokes.map(([length, to]) => [length, to * (0.85 + random() * 0.35)]) };
 }
 
 /**
@@ -189,10 +166,7 @@ export function scratchBeats({ strokes }: Scratch): number {
  * @param beat - Beats since the hand took the record.
  * @returns The needle's place, in beats from the drop, and the fader's gain.
  */
-export function needleAt(
-  { strokes, chop }: Scratch,
-  beat: number,
-): { readonly position: number; readonly gain: number } {
+export function needleAt({ strokes }: Scratch, beat: number): { readonly position: number; readonly gain: number } {
   let start = 0;
   let from = 0;
 
@@ -200,11 +174,10 @@ export function needleAt(
     const inside = (beat - start) / length;
 
     if (inside < 1) {
-      // Closed as the hand turns back, and at each chop: neither clicks.
-      const turn = clamp(Math.sin(Math.PI * inside) * 3.5, 0, 1);
-      const gate = chop ? clamp(Math.sin(Math.PI * beat * 8) * 5 + 0.1, 0, 1) : 1;
+      // Closed gently as the hand turns back: no click, no jolt.
+      const gain = clamp(Math.sin(Math.PI * inside) * 2, 0, 1);
 
-      return { position: from + ((to - from) * (1 - Math.cos(Math.PI * inside))) / 2, gain: turn * gate };
+      return { position: from + ((to - from) * (1 - Math.cos(Math.PI * inside))) / 2, gain };
     }
 
     start += length;

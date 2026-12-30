@@ -126,7 +126,10 @@ function cutBeat(ctx: AudioContext, recording: AudioBuffer, startSec: number, le
 }
 
 /** How loud the scratch is, next to the music. */
-const SCRATCH_GAIN = 1.25;
+const SCRATCH_GAIN = 0.7;
+
+/** Above it, in hertz, a scratch is dulled: it squeaks less. */
+const SCRATCH_CUTOFF_HZ = 4200;
 
 /** The recording under the needle during a scratch, sample by sample. */
 function renderScratch(ctx: AudioContext, { buffer, track }: LoadedTrack, scratch: Scratch): AudioBuffer {
@@ -223,12 +226,15 @@ export function createHomeBgmPlayer(onTrack: (src: string) => void): HomeBgmPlay
     const scratch = drawScratch(Math.random);
     const source = ctx.createBufferSource();
     const level = ctx.createGain();
+    const dull = ctx.createBiquadFilter();
     const from = ctx.currentTime + 0.02;
 
     source.buffer = renderScratch(ctx, record, scratch);
     level.gain.value = SCRATCH_GAIN;
-    // Past the filters that muffle the music down the page: a scratch is sharp.
-    source.connect(level).connect(mixer.master);
+    dull.type = 'lowpass';
+    dull.frequency.value = SCRATCH_CUTOFF_HZ;
+    // Past the filters that muffle the music down the page: a scratch is heard wherever the reader is.
+    source.connect(dull).connect(level).connect(mixer.master);
     source.start(from);
 
     return from + scratchBeats(scratch) * BEAT_SEC;

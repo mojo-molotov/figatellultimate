@@ -194,6 +194,9 @@ describe('home background music pure helpers', () => {
       expect(needle.at(-1)).toEqual({ position: 0, gain: 0 });
       expect(moves.some((move) => move > 0) && moves.some((move) => move < 0)).toBe(true);
 
+      // A calm hand: at most three times the record's own speed.
+      expect(Math.max(...moves.map(Math.abs)) / (beats / 2000)).toBeLessThan(3.1);
+
       // Never before the recording's start.
       for (const track of HOME_BGM_TRACKS)
         expect(track.dropSec + (Math.min(...needle.map(({ position }) => position)) * 60) / track.bpm).toBeGreaterThan(
