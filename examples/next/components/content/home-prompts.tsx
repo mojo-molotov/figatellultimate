@@ -47,7 +47,7 @@ function swipePath(reach: number): readonly [CardPose, ...CardPose[]] {
 
     return {
       transform: `translate(${String(x)}px, ${String(y)}px) rotate(${String(tilt)}deg)`,
-      opacity: String(1 - share ** 2),
+      opacity: String(1 - share ** 1.4),
     };
   };
 

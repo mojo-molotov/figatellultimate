@@ -1,15 +1,26 @@
-/** One recording per page visit. Web Audio loops it on the same beat grid as the logo. */
+/**
+ * One recording per page visit. Web Audio loops it on the same beat grid as the logo.
+ *
+ *     the reader leaves ──> `leave`: last beat repeated, fading ──> silence
+ *                                       │ back before the end
+ *                                       └──> same recording scratched ──> its drop, on the beat
+ */
 import {
   BEAT_SEC,
   blendLoopSeam,
   CRISPNESS_CUTOFF_HZ,
   ctaWetForProximity,
+  drawScratch,
   cutoffForProximity,
   FAREWELL_BEATS,
   farewellAt,
   HOME_BGM_TRACKS,
   lastBeat,
+  needleAt,
   playbackRateOf,
+  scratchBeats,
+  type HomeBgmTrack,
+  type Scratch,
 } from './home-bgm-state';
 
 const TARGET_GAIN = 0.42;
@@ -19,6 +30,8 @@ const PHASER_FREQUENCIES = [620, 1280, 2400] as const;
 
 /** The home page's music, as the toggle drives it. */
 export interface HomeBgmPlayer {
+  /** The reader came back while the music was fading: it starts again at once, with a scratch. */
+  readonly returning: boolean;
   /**
    * Starts the music, or goes on from where it was paused. When `probe` is `true` (e.g. triggered from scroll), returns
    * `false` if the browser keeps the `AudioContext` suspended.
@@ -114,8 +127,41 @@ function cutBeat(ctx: AudioContext, recording: AudioBuffer, startSec: number, le
   return beat;
 }
 
-/** Silences the player that is still saying goodbye, if any. */
-let endFarewell: (() => void) | undefined;
+/** How loud the scratch is, next to the music. */
+const SCRATCH_GAIN = 1.25;
+
+/** The recording under the needle during a scratch, sample by sample. */
+function renderScratch(ctx: AudioContext, { buffer, track }: LoadedTrack, scratch: Scratch): AudioBuffer {
+  const { numberOfChannels, sampleRate } = buffer;
+  const length = Math.ceil(scratchBeats(scratch) * BEAT_SEC * sampleRate);
+  const rendered = ctx.createBuffer(numberOfChannels, length, sampleRate);
+  const samplesPerBeat = (60 / track.bpm) * sampleRate;
+
+  for (let channel = 0; channel < numberOfChannels; channel += 1) {
+    const from = buffer.getChannelData(channel);
+    const to = rendered.getChannelData(channel);
+
+    for (let frame = 0; frame < length; frame += 1) {
+      const { position, gain } = needleAt(scratch, frame / sampleRate / BEAT_SEC);
+      const at = track.dropSec * sampleRate + position * samplesPerBeat;
+      const before = Math.floor(at);
+      const first = from[before] ?? 0;
+
+      to[frame] = (first + ((from[before + 1] ?? 0) - first) * (at - before)) * gain;
+    }
+  }
+
+  return rendered;
+}
+
+/** A recording ready to play. */
+interface LoadedTrack {
+  readonly track: HomeBgmTrack;
+  readonly buffer: AudioBuffer;
+}
+
+/** The player that is still saying goodbye, if any: what it plays, and how to have it hand over. */
+let farewell: { readonly record: LoadedTrack; readonly handOver: () => void } | undefined;
 
 /**
  * Loads one random recording. The sound toggle resumes the same source after a pause.
@@ -124,12 +170,16 @@ let endFarewell: (() => void) | undefined;
  * @returns The homepage music controls.
  */
 export function createHomeBgmPlayer(onTrack: (src: string) => void): HomeBgmPlayer {
-  // Back on the page before the end of the last goodbye.
-  endFarewell?.();
+  const caught = farewell?.record;
+
+  farewell?.handOver();
 
   const ctx = new AudioContext();
   const mixer = createMixer(ctx);
-  const track = HOME_BGM_TRACKS[Math.floor(Math.random() * HOME_BGM_TRACKS.length)] ?? HOME_BGM_TRACKS[0];
+
+  const track =
+    caught?.track ?? HOME_BGM_TRACKS[Math.floor(Math.random() * HOME_BGM_TRACKS.length)] ?? HOME_BGM_TRACKS[0];
+
   const controller = new AbortController();
   let wanted = false;
   let closed = false;
@@ -166,11 +216,28 @@ export function createHomeBgmPlayer(onTrack: (src: string) => void): HomeBgmPlay
     }
   };
 
-  let loading = load();
+  let loading = caught === undefined ? load() : Promise.resolve<AudioBuffer | null>(caught.buffer);
 
   const isRunning = (): boolean => ctx.state === 'running';
 
+  /** Plays a scratch, and says when the music is to start: as it ends. */
+  const scratchIn = (record: LoadedTrack): number => {
+    const scratch = drawScratch(Math.random);
+    const source = ctx.createBufferSource();
+    const level = ctx.createGain();
+    const from = ctx.currentTime + 0.02;
+
+    source.buffer = renderScratch(ctx, record, scratch);
+    level.gain.value = SCRATCH_GAIN;
+    // Past the filters that muffle the music down the page: a scratch is sharp.
+    source.connect(level).connect(mixer.master);
+    source.start(from);
+
+    return from + scratchBeats(scratch) * BEAT_SEC;
+  };
+
   return {
+    returning: caught !== undefined,
     play: async (probe = false) => {
       wanted = true;
       window.clearTimeout(timer);
@@ -215,7 +282,7 @@ export function createHomeBgmPlayer(onTrack: (src: string) => void): HomeBgmPlay
           source.loopStart = Math.round(track.dropSec * buffer.sampleRate) / buffer.sampleRate;
           source.loopEnd = Math.round(track.loopEndSec * buffer.sampleRate) / buffer.sampleRate;
           source.connect(mixer.bus);
-          firstDropAt = ctx.currentTime;
+          firstDropAt = caught === undefined ? ctx.currentTime : scratchIn(caught);
           source.start(firstDropAt, source.loopStart);
           music = source;
           onTrack(track.src);
@@ -228,7 +295,7 @@ export function createHomeBgmPlayer(onTrack: (src: string) => void): HomeBgmPlay
       const now = ctx.currentTime;
 
       gain.cancelScheduledValues(now);
-      gain.setTargetAtTime(TARGET_GAIN, now, heard ? 0.14 : FIRST_FADE_IN_SEC / 3);
+      gain.setTargetAtTime(TARGET_GAIN, now, heard ? 0.14 : caught === undefined ? FIRST_FADE_IN_SEC / 3 : 0.005);
       heard = true;
 
       return true;
@@ -292,13 +359,24 @@ export function createHomeBgmPlayer(onTrack: (src: string) => void): HomeBgmPlay
       const end = (): void => {
         document.removeEventListener('visibilitychange', end);
 
-        if (endFarewell === end) endFarewell = undefined;
+        if (farewell === goodbye) farewell = undefined;
 
         if (!closed) close();
       };
 
+      const goodbye = {
+        record: { track, buffer: recording },
+        // Cut short, it would click.
+        handOver: () => {
+          mixer.master.gain.cancelScheduledValues(ctx.currentTime);
+          mixer.master.gain.setTargetAtTime(0, ctx.currentTime, 0.015);
+          farewell = undefined;
+          window.setTimeout(end, 90);
+        },
+      };
+
       wanted = false;
-      endFarewell = end;
+      farewell = goodbye;
       echo.onended = end;
       // No sound in a hidden tab.
       document.addEventListener('visibilitychange', end);

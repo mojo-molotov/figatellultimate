@@ -1587,15 +1587,16 @@ main:has([data-slot='journey-bar']) {
   [data-slot='home-finale'] {
     /*
      * The band fills the screen between the step bar and the footer: at the end of the page, nothing of the questions
-     * is left above it. The portrait and the title grow with it, up to 44vw, which leaves the text its room.
+     * is left above it. The portrait fills it to the hat, and the title grows with it. Up to 52vw, which leaves the
+     * text its room: on a narrow and high screen, the band stops there rather than leave black above the hat.
      */
     --finale-viewport: calc(100svh - 3.375rem - var(--footer-height, 10.625rem));
-    --finale-height: clamp(27rem, min(var(--finale-viewport), 44vw), 80rem);
+    --finale-height: clamp(27rem, min(var(--finale-viewport), 52vw), 80rem);
 
     grid-template-columns: auto minmax(0, 1fr);
     justify-content: start;
     gap: clamp(1.25rem, 2.8vw, 3rem);
-    min-height: max(var(--finale-height), var(--finale-viewport));
+    min-height: var(--finale-height);
     /* The portrait, 0.95 times as wide as it is high, then the gap and the text. */
     max-width: max(92rem, calc(var(--finale-height) * 0.95 + 49rem));
     margin-inline: auto;
@@ -2397,6 +2398,9 @@ main:has([data-slot='journey-bar']) {
   gap: 1.5rem 2rem;
 }
 [data-slot='prompts-choice'] {
+  /* Over a block swiped away behind it. */
+  position: relative;
+  z-index: 1;
   display: grid;
   align-content: start;
   gap: 1rem;
@@ -2471,13 +2475,16 @@ main:has([data-slot='journey-bar']) {
 [data-slot='home-prompts'] [data-slot='code-block-copy'] {
   opacity: 1;
 }
-/* One block leaves as the other comes: both in the same cell, cut at its sides only, so that nothing widens the page. */
+/* One block leaves as the other comes, both in the same cell: behind the choices on one side, over the margin on the
+   other. Only the band, as wide as the screen, cuts them, so that nothing widens the page. */
+[data-slot='journey-step']:has(> [data-slot='home-prompts']) {
+  overflow-x: clip;
+}
 [data-slot='prompts-stage'] {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
   min-width: 0;
-  overflow-x: clip;
 }
 [data-slot='prompts-stage'] > * {
   grid-area: 1 / 1;
@@ -2500,6 +2507,10 @@ main:has([data-slot='journey-bar']) {
   }
 }
 @media (min-width: 1024px) {
+  /* The room kept for the tallest text already spaces it from what is above. */
+  [data-slot='journey-step'] > [data-slot='home-prompts'] {
+    margin-block-start: 2rem;
+  }
   [data-slot='home-prompts'] {
     grid-template-columns: 20rem minmax(0, 1fr);
     align-items: center;

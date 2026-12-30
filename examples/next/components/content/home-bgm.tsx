@@ -8,6 +8,7 @@
  *   is permitted), unless the visitor explicitly muted it (`'off'` in `localStorage`, with a quiet fallback).
  * - While it plays, the home page's logo dances on its beat: same tempo, set to the same instant. It stops with it.
  * - Once the reader goes to another page of the site, its last beat is repeated as it fades out, over that page.
+ *   Back before the end, the reader hears a scratch, and the same music starts again.
  * - The music clears near the CTA sections and gets muffled away from them.
  */
 import { REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
@@ -139,7 +140,12 @@ export function HomeBgmToggle({
     }
 
     wantedRef.current = true;
-    void prepare().catch(() => undefined);
+    void prepare().then(
+      (player) => {
+        if (player?.returning === true) startOnScroll();
+      },
+      () => undefined,
+    );
 
     const stopWaiting = (): void => {
       window.removeEventListener('pointerdown', startOnGesture);

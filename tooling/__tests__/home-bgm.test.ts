@@ -14,16 +14,19 @@ import {
   ctaProximity,
   ctaWetForProximity,
   cutoffForProximity,
+  drawScratch,
   FAREWELL_BEATS,
   farewellAt,
   HOME_BGM_TRACKS,
   HOME_SOUND_STORAGE_KEY,
   lastBeat,
+  needleAt,
   MAX_CTA_PHASER_WET,
   MUFFLED_CUTOFF_HZ,
   playbackRateOf,
   readSoundPreference,
   readStoredSoundPreference,
+  scratchBeats,
   safeSoundStorage,
   shouldAutoStartSound,
   writeSoundPreference,
@@ -172,6 +175,33 @@ describe('home background music pure helpers', () => {
     }
 
     expect(repeats.at(-1)?.gain).toBe(0);
+  });
+
+  it('scratches the record both ways, never twice the same, and lets it go on the drop without a click', () => {
+    const drawn = new Set<string>();
+
+    for (let seed = 0; seed < 40; seed += 1) {
+      let step = seed;
+      const scratch = drawScratch(() => ((step = (step * 7919 + 104_729) % 100_003), step / 100_003));
+      const beats = scratchBeats(scratch);
+      const needle = Array.from({ length: 2001 }, (_, index) => needleAt(scratch, (index / 2000) * beats));
+      const moves = needle.slice(1).map(({ position }, index) => position - (needle[index]?.position ?? 0));
+
+      drawn.add(JSON.stringify(scratch));
+      expect(beats).toBeGreaterThan(2.5);
+      expect(beats).toBeLessThan(5);
+      expect(needle[0]?.gain).toBe(0);
+      expect(needle.at(-1)).toEqual({ position: 0, gain: 0 });
+      expect(moves.some((move) => move > 0) && moves.some((move) => move < 0)).toBe(true);
+
+      // Never before the recording's start.
+      for (const track of HOME_BGM_TRACKS)
+        expect(track.dropSec + (Math.min(...needle.map(({ position }) => position)) * 60) / track.bpm).toBeGreaterThan(
+          0,
+        );
+    }
+
+    expect(drawn.size).toBeGreaterThan(30);
   });
 
   it('provides localized French and English music toggle labels', () => {

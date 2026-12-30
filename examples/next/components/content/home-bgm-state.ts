@@ -86,6 +86,134 @@ export function farewellAt(repeat: number): { readonly gain: number; readonly cu
   return { gain: 0.85 * left ** 1.4, cutoff: Math.round(300 * (9000 / 300) ** left) };
 }
 
+/** One move of the hand on the record: how long it takes, and where it brings the needle, both in beats. */
+type Stroke = readonly [length: number, to: number];
+
+/** What a hand does to a record before it lets it go on the drop. */
+export interface Scratch {
+  readonly strokes: readonly Stroke[];
+  /** The fader is chopped meanwhile, eight times a beat. */
+  readonly chop: boolean;
+}
+
+/** The scratches a hand may play, each ending where it started: on the drop. */
+const SCRATCHES: readonly [Scratch, ...Scratch[]] = [
+  // Back and forth, wide.
+  {
+    chop: false,
+    strokes: [
+      [0.5, 1.4],
+      [0.5, 0],
+      [0.25, 0.8],
+      [0.25, 0],
+      [0.25, 0.8],
+      [0.25, 0],
+      [0.5, 1.7],
+      [0.5, 0],
+    ],
+  },
+  // Chopped by the fader.
+  {
+    chop: true,
+    strokes: [
+      [0.5, 0.95],
+      [0.5, 0.05],
+      [0.5, 1.2],
+      [0.5, 0],
+      [0.25, 0.65],
+      [0.25, 0],
+      [0.5, 1.4],
+      [0.5, 0],
+    ],
+  },
+  // Frantic.
+  {
+    chop: false,
+    strokes: [
+      [0.25, 1.1],
+      [0.25, 0],
+      [0.125, 0.6],
+      [0.125, 0],
+      [0.125, 0.6],
+      [0.125, 0],
+      [0.25, 1.3],
+      [0.25, 0.2],
+      [0.125, 0.8],
+      [0.125, 0],
+      [0.125, 0.8],
+      [0.125, 0],
+      [0.5, 2.1],
+      [0.5, 0],
+    ],
+  },
+  // Spun back, then caught.
+  {
+    chop: false,
+    strokes: [
+      [1.25, -9],
+      [0.5, -7.6],
+      [0.25, -8.4],
+      [0.25, -7.4],
+      [0.25, -8.2],
+      [1, 0],
+    ],
+  },
+];
+
+/**
+ * Draws a scratch: one of a few, never played twice the same.
+ *
+ * @param random - Source of randomness, from `0` to `1`.
+ * @returns The strokes to play.
+ */
+export function drawScratch(random: () => number): Scratch {
+  const { strokes, chop } = SCRATCHES[Math.floor(random() * SCRATCHES.length)] ?? SCRATCHES[0];
+
+  return { chop, strokes: strokes.map(([length, to]) => [length, to * (0.85 + random() * 0.35)]) };
+}
+
+/**
+ * How long a scratch lasts.
+ *
+ * @param scratch - The scratch.
+ * @returns Its length in beats.
+ */
+export function scratchBeats({ strokes }: Scratch): number {
+  return strokes.reduce((beats, [length]) => beats + length, 0);
+}
+
+/**
+ * Where the needle is during a scratch: it goes back when the hand does.
+ *
+ * @param scratch - The scratch.
+ * @param beat - Beats since the hand took the record.
+ * @returns The needle's place, in beats from the drop, and the fader's gain.
+ */
+export function needleAt(
+  { strokes, chop }: Scratch,
+  beat: number,
+): { readonly position: number; readonly gain: number } {
+  let start = 0;
+  let from = 0;
+
+  for (const [length, to] of strokes) {
+    const inside = (beat - start) / length;
+
+    if (inside < 1) {
+      // Closed as the hand turns back, and at each chop: neither clicks.
+      const turn = clamp(Math.sin(Math.PI * inside) * 3.5, 0, 1);
+      const gate = chop ? clamp(Math.sin(Math.PI * beat * 8) * 5 + 0.1, 0, 1) : 1;
+
+      return { position: from + ((to - from) * (1 - Math.cos(Math.PI * inside))) / 2, gain: turn * gate };
+    }
+
+    start += length;
+    from = to;
+  }
+
+  return { position: 0, gain: 0 };
+}
+
 /** Storage key persisting the visitor's sound preference across reloads. */
 export const HOME_SOUND_STORAGE_KEY = 'figatellultimate-home-sound';
 

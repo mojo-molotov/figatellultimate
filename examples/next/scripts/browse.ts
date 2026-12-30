@@ -2476,6 +2476,8 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
 
       for (const one of await prompts.all()) {
         await one.click();
+        // Tilted as it is swiped, a block is measured once it is still.
+        await promptsSection.locator('[data-slot="prompts-card"][inert]').waitFor({ state: 'detached' });
         starts.add(
           await promptsSection
             .locator('[data-slot="prompts-card"]:not([inert]) > [data-slot="code-block"]')
@@ -3122,6 +3124,15 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
 
     const [comes, leaves] = blocks();
     const passing = leaves !== undefined && boxOf(leaves).right < boxOf(comes).left;
+    // Once cut at the sides of its cell, it goes behind the choices.
+    const cut = [stage, section].some((one) => one !== null && getComputedStyle(one).overflowX !== 'visible');
+    const under = section.querySelector('[data-slot="prompts-option"]')?.getBoundingClientRect();
+
+    const over =
+      under !== undefined &&
+      document.elementFromPoint(under.right - 8, under.top + under.height / 2)?.closest('[data-slot="prompts-option"]');
+
+    const behind = !cut && under !== undefined && boxOf(leaves).left < under.right && Boolean(over);
 
     // Tilted the way each goes, as a card is.
     const tilts = [leaves, comes].map((card) => {
@@ -3145,6 +3156,7 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
       passing,
       still: still && page() === placed,
       gone,
+      behind,
       tilts,
       same: read === leaves,
       sizes: [...sizes, blocks()[0]?.offsetHeight ?? NaN],
@@ -3156,6 +3168,7 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   check(
     swipe.passing &&
       swipe.gone &&
+      swipe.behind &&
       swipe.same &&
       (swipe.tilts[0] ?? 0) < 0 &&
       (swipe.tilts[1] ?? 0) > 0 &&
@@ -3403,7 +3416,9 @@ scenario('Effects', 'The music fades out over the next page', async (browser) =>
     const start = AudioBufferSourceNode.prototype.start;
 
     AudioBufferSourceNode.prototype.start = function (...when) {
-      if (this.loop) Reflect.set(window, '__loops', [...(Reflect.get(window, '__loops') ?? []), this]);
+      const kind = this.loop ? '__loops' : '__scratches';
+
+      Reflect.set(window, kind, [...(Reflect.get(window, kind) ?? []), this]);
 
       start.apply(this, when);
     };
@@ -3433,6 +3448,40 @@ scenario('Effects', 'The music fades out over the next page', async (browser) =>
   check(
     await until(page, async () => (await heard()).state === 'closed'),
     '/: the music never ends after a change of page',
+  );
+
+  // Back in the middle of it, a scratch, then the very recording that was fading, without a click nor a scroll.
+  const back = async () =>
+    page.evaluate(() => {
+      const loops = (Reflect.get(window, '__loops') ?? []) as AudioBufferSourceNode[];
+      const scratches = (Reflect.get(window, '__scratches') ?? []) as AudioBufferSourceNode[];
+
+      return {
+        loops: loops.length,
+        scratches: scratches.length,
+        same: loops[2]?.buffer !== null && loops[2]?.buffer === loops[4]?.buffer,
+        state: loops[4]?.context.state ?? null,
+        on: document.querySelector('[data-slot="home-bgm-toggle"]')?.getAttribute('aria-pressed') ?? null,
+      };
+    });
+
+  await page.goBack();
+  await page.locator('h1').click();
+  await until(page, async () => (await back()).loops === 3);
+  await page.locator('[data-slot="call-to-action-button"]').first().click();
+  await page.waitForURL('**/docs/installation');
+  await until(page, async () => (await back()).loops === 4);
+
+  const calm = (await back()).scratches;
+
+  await page.goBack();
+  await until(page, async () => (await back()).on === 'true' && (await back()).loops === 5);
+
+  const returned = await back();
+
+  check(
+    calm === 0 && returned.scratches === 1 && returned.same && returned.state === 'running' && returned.on === 'true',
+    `/: coming back while the music fades does not scratch it back in (${JSON.stringify({ calm, ...returned })})`,
   );
   await page.close();
 });
