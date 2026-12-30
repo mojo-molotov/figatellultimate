@@ -123,7 +123,7 @@ export interface DialogueState {
 }
 
 /** How long a line stays before the character goes on by itself, in milliseconds. */
-export const LINE_MS = 5000;
+export const LINE_MS = 10_000;
 
 /**
  * How a character plays a line, once, by its mood. Each step zooms in enough for its move: the picture is cut at the

@@ -2745,7 +2745,7 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   );
 
   // Left alone, it goes on by itself, on the same character, and moves meanwhile.
-  await secondPanel.locator('[data-slot="dialogue-count"]', { hasText: '2/4' }).waitFor({ timeout: 8000 });
+  await secondPanel.locator('[data-slot="dialogue-count"]', { hasText: '2/4' }).waitFor();
 
   const acting = await dialogueSection.evaluate((section) =>
     ['[data-active="true"] [data-slot="dialogue-sprite"]', '[data-slot="dialogue-bubble-inner"]'].every(

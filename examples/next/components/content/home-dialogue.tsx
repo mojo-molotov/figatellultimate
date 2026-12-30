@@ -287,7 +287,7 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
     };
   }, []);
 
-  // One timer per line: a press speaks another one, and the five seconds start again.
+  // One timer per line: a press advances immediately and restarts the full reading time.
   useEffect(() => {
     const speaker = state.activeId;
 

@@ -421,19 +421,19 @@ export const journey = {
       lines: [
         {
           mood: 'grinning',
-          text: 'Bienvenue sur Figatellu TV\u00a0! Vos dossiers deviennent un vrai site Next.js en une commande.',
+          text: 'Reportage en urgence\u00a0: communiqué de Napoléon',
         },
         {
           mood: 'winking',
-          text: 'Écrivez en Markdown ou MDX, dans autant de langues que vous voulez, sans base de données.',
+          text: 'Écrivez dans des fichiers texte tout simples, dans autant de langues que vous voulez.',
         },
         {
           mood: 'smug',
-          text: 'Chaque lien et chaque image est vérifié avant publication, avec recherche intégrée.',
+          text: 'Tout est vérifié avant publication, jusqu’à la moindre image et le moindre mot manquant dans les traductions.',
         },
         {
           mood: 'surprised',
-          text: 'Thèmes, SEO, flux RSS et fichiers 100\u00a0% à vous dans Git. Prêt à lancer votre site\u00a0?',
+          text: 'Tout reste à vous, pas de prise d’otage avec un abonnement débile.',
         },
       ],
     },

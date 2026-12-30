@@ -181,7 +181,7 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
     };
   }, [mode, resetTv]);
 
-  // Auto-advance broadcast lines every 5 seconds while playing.
+  // A manual advance restarts the shared reading time.
   useEffect(() => {
     if (mode !== 'playing') return undefined;
 

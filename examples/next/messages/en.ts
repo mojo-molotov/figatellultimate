@@ -424,19 +424,19 @@ export const journey = {
       lines: [
         {
           mood: 'grinning',
-          text: 'Welcome to Figatellu TV! Your folders turn into a real Next.js site in one command.',
+          text: 'Breaking news! A statement from Napoleon.',
         },
         {
           mood: 'winking',
-          text: 'Write in Markdown or MDX, in as many languages as you like, with no database or plugins.',
+          text: 'Write in plain text files, in as many languages as you like.',
         },
         {
           mood: 'smug',
-          text: 'Every link and picture is checked before publishing, with instant in-browser search built in.',
+          text: 'Everything gets checked before you publish, down to the last image and every missing word in a translation.',
         },
         {
           mood: 'surprised',
-          text: 'Themes, SEO, RSS feeds and files 100% yours in Git. Ready to launch your site?',
+          text: 'It’s all yours. No stupid subscription holding your work hostage.',
         },
       ],
     },
