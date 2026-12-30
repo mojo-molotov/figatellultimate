@@ -52,7 +52,7 @@ if [ "$result" -lt 2 ]; then cat "$review/report.md"; fi
 
 Exit 1 produces a partial report with **Human review required**. Leave the issue open and identify who can verify each gap. Exit 2 means invalid input, changed criteria or revision, or unavailable data. Stop and regenerate the checklist after resolving the cause. Exit 0 confirms complete entries. Read each result critically because the checker cannot judge the truth of a claim.
 
-The evidence command can suggest credit on stderr for external issue commenters missing from the pull request’s commit trailers. Review what they contributed before using [a credit trailer](../gitflow/references/commits.md#contributor-credit). A comment alone earns no automatic attribution. This reminder never blocks delivery or changes the posted report.
+The evidence command can suggest credit on stderr for external issue commenters missing from the pull request’s commit trailers. Review what they contributed before using [a credit trailer](../gitflow/references/commits.md#contributor-credit). Answer them too, as [Answer someone from outside](../gitflow/references/pr-triage.md#answer-someone-from-outside) says. A comment alone earns no automatic attribution. This reminder never blocks delivery or changes the posted report.
 
 ## Record the result
 
