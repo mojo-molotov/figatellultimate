@@ -487,19 +487,19 @@ export const journey = {
         lines: [
           {
             mood: 'smiling',
-            text: 'Publishing a serial? Give the series a name and number the episodes.',
+            text: 'Does your brand have a color? You write it in one place.',
           },
           {
             mood: 'winking',
-            text: 'Links to the previous and next episodes appear automatically.',
+            text: 'Links and buttons pick it up on every page.',
           },
           {
             mood: 'thinking',
-            text: 'What about titles? I’d sooner read “The Crossing” than “Episode 7.”',
+            text: 'What about the font? Or how round the cards are? Same place.',
           },
           {
             mood: 'grinning',
-            text: 'The number sets the order. The title can start telling the story.',
+            text: 'The day you change your mind, the whole site changes with you.',
           },
         ],
       },
@@ -508,19 +508,19 @@ export const journey = {
         lines: [
           {
             mood: 'smiling',
-            text: 'Open a documentation page. Look at the section names in the menu.',
+            text: 'Open this site on your phone. The menu tucks itself into a button.',
           },
           {
             mood: 'surprised',
-            text: 'A heading that fits on your screen can take three lines on my phone!',
+            text: 'With long titles, it does the same on a big screen, as soon as the line is full!',
           },
           {
             mood: 'winking',
-            text: 'Put the word that sets each section apart at the start of its name.',
+            text: 'A table that’s too wide? It scrolls inside its own frame, and the page stays put.',
           },
           {
             mood: 'grinning',
-            text: '“Install” and “Publish” are easy to spot, even on a small screen.',
+            text: 'You pick the colors. The layout takes care of the screens.',
           },
         ],
       },
@@ -529,19 +529,19 @@ export const journey = {
         lines: [
           {
             mood: 'suspicious',
-            text: 'Can you still see that link when you switch to dark mode?',
-          },
-          {
-            mood: 'angry',
-            text: 'If I have to hover over every word to find it, we’ve got a problem!',
+            text: 'A bright white site at two in the morning? That stings my eyes.',
           },
           {
             mood: 'mocking',
-            text: 'Try an underline. Even in grayscale, I know where to click.',
+            text: 'Here, every palette comes with its own dark version. You don’t have to design it.',
+          },
+          {
+            mood: 'suspicious',
+            text: 'And the reader who wants it light, even in the dead of night?',
           },
           {
             mood: 'smug',
-            text: 'What happens when I press Tab? I want to see which link I’m about to open.',
+            text: 'They choose once. Their browser remembers it on every page.',
           },
         ],
       },
@@ -550,19 +550,19 @@ export const journey = {
         lines: [
           {
             mood: 'thinking',
-            text: 'How wide would you make a travel journal?',
+            text: 'Do you write long pieces, or do you show big photos?',
           },
           {
             mood: 'smiling',
-            text: 'Click the little fan at the top right, then click Centered.',
+            text: 'Click the little fan at the top right, then Centered. The text sits in a column that’s easy to read.',
           },
           {
             mood: 'winking',
-            text: 'Now switch to Full. See how much room you have for a wide photo.',
+            text: 'With Full, your lists of posts take the whole width of the screen.',
           },
           {
             mood: 'grinning',
-            text: 'To decide, try your own story with its widest photo.',
+            text: 'Take the layout from one and the colors from the other. They all mix.',
           },
         ],
       },
@@ -571,19 +571,19 @@ export const journey = {
         lines: [
           {
             mood: 'smug',
-            text: 'I picked my palette. I’ll let my readers choose the lighting.',
+            text: 'A theme you can’t alter is a rented suit.',
           },
           {
             mood: 'smiling',
-            text: 'Click the little fan at the top right, then try Light and Dark.',
+            text: 'Here, you change the footer, and the rest of the page stays as it was.',
           },
           {
             mood: 'mocking',
-            text: 'Did you draw a black logo on a transparent background? Try finding it now.',
+            text: 'Your styles always win over the theme’s. No need to fight it.',
           },
           {
             mood: 'winking',
-            text: 'Choose System to follow your device’s setting.',
+            text: 'Really don’t like one of the parts? Put your own component in its place.',
           },
         ],
       },
@@ -592,19 +592,19 @@ export const journey = {
         lines: [
           {
             mood: 'smiling',
-            text: 'For a fiadone recipe, I want to see the cake right in the list of posts.',
+            text: 'I slipped a timer right into the middle of my fiadone recipe.',
           },
           {
             mood: 'surprised',
-            text: 'Shrink that photo to the size of a card and all I see is tablecloth!',
+            text: 'A chart, a quiz, a demo… Your React components fit between two paragraphs!',
           },
           {
             mood: 'winking',
-            text: 'Try a tighter crop. Keep the slice in the middle.',
+            text: 'Only the pages that use them load them. The others stay light.',
           },
           {
             mood: 'grinning',
-            text: 'Under the photo, tell me what gives the filling its flavor. Is it lemon?',
+            text: 'Your readers click, and the cake comes out of the oven on time.',
           },
         ],
       },
@@ -613,19 +613,19 @@ export const journey = {
         lines: [
           {
             mood: 'grinning',
-            text: 'Are you really calling your first page “Welcome”?',
+            text: 'Sharing a post on LinkedIn? It shows up with its photo, title and summary.',
           },
           {
             mood: 'smug',
-            text: 'I’d put “Corsican cured meats” in big letters on mine.',
-          },
-          {
-            mood: 'furious',
-            text: 'And where does that “Learn more” button take me?',
+            text: 'You write them once, at the top of your file.',
           },
           {
             mood: 'winking',
-            text: '“Meet the producers” tells me exactly where I’m going.',
+            text: 'Your menu keeps a short title, and Google can show a more telling one.',
+          },
+          {
+            mood: 'grinning',
+            text: 'Your site looks good before anyone even clicks.',
           },
         ],
       },

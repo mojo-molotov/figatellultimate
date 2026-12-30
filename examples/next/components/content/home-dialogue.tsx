@@ -47,6 +47,7 @@ const WORD_REVEAL_MS = 48;
 
 interface PanelAccentStyle extends CSSProperties {
   readonly '--character-accent': string;
+  readonly '--character-ink'?: string | undefined;
   readonly '--speaker'?: number;
 }
 
@@ -368,6 +369,7 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
 
               const style: PanelAccentStyle = {
                 '--character-accent': panel.accent,
+                '--character-ink': panel.accentInk,
               };
 
               return (

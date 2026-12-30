@@ -9,10 +9,18 @@ import { createContext, useContext } from 'react';
 /** Shared home sound state provided by `<JourneyTracker>`. */
 export interface HomeSoundState {
   readonly enabled: boolean;
+  readonly videoMuted: boolean;
+  readonly introPlaying: boolean;
+  readonly setIntroPlaying: (playing: boolean) => void;
 }
 
 /** Context holding the home page's single sound toggle state (defaults to muted). */
-export const HomeSoundContext = createContext<HomeSoundState>({ enabled: false });
+export const HomeSoundContext = createContext<HomeSoundState>({
+  enabled: false,
+  videoMuted: true,
+  introPlaying: false,
+  setIntroPlaying: () => undefined,
+});
 
 /**
  * Reads the home page's shared sound toggle state.

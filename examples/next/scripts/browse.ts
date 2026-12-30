@@ -2319,14 +2319,63 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
           desktopAudioRequests.length === 1,
         layout + ': home music toggle should start on first desktop interaction without a visible label',
       );
-      await home.locator('[data-slot="hero-tv-standby"]').click();
+      const intro = home.locator('[data-slot="hero-tv-intro"]');
+
+      check(
+        await intro.evaluate((video) => !video.hasAttribute('src')),
+        layout + ': the TV requested video before play',
+      );
+
+      const turnOn = async (draw: number) =>
+        home.locator('[data-slot="hero-tv-standby"]').evaluate((button: HTMLButtonElement, value) => {
+          const random = Math.random;
+
+          try {
+            Math.random = () => value;
+            button.click();
+          } finally {
+            Math.random = random;
+          }
+        }, draw);
+
+      await turnOn(0.1);
+      await home.locator('[data-slot="hero-tv-stage"]').waitFor();
+      check(
+        await intro.evaluate((video) => !video.hasAttribute('src')),
+        layout + ': the ordinary broadcast fetched the rare intro',
+      );
+      await home.locator('[data-slot="hero-tv-close"]').click();
+      await turnOn(0.099);
+      await intro.waitFor();
+      await home.locator('[data-slot="hero-tv-screen"]').click();
+      check(
+        (await intro.evaluate((video: HTMLVideoElement) => !video.controls && !video.muted && video.playsInline)) &&
+          (await home.locator('[data-slot="hero-tv-close"]').count()) === 0,
+        layout + ': TV intro can be skipped or lost its inline audio',
+      );
+      await bgmToggle.click();
+      check(
+        await intro.evaluate((video: HTMLVideoElement) => video.muted && !video.paused),
+        layout + ': muting the page must silence the clip without interrupting it',
+      );
+      await bgmToggle.click();
+      check(
+        await intro.evaluate((video: HTMLVideoElement) => !video.muted && !video.paused),
+        layout + ': turning sound back on must restore the playing clip',
+      );
+      await home.locator('[data-slot="hero-tv-stage"]').waitFor();
+      check(
+        await intro.evaluate((video: HTMLVideoElement) => video.ended),
+        layout + ': TV skipped the end of the clip',
+      );
       await home.locator('[data-slot="hero-tv-stage"]').click();
       await home.locator('[data-slot="hero-tv-close"]').click();
       check(
-        desktopAudioRequests.length === 1 &&
+        desktopAudioRequests.length === 2 &&
+          desktopAudioRequests[1]?.endsWith('/audio/se/tv-noise.ogg') === true &&
           desktopAudioRequests[0] ===
             (await bgmToggle.evaluate((button) => new URL(button.dataset['track'] ?? '', document.baseURI).href)),
-        layout + ': the TV or player fetched extra audio',
+        layout + ': the TV or player fetched extra audio, or the snow has no sound',
       );
       await bgmToggle.click();
       await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="false"]');
@@ -2338,9 +2387,17 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       check(
         (await home.locator('[data-slot="home-bgm-toggle"]').getAttribute('aria-pressed')) === 'false' &&
           (await home.locator('[data-slot="home-bgm-toggle"]').getAttribute('data-audio-loaded')) === 'false' &&
+          (await intro.evaluate((video: HTMLVideoElement) => video.muted)) &&
           desktopAudioRequests.length === 0,
         layout + ': explicit mute preference did not stay muted after reload and click',
       );
+      await turnOn(0);
+      await home.locator('[data-slot="hero-tv-stage"]').waitFor();
+      check(
+        (await intro.evaluate((video) => !video.hasAttribute('src'))) && desktopAudioRequests.length === 0,
+        layout + ': the TV played its clip or its noise with the sound off',
+      );
+      await home.locator('[data-slot="hero-tv-close"]').click();
       await home.locator('[data-slot="home-bgm-toggle"]').click();
       await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="true"][data-audio-loaded="true"]');
       await home.locator('[data-slot="home-bgm-toggle"]').click();
@@ -2600,86 +2657,98 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   await moving.waitForSelector('[data-slot="sunburst"][data-active]', { state: 'attached' });
   await moving.locator('[data-slot="home-cta-bubble"]').first().waitFor();
 
-  // Four-corner curved spiral: each bubble starts in its own corner around the button, curves gently clockwise inward
-  // under the button without orbiting across the other labels, and stays staggered smoothly.
+  // Sample both rounds on a shared clock, including the wrap where two labels share a corner.
   const flights = await moving.evaluate(() => {
     const button = document.querySelector('#intro [data-slot="call-to-action-button"]');
+    const tv = document.querySelector('[data-slot="home-hero-tv"]');
+    const labels = [...document.querySelectorAll('[data-slot="home-cta-bubble"]')];
 
-    return [...document.querySelectorAll('[data-slot="home-cta-bubble"]')].flatMap((bubble) => {
-      const animations = bubble.getAnimations();
-      const [spiral] = animations;
+    if (!button || !tv || labels.length !== 8) return null;
 
-      if (button === null || spiral === undefined) return [];
+    const middle = button.getBoundingClientRect();
+    const edge = tv.getBoundingClientRect().right;
+    const animations = labels.flatMap((label) => label.getAnimations());
+    const duration = Number(animations[0]?.effect?.getComputedTiming().duration);
+    let gap = Infinity;
 
-      const { duration, delay } = spiral.effect?.getComputedTiming() ?? {};
-      const middle = button.getBoundingClientRect();
+    for (const animation of animations) animation.pause();
 
-      for (const animation of animations) animation.pause();
+    for (let frame = 0; frame < 192; frame += 1) {
+      for (const animation of animations) animation.currentTime = duration * (1 + frame / 192);
 
-      const places = Array.from({ length: 48 }, (_, index) => {
-        for (const animation of animations) animation.currentTime = Number(delay) + (Number(duration) * index) / 48;
+      const boxes: DOMRect[] = [];
 
-        const box = bubble.getBoundingClientRect();
-        const yScale = Number.parseFloat(getComputedStyle(bubble).getPropertyValue('--corner-y')) || 0.34;
-        const x = box.x + box.width / 2 - middle.x - middle.width / 2;
-        const y = (box.y + box.height / 2 - middle.y - middle.height / 2) / yScale;
+      for (const label of labels) {
+        const box = label.getBoundingClientRect();
 
-        return { angle: Math.atan2(y, x), radius: Math.hypot(x, y), opacity: Number(getComputedStyle(bubble).opacity) };
-      });
+        if (Number(getComputedStyle(label).opacity) === 0) continue;
 
-      for (const animation of animations) animation.play();
+        gap = Math.min(gap, box.left - edge, innerWidth - box.right);
 
-      let turned = 0;
-
-      for (let i = 1; i < places.length; i += 1) {
-        const before = places[i - 1];
-        const cur = places[i];
-
-        if (before !== undefined && cur !== undefined && cur.radius > 24 && before.radius > 24) {
-          const delta =
-            ((((cur.angle - before.angle + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
-
-          turned += delta;
+        for (const other of boxes) {
+          gap = Math.min(
+            gap,
+            Math.max(box.left - other.right, other.left - box.right, box.top - other.bottom, other.top - box.bottom),
+          );
         }
+
+        boxes.push(box);
       }
+    }
 
-      const startAngle = places[0]?.angle ?? 0;
+    const routes = labels.map((label) => {
+      const timeline = label.getAnimations();
+      const delay = Number(timeline[0]?.effect?.getComputedTiming().delay);
 
-      return [
-        {
-          delay: Number(delay),
-          duration: Number(duration),
-          quadrant: Math.floor(((startAngle + Math.PI) / (Math.PI / 2)) % 4),
-          startRadius: Math.round(places[0]?.radius ?? 0),
-          endRadius: Math.round(places.at(-1)?.radius ?? 0),
-          sweepDeg: Math.round((turned * 180) / Math.PI),
-          atNextPeak: places[8]?.opacity ?? 1,
-          overlap: places[25]?.opacity ?? 0,
-          seen: Math.max(...places.map(({ opacity }) => opacity)),
-        },
-      ];
+      const at = (step: number) => {
+        for (const animation of timeline) animation.currentTime = duration + delay + duration * step;
+
+        const box = label.getBoundingClientRect();
+
+        return {
+          x: box.x + box.width / 2 - middle.x - middle.width / 2,
+          y: box.y + box.height / 2 - middle.y - middle.height / 2,
+          opacity: Number(getComputedStyle(label).opacity),
+        };
+      };
+
+      // Sample just inside the new iteration to avoid rounding back to the last frame.
+      const start = at(0.001);
+      const peak = at(0.05);
+      const fading = at(0.17);
+      const overlap = at(0.52);
+      const end = at(0.57);
+      const offsets = [start, at(0.1), at(0.21), at(0.32)].map(({ y }) => Math.round(y));
+      const [a = 0, b = 0, c = 0, d = 0] = offsets;
+
+      return {
+        delay,
+        quadrant: Math.floor(((Math.atan2(start.y, start.x) + Math.PI) / (Math.PI / 2)) % 4),
+        turns: (b - a) * (c - b) < 0 && (c - b) * (d - c) < 0,
+        offsets: offsets.join(','),
+        inward: Math.abs(start.x) > 200 && Math.hypot(end.x, end.y) < 32,
+        fades: peak.opacity === 1 && fading.opacity < 0.6 && overlap.opacity > 0 && overlap.opacity < 0.5,
+      };
     });
+
+    for (const animation of animations) {
+      animation.currentTime = 0;
+      animation.play();
+    }
+
+    return { gap, duration, routes };
   });
 
   check(
-    flights.length === 8 &&
-      flights.every(
-        ({ startRadius, endRadius, sweepDeg, seen, overlap, atNextPeak, duration }) =>
-          startRadius > 200 &&
-          endRadius < 32 &&
-          sweepDeg >= 18 &&
-          sweepDeg <= 55 &&
-          seen === 1 &&
-          duration / 8 >= 1500 &&
-          atNextPeak < 0.6 &&
-          overlap > 0 &&
-          overlap < 0.5,
-      ) &&
-      new Set(flights.map(({ quadrant }) => quadrant)).size === 4 &&
-      flights
-        .sort((a, b) => a.delay - b.delay)
-        .every(({ delay, duration, quadrant }, i) => Math.abs(delay - (i * duration) / 8) < 1 && quadrant === i % 4),
-    `/: the hero’s bubbles do not curve inward clockwise from the four corners (${JSON.stringify(flights)})`,
+    flights !== null &&
+      flights.gap > 0 &&
+      flights.duration / 8 >= 1500 &&
+      new Set(flights.routes.map(({ offsets }) => offsets)).size === 8 &&
+      flights.routes.every(
+        ({ delay, quadrant, turns, inward, fades }, i) =>
+          Math.abs(delay - (i * flights.duration) / 8) < 1 && quadrant === i % 4 && turns && inward && fades,
+      ),
+    `/: CTA labels touch or lose their staggered curves (${JSON.stringify(flights)})`,
   );
 
   // One sunburst, the button's own: a second one behind the page crossed its rays.

@@ -22,6 +22,8 @@ export interface HomeBgmPlayer {
    */
   readonly play: (probe?: boolean) => Promise<boolean>;
   readonly pause: () => void;
+  /** Fade the music under the TV without changing the saved preference or stopping the beat. */
+  readonly setIntroPlaying: (playing: boolean) => void;
   /** Muffles the music far from a call to action (`1`), and clears it near one (`0`). */
   readonly setProximity: (proximity: number) => void;
   /** Beats heard since the first drop, negative before it; `null` while nothing plays. */
@@ -200,6 +202,9 @@ export function createHomeBgmPlayer(onTrack: (src: string) => void): HomeBgmPlay
       timer = window.setTimeout(() => {
         void ctx.suspend();
       }, PAUSE_FADE_SEC * 1000);
+    },
+    setIntroPlaying: (playing) => {
+      mixer.bus.gain.setTargetAtTime(playing ? 0.2 : 1, ctx.currentTime, playing ? 0.035 : 0.2);
     },
     setProximity: mixer.setProximity,
     beat: () =>

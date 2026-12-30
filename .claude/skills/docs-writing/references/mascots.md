@@ -124,6 +124,10 @@ Each Corsicamon embodies one kind of passage, from what it is (worms in a cheese
 
 A question about the content's structure, asked by a newcomer, is the structure's (`coppa`) when it is about the structure, the newcomer's (`donkey-sausage`) when it is about not knowing yet. When two roles fit, the passage's subject wins over the reader's state. A documentation page has one Corsicamon, the role of its subject, for every question and its recap: the reader follows one character through the page. From one page to the next, in reading order, the Corsicamon changes, and the pages are shared out evenly among the eight (three at most each, for twenty pages): the role that fits the subject gives way, when a neighbor already has it, to the next closest one (`figatellu` for writing content, `donkey-sausage` for a first translation). Other pages, such as a blog post, may change Corsicamon where the passage changes subject.
 
+### Skits of the home page
+
+In the step « Donnez votre couleur à votre site. », each Corsicamon has one benefit of figatellultimate to itself, read in the documentation, and all of them are about how the site looks. Four lines tell it: the reader's situation, what figatellultimate does, a detail, what the reader gains. General advice that would hold for any site (how to title a page, how to crop a photo) is off the subject. A benefit that the TV, the questions or another Corsicamon already tells is not told again. Figatellu alone shouts, once (checked by `tooling/__tests__/home-dialogue.test.ts`).
+
 ## 5. Moods: which face
 
 The mood is the face of the moment: what the reader feels as they ask, or what the passage feels like. Every Corsicamon has the 25 moods of the table, named alike in every sheet, so a mood means the same face whoever wears it. Two sprites are exceptions: `coppa` mini has `pleading` instead of `neutral`, and `casu-martzu` mini has `grumpy` instead of `unamused`. A new sprite takes a mood of the table when it shows that face, and a new name, added here, only for a new face.

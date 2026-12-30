@@ -120,6 +120,16 @@ describe('home Corsicamon dialogue strip helpers', () => {
     expect(['angry', 'mocking', 'thinking', 'smiling'].map(swayOf)).toEqual(['tremble', 'rock', 'brood', 'calm']);
   });
 
+  it('leaves the shouting to Figatellu alone', () => {
+    for (const locale of ['fr', 'en']) {
+      const shouting = moodsReferencedIn(join(EXAMPLE_DIR, 'messages', `${locale}.ts`)).filter(
+        ({ mood }) => actOf(mood) === 'shake',
+      );
+
+      expect(shouting, locale).toEqual([{ id: 'figatellu', mood: 'furious' }]);
+    }
+  });
+
   it('splits a line into its words, a no-break space kept inside one', () => {
     expect(splitDialogueWords('  Salut   le maquis  ')).toEqual(['Salut', 'le', 'maquis']);
     expect(splitDialogueWords('Un lien cassé\u00a0? Grillé\u202f!')).toEqual([

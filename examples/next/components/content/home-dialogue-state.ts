@@ -32,6 +32,8 @@ export interface DialoguePanelSpec {
   readonly id: DialogueId;
   readonly sprite: CorsicamonName;
   readonly accent: string;
+  /** Text color over `accent` when white would be too faint, as on a pale color. */
+  readonly accentInk?: string;
   readonly frame: readonly [number, number];
   /** Face center for the square card and eye line for the tall strip, measured in each pose as percentages. */
   readonly faces: Readonly<Record<string, readonly [x: number, y: number, eyes: number]>>;
@@ -81,13 +83,14 @@ export const DIALOGUE_PANELS: readonly DialoguePanelSpec[] = [
     frame: STROLLERS['casu-martzu'].frame,
     portraitHeight: 1.13,
     portraitRatio: 1.12,
-    faces: { suspicious: [45, 48, 43], mocking: [45, 48, 41], smug: [45, 48, 43], angry: [45, 48, 43] },
+    faces: { suspicious: [45, 48, 43], mocking: [45, 48, 41], smug: [45, 48, 43] },
     closedX: 54,
   },
   {
     id: 'pietra',
     sprite: 'pietra',
-    accent: '#1d4ed8',
+    accent: '#fbbf24',
+    accentInk: '#1c1917',
     frame: STROLLERS.pietra.frame,
     portraitHeight: 1.13,
     portraitRatio: 0.69,
@@ -120,7 +123,7 @@ export const DIALOGUE_PANELS: readonly DialoguePanelSpec[] = [
     frame: STROLLERS.prisuttu.frame,
     portraitHeight: 1.35,
     portraitRatio: 0.81,
-    faces: { grinning: [49, 56, 53], smug: [49, 56, 55], furious: [49, 56, 54], winking: [49, 56, 53] },
+    faces: { grinning: [49, 56, 53], smug: [49, 56, 55], winking: [49, 56, 53] },
   },
 ] as const;
 

@@ -484,19 +484,19 @@ export const journey = {
         lines: [
           {
             mood: 'smiling',
-            text: 'Vous publiez un feuilleton\u00a0? Donnez un nom à la série et numérotez les épisodes.',
+            text: 'Votre marque a sa couleur\u00a0? Vous l’écrivez à un seul endroit.',
           },
           {
             mood: 'winking',
-            text: 'Les liens vers les épisodes précédent et suivant se font tout seuls.',
+            text: 'Les liens et les boutons la prennent sur toutes les pages.',
           },
           {
             mood: 'thinking',
-            text: 'Et pour les titres\u00a0? «\u00a0La traversée\u00a0» me donne plus envie de lire que «\u00a0Épisode 7\u00a0».',
+            text: 'Et la police\u00a0? Et l’arrondi des cartes\u00a0? Ils se règlent au même endroit.',
           },
           {
             mood: 'grinning',
-            text: 'Le numéro donne l’ordre. Le titre peut raconter le début de l’histoire.',
+            text: 'Le jour où vous changez d’avis, tout le site change avec vous.',
           },
         ],
       },
@@ -505,19 +505,19 @@ export const journey = {
         lines: [
           {
             mood: 'smiling',
-            text: 'Ouvrez une page de documentation. Regardez le nom des rubriques dans le menu.',
+            text: 'Ouvrez ce site sur votre téléphone. Le menu se range dans un bouton.',
           },
           {
             mood: 'surprised',
-            text: 'Un titre qui tient sur votre écran peut prendre trois lignes sur mon téléphone\u00a0!',
+            text: 'Et si vos titres sont longs, il se range aussi sur un grand écran, dès que la ligne est pleine\u00a0!',
           },
           {
             mood: 'winking',
-            text: 'Gardez le mot qui distingue chaque rubrique au début de son nom.',
+            text: 'Un tableau trop large\u00a0? Il défile dans son cadre, et la page reste en place.',
           },
           {
             mood: 'grinning',
-            text: '«\u00a0Installer\u00a0» et «\u00a0Publier\u00a0», ça se repère vite, même sur un petit écran.',
+            text: 'Vous choisissez les couleurs. La mise en page s’occupe des écrans.',
           },
         ],
       },
@@ -526,19 +526,19 @@ export const journey = {
         lines: [
           {
             mood: 'suspicious',
-            text: 'Ce lien, vous le voyez encore quand vous passez en mode sombre\u00a0?',
-          },
-          {
-            mood: 'angry',
-            text: 'Si je dois promener ma souris sur chaque mot pour le trouver, on a un problème\u00a0!',
+            text: 'Un site tout blanc à deux heures du matin\u00a0? Ça me pique les yeux.',
           },
           {
             mood: 'mocking',
-            text: 'Essayez un soulignement. Même en gris, je sais où cliquer.',
+            text: 'Ici, chaque palette arrive avec sa version sombre. Vous n’avez pas à la dessiner.',
+          },
+          {
+            mood: 'suspicious',
+            text: 'Et celui qui veut lire en clair, même en pleine nuit\u00a0?',
           },
           {
             mood: 'smug',
-            text: 'Et avec la touche Tab\u00a0? Je veux voir quel lien je vais ouvrir.',
+            text: 'Il le choisit une fois. Son navigateur s’en souvient sur toutes les pages.',
           },
         ],
       },
@@ -547,19 +547,19 @@ export const journey = {
         lines: [
           {
             mood: 'thinking',
-            text: 'Vous choisiriez quelle largeur pour un carnet de voyage\u00a0?',
+            text: 'Vous écrivez de longs textes, ou vous montrez de grandes photos\u00a0?',
           },
           {
             mood: 'smiling',
-            text: 'Cliquez sur le petit éventail en haut à droite, puis sur «\u00a0Centré\u00a0».',
+            text: 'Cliquez sur le petit éventail en haut à droite, puis sur «\u00a0Centré\u00a0». Le texte tient dans une colonne facile à lire.',
           },
           {
             mood: 'winking',
-            text: 'Cliquez ensuite sur «\u00a0Plein\u00a0». Vous voyez la place que gagne la photo\u00a0?',
+            text: 'Avec «\u00a0Plein\u00a0», vos listes d’articles prennent toute la largeur de l’écran.',
           },
           {
             mood: 'grinning',
-            text: 'Pour trancher, prenez votre propre article avec sa photo la plus large.',
+            text: 'Prenez la mise en page de l’un et les couleurs de l’autre. Tout se mélange.',
           },
         ],
       },
@@ -568,19 +568,19 @@ export const journey = {
         lines: [
           {
             mood: 'smug',
-            text: 'J’ai choisi ma palette. Pour la lumière, je laisse mes lecteurs décider.',
+            text: 'Un thème que vous ne pouvez pas retoucher, c’est un costume de location.',
           },
           {
             mood: 'smiling',
-            text: 'Cliquez sur le petit éventail en haut à droite, puis sur «\u00a0Clair\u00a0» et «\u00a0Sombre\u00a0».',
+            text: 'Ici, vous changez le pied de page, et le reste de la page ne bouge pas.',
           },
           {
             mood: 'mocking',
-            text: 'Vous avez dessiné un logo noir sur fond transparent\u00a0? Cherchez-le maintenant.',
+            text: 'Vos styles passent toujours devant ceux du thème. Pas besoin de vous battre avec lui.',
           },
           {
             mood: 'winking',
-            text: 'Avec Système, la page suit le réglage de votre appareil.',
+            text: 'Une partie ne vous plaît pas du tout\u00a0? Mettez votre composant à la place.',
           },
         ],
       },
@@ -589,19 +589,19 @@ export const journey = {
         lines: [
           {
             mood: 'smiling',
-            text: 'Pour une recette de fiadone, je veux voir le gâteau dès la liste des articles.',
+            text: 'Dans ma recette de fiadone, j’ai glissé un minuteur au milieu de l’article.',
           },
           {
             mood: 'surprised',
-            text: 'Une fois la photo réduite à la taille d’une carte, on voit surtout la nappe\u00a0!',
+            text: 'Un graphique, un quiz, une démonstration… Vos composants React se posent entre deux paragraphes\u00a0!',
           },
           {
             mood: 'winking',
-            text: 'Essayez un cadrage plus serré. Gardez la part découpée au centre.',
+            text: 'Seules les pages qui s’en servent les chargent. Les autres restent légères.',
           },
           {
             mood: 'grinning',
-            text: 'Et sous la photo, dites-moi ce qui parfume la pâte. Du citron\u00a0?',
+            text: 'Vos lecteurs cliquent, et le gâteau sort du four à l’heure.',
           },
         ],
       },
@@ -610,19 +610,19 @@ export const journey = {
         lines: [
           {
             mood: 'grinning',
-            text: 'Votre première page, vous l’appelez vraiment «\u00a0Bienvenue\u00a0»\u00a0?',
+            text: 'Vous partagez un article sur LinkedIn\u00a0? Il arrive avec sa photo, son titre et son résumé.',
           },
           {
             mood: 'smug',
-            text: 'Sur mon site, je mettrais «\u00a0Charcuteries de Corse\u00a0» en grand.',
-          },
-          {
-            mood: 'furious',
-            text: 'Et le bouton «\u00a0En savoir plus\u00a0», il m’emmène où\u00a0?',
+            text: 'Vous les écrivez une fois, en haut de votre fichier.',
           },
           {
             mood: 'winking',
-            text: '«\u00a0Voir les producteurs\u00a0», là je sais où je vais.',
+            text: 'Votre menu garde un titre court, et Google peut en afficher un plus parlant.',
+          },
+          {
+            mood: 'grinning',
+            text: 'Votre site a de l’allure avant même le premier clic.',
           },
         ],
       },

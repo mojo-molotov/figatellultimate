@@ -5,17 +5,33 @@
  */
 import { DESKTOP_MEDIA, REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
 import Image from 'next/image';
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 
 import { CallToAction } from './call-to-action';
 import { BUBBLE_LOOK } from './corsicamon';
-import { HERO_MASCOT, shouldRunHeroChoreography } from './home-cta-stage-state';
+import { CTA_PULSE, ctaPulseDelay, HERO_MASCOT, shouldRunHeroChoreography } from './home-cta-stage-state';
 
 const DESKTOP_WIDTH_MEDIA = '(min-width: 1024px)';
 /** Matches the CSS leave fade-out (`950ms`) with a small margin before unmounting idle bubbles. */
 const BUBBLE_UNMOUNT_MS = 1050;
 
+// Vertical stops in rem. Each clockwise round takes different bends in the same four quadrants.
+const FLIGHTS = [
+  [-4, -6, -3, -4.25],
+  [-5.75, -3.25, -5.25, -2.75],
+  [3, 4.25, 2.5, 3.75],
+  [4.25, 2.75, 4, 2.25],
+  [-5.5, -3.5, -5.75, -3],
+  [-3.75, -5.5, -2.75, -4.5],
+  [4, 2.5, 4.25, 2.5],
+  [3.25, 4, 2.25, 3.5],
+] as const;
+
 interface BubbleStyle extends CSSProperties {
+  readonly '--start-y': number;
+  readonly '--first-y': number;
+  readonly '--second-y': number;
+  readonly '--third-y': number;
   readonly '--bubble-index': number;
 }
 
@@ -23,7 +39,15 @@ function BubbleWave({ bubbles }: { readonly bubbles: readonly string[] }): React
   const [labels, setLabels] = useState([...bubbles, ...bubbles]);
 
   return labels.map((text, index) => {
-    const style: BubbleStyle = { '--bubble-index': index };
+    const [start, first, second, third] = FLIGHTS[index] ?? FLIGHTS[0];
+
+    const style: BubbleStyle = {
+      '--bubble-index': index,
+      '--start-y': start,
+      '--first-y': first,
+      '--second-y': second,
+      '--third-y': third,
+    };
 
     const refresh = (): void => {
       const draw = Math.random();
@@ -59,6 +83,42 @@ function BubbleWave({ bubbles }: { readonly bubbles: readonly string[] }): React
   });
 }
 
+/** The button swells now and then while nobody uses it, on phones too. It stays still for a reader who asks for less motion. */
+function useCtaPulse(): RefObject<HTMLDivElement | null> {
+  const triggerRef = useRef<HTMLDivElement>(null);
+  const reducedMotion = useMedia(REDUCED_MOTION_MEDIA, true);
+
+  useEffect(() => {
+    if (reducedMotion) return undefined;
+
+    let timer = 0;
+
+    const rest = (): void => {
+      timer = window.setTimeout(() => {
+        const button = triggerRef.current?.querySelector('[data-slot="call-to-action-button"]');
+
+        if (button?.matches(':hover, :focus, :active') === false) {
+          button.animate([...CTA_PULSE.keyframes], {
+            id: 'home-cta-pulse',
+            duration: CTA_PULSE.duration,
+            easing: 'ease-in-out',
+          });
+        }
+
+        rest();
+      }, ctaPulseDelay(Math.random()));
+    };
+
+    rest();
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [reducedMotion]);
+
+  return triggerRef;
+}
+
 function InteractiveHeroCta({
   href,
   action,
@@ -68,6 +128,7 @@ function InteractiveHeroCta({
   readonly action: string;
   readonly bubbles: readonly string[];
 }): ReactNode {
+  const triggerRef = useCtaPulse();
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -105,6 +166,7 @@ function InteractiveHeroCta({
           />
         </div>
         <div
+          ref={triggerRef}
           data-slot="home-cta-trigger"
           onPointerEnter={(event) => {
             if (event.pointerType === 'mouse') enter(setHovered);
@@ -128,6 +190,46 @@ function InteractiveHeroCta({
         ) : null}
       </div>
       <ul data-slot="home-cta-highlights" data-screen-only="true">
+        {bubbles.map((text) => (
+          <li key={text} data-slot="mdx-li">
+            {text}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function StaticHeroCta({
+  href,
+  action,
+  bubbles,
+}: {
+  readonly href: string;
+  readonly action: string;
+  readonly bubbles: readonly string[];
+}): ReactNode {
+  const triggerRef = useCtaPulse();
+  const [frameWidth, frameHeight] = HERO_MASCOT.frame;
+
+  return (
+    <div data-slot="home-cta-stage" data-active="false">
+      <div data-slot="home-cta-presenter">
+        <div data-slot="home-cta-mascot" data-corsicamon="big" aria-hidden="true">
+          <Image
+            src={`/corsicamojis/${HERO_MASCOT.who}/big/${HERO_MASCOT.mood}.png`}
+            alt=""
+            width={frameWidth}
+            height={frameHeight}
+            sizes="(min-width: 1024px) 10rem, 6.5rem"
+            priority
+          />
+        </div>
+        <div ref={triggerRef} data-slot="home-cta-trigger">
+          <CallToAction href={href}>{action}</CallToAction>
+        </div>
+      </div>
+      <ul data-slot="home-cta-highlights">
         {bubbles.map((text) => (
           <li key={text} data-slot="mdx-li">
             {text}
@@ -163,32 +265,5 @@ export function HomeCtaStage({
 
   if (interactive) return <InteractiveHeroCta href={href} action={action} bubbles={bubbles} />;
 
-  const [frameWidth, frameHeight] = HERO_MASCOT.frame;
-
-  return (
-    <div data-slot="home-cta-stage" data-active="false">
-      <div data-slot="home-cta-presenter">
-        <div data-slot="home-cta-mascot" data-corsicamon="big" aria-hidden="true">
-          <Image
-            src={`/corsicamojis/${HERO_MASCOT.who}/big/${HERO_MASCOT.mood}.png`}
-            alt=""
-            width={frameWidth}
-            height={frameHeight}
-            sizes="(min-width: 1024px) 10rem, 6.5rem"
-            priority
-          />
-        </div>
-        <div data-slot="home-cta-trigger">
-          <CallToAction href={href}>{action}</CallToAction>
-        </div>
-      </div>
-      <ul data-slot="home-cta-highlights">
-        {bubbles.map((text) => (
-          <li key={text} data-slot="mdx-li">
-            {text}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
+  return <StaticHeroCta href={href} action={action} bubbles={bubbles} />;
 }

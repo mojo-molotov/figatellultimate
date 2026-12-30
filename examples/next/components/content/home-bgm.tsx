@@ -56,7 +56,7 @@ export function HomeBgmToggle({
   readonly ctaTargetsRef: RefObject<Map<string, HTMLElement>>;
   readonly onEnabledChange: (next: boolean) => void;
 }): ReactNode {
-  const { enabled } = useHomeSound();
+  const { enabled, introPlaying } = useHomeSound();
   const reducedMotion = useMedia(REDUCED_MOTION_MEDIA, true);
   const [track, setTrack] = useState<string | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -115,20 +115,22 @@ export function HomeBgmToggle({
 
   // Hydrate persisted preference on desktop and arm earliest-interaction start unless explicitly muted.
   useEffect(() => {
+    const storage = browserStorage();
+
+    if (!shouldAutoStartSound(storage)) {
+      autoStartRef.current = false;
+      onEnabledChange(false);
+
+      return undefined;
+    }
+
     if (!desktop) return undefined;
 
-    const storage = browserStorage();
+    autoStartRef.current = true;
 
     if (readSoundPreference(storage)) {
       awaitsGestureRef.current = true;
-      autoStartRef.current = true;
       onEnabledChange(true);
-    } else if (shouldAutoStartSound(storage)) {
-      autoStartRef.current = true;
-    } else {
-      autoStartRef.current = false;
-
-      return undefined;
     }
 
     wantedRef.current = true;
@@ -210,7 +212,12 @@ export function HomeBgmToggle({
     };
   }, [desktop, enabled, followScroll, pause, play]);
 
-  // The logo dances with the music, at a tempo it has already (`globals.css`): only its beat is set to the one heard.
+  // The first TV click can also start the initial music download.
+  useEffect(() => {
+    playerRef.current?.setIntroPlaying(introPlaying);
+  }, [introPlaying, track]);
+
+  // The logo and Prisuttu share the music clock. Leave the other hero animations on their own timelines.
   const playing = desktop && enabled && track !== null;
 
   useEffect(() => {
@@ -227,8 +234,10 @@ export function HomeBgmToggle({
       const loop = LOGO_BEATS * BEAT_SEC * 1000;
       const heard = (((beat % LOGO_BEATS) + LOGO_BEATS) % LOGO_BEATS) * BEAT_SEC * 1000;
 
-      for (const animation of logo.getAnimations({ subtree: true })) {
-        if (!(animation instanceof CSSAnimation)) continue;
+      const hero = ctaTargetsRef.current.get('intro') ?? logo;
+
+      for (const animation of hero.getAnimations({ subtree: true })) {
+        if (!(animation instanceof CSSAnimation) || !animation.animationName.startsWith('home-logo-')) continue;
 
         const off = Math.abs((Number(animation.currentTime) % loop) - heard);
 
@@ -259,7 +268,7 @@ export function HomeBgmToggle({
         { duration: 350, easing: 'ease-out' },
       );
     };
-  }, [playing, reducedMotion]);
+  }, [ctaTargetsRef, playing, reducedMotion]);
 
   // Close the audio when the window leaves the desktop width, or the visitor the page.
   useEffect(() => {

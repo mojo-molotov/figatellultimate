@@ -67,9 +67,19 @@ export function JourneyTracker({
   const [alone, setAlone] = useState(false);
   // Whether the hero's own primary CTA has scrolled out of view (reveals "Create my site" later than Search).
   const [pastHero, setPastHero] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(false);
+  // A tap on the TV can play its own audio on touch devices unless the visitor explicitly muted the site.
+  const [soundEnabled, setSoundEnabled] = useState<boolean | null>(null);
+  const [introPlaying, setIntroPlaying] = useState(false);
 
-  const soundValue = useMemo(() => ({ enabled: finePointer && soundEnabled }), [finePointer, soundEnabled]);
+  const soundValue = useMemo(
+    () => ({
+      enabled: finePointer && soundEnabled === true,
+      videoMuted: soundEnabled === false,
+      introPlaying,
+      setIntroPlaying,
+    }),
+    [finePointer, soundEnabled, introPlaying],
+  );
 
   useEffect(() => {
     if (!wide) return undefined;

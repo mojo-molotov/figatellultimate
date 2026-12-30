@@ -416,6 +416,33 @@ main:has([data-slot='journey-bar']) {
   border-width: 0.32em 0 0.32em 0.54em;
   border-color: transparent transparent transparent #4ade80;
 }
+[data-slot='hero-tv-intro'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  visibility: hidden;
+  background: #05070b;
+}
+[data-slot='home-hero-tv'][data-mode='intro'] [data-slot='hero-tv-intro'] {
+  visibility: visible;
+}
+@keyframes hero-tv-tune {
+  from {
+    opacity: 0.92;
+  }
+  65% {
+    opacity: 0.2;
+  }
+  to {
+    opacity: 0.055;
+  }
+}
+[data-slot='home-hero-tv'][data-mode='intro'] [data-slot='hero-tv-static'] {
+  animation: hero-tv-tune 420ms ease-out both;
+}
 [data-slot='hero-tv-static'] {
   position: absolute;
   inset: 0;
@@ -595,10 +622,10 @@ main:has([data-slot='journey-bar']) {
 @keyframes home-logo-lean {
   0%,
   100% {
-    rotate: -3deg;
+    rotate: calc(-1 * var(--beat-lean, 3deg));
   }
   50% {
-    rotate: 3deg;
+    rotate: var(--beat-lean, 3deg);
   }
 }
 @keyframes home-logo-wave {
@@ -613,7 +640,13 @@ main:has([data-slot='journey-bar']) {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-slot='home-logo'][data-dancing] {
+  [data-slot='home-cta-mascot'] {
+    --beat-lean: 12deg;
+
+    transform-origin: 50% 80%;
+  }
+  [data-slot='home-logo'][data-dancing],
+  [data-slot='home-hero']:has([data-slot='home-logo'][data-dancing]) [data-slot='home-cta-mascot'] {
     animation:
       home-logo-zoom 0.70464s infinite,
       home-logo-lean 1.40928s cubic-bezier(0.7, 0, 0.8, 0.8) infinite;
@@ -1549,14 +1582,37 @@ main:has([data-slot='journey-bar']) {
     color: CanvasText;
   }
 }
-/* How far a bubble is on its inward spiral arc, from 0 to 1. */
+/* Horizontal progress and vertical position are independent so the labels keep moving through each bend. */
 @property --along {
   syntax: '<number>';
   inherits: false;
   initial-value: 0;
 }
+@property --flight-y {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@keyframes home-cta-bends {
+  0% {
+    --flight-y: var(--start-y);
+  }
+  10% {
+    --flight-y: var(--first-y);
+  }
+  21% {
+    --flight-y: var(--second-y);
+  }
+  32% {
+    --flight-y: var(--third-y);
+  }
+  56.25%,
+  100% {
+    --flight-y: 0;
+  }
+}
 /* Each round takes half the cycle. The next round enters while the first finishes its inward arc. */
-@keyframes home-cta-spiral {
+@keyframes home-cta-inward {
   0% {
     --along: 0;
   }
@@ -1585,16 +1641,16 @@ main:has([data-slot='journey-bar']) {
   }
   28% {
     opacity: 0.32;
-    scale: 0.74;
+    scale: 0.68;
   }
   50% {
     opacity: 0.14;
-    scale: 0.6;
+    scale: 0.15;
   }
   56.25%,
   100% {
     opacity: 0;
-    scale: 0.5;
+    scale: 0;
   }
 }
 [data-slot='home-cta-stage'] {
@@ -1705,39 +1761,19 @@ main:has([data-slot='journey-bar']) {
     /* Clockwise from the upper left. */
     --step: 1.6s;
     --cycle: calc(8 * var(--step));
-    --corner-angle: -158deg;
-    --corner-y: 0.67;
-    /* Reserve half a label and keep the arc inside the space beside the TV. */
-    --ring: min(39cqi, 17rem);
-    --theta: calc(var(--corner-angle) + sqrt(var(--along)) * 52deg);
-    --radius: calc(var(--ring) * (1 - var(--along)));
+    --side: -1;
+    --reach: min(35cqi, 16rem);
 
-    translate: calc(cos(var(--theta)) * var(--radius) - 50%)
-      calc(sin(var(--theta)) * var(--radius) * var(--corner-y) - 50%);
+    /* Each turn is a cubic Bézier with horizontal tangents. The label shrinks as the lanes converge. */
+    translate: calc(var(--side) * var(--reach) * (1 - var(--along)) - 50%) calc(var(--flight-y) * 1rem - 50%);
     animation:
-      home-cta-spiral var(--cycle) cubic-bezier(0.36, 0.24, 0.7, 0.78) infinite backwards,
+      home-cta-inward var(--cycle) linear infinite backwards,
+      home-cta-bends var(--cycle) cubic-bezier(0.33333, 0, 0.66667, 1) infinite backwards,
       home-cta-pop var(--cycle) ease-in-out infinite backwards;
     animation-delay: calc(var(--bubble-index) * var(--step));
   }
-  [data-slot='home-cta-bubble'][data-corner='1'] {
-    --corner-angle: -46deg;
-  }
-  [data-slot='home-cta-bubble'][data-corner='2'] {
-    --corner-angle: 22deg;
-    --corner-y: 0.5;
-  }
-  [data-slot='home-cta-bubble'][data-corner='3'] {
-    --corner-angle: 134deg;
-    --corner-y: 0.5;
-  }
-  @container (width < 34rem) {
-    [data-slot='home-cta-bubble'] {
-      --corner-y: 0.9;
-    }
-    [data-slot='home-cta-bubble'][data-corner='2'],
-    [data-slot='home-cta-bubble'][data-corner='3'] {
-      --corner-y: 0.7;
-    }
+  [data-slot='home-cta-bubble']:is([data-corner='1'], [data-corner='2']) {
+    --side: 1;
   }
 }
 
@@ -2163,7 +2199,7 @@ main:has([data-slot='journey-bar']) {
   }
   [data-slot='dialogue-panel'][data-active='true'] [data-slot='dialogue-name'] {
     background: var(--character-accent);
-    color: #ffffff;
+    color: var(--character-ink, #ffffff);
     border-color: var(--character-accent);
     font-size: 0.92rem;
   }
