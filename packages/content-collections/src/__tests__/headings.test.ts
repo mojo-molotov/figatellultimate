@@ -59,7 +59,7 @@ describe('rehypeHeadings', () => {
     ]);
   });
 
-  it('leaves out the hidden label GFM writes above the footnotes, in English on every page', () => {
+  it('leaves out the hidden label GFM writes above the footnotes', () => {
     const into: Heading[] = [];
 
     rehypeHeadings({ into })({
