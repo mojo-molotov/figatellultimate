@@ -346,10 +346,14 @@ describe('the commands that board and merge', () => {
   it('board nothing on a train that another session holds', () => {
     const held = github({ comments: [comment(1, 0, claim(ANN))] });
 
-    // Pull request 7 is the train's own; nothing is asked about its passenger.
+    // Pull request 7 is the train's own, 12 a fork's under the same name; nothing is asked about the passenger.
     const gh = (args: readonly string[]) =>
       args.join(' ').startsWith('pr list --head train/2026-12-30 ')
-        ? { status: 0, stdout: '[{"number":7}]', stderr: '' }
+        ? {
+            status: 0,
+            stdout: '[{"number":12,"isCrossRepository":true},{"number":7,"isCrossRepository":false}]',
+            stderr: '',
+          }
         : held.gh(args);
 
     expect(board('8', 'train/2026-12-30', undefined, gh)).toEqual([expect.stringContaining(`Session ${ANN} holds #7`)]);

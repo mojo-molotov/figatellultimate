@@ -11,8 +11,8 @@
  *
  * A renewal moves the card too: the command says to run it again when a step failed, and that step may be this one.
  *
- * Exit codes: `0` held, released or free; `1` another session or a pull request has the work; `2` wrong arguments, or
- * GitHub could not be read or changed.
+ * Exit codes: `0` held, released or free; `1` not free: another session or a pull request has the work, it is kept for
+ * people from outside, or it is closed; `2` wrong arguments, or GitHub could not be read or changed.
  *
  * Invariants, checked by `__tests__/work-claims.test.ts`:
  *     - Success means that the claim was read back from GitHub and stands.

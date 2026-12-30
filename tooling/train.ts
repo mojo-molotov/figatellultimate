@@ -407,11 +407,14 @@ export function boardBatch(
 
   if (failed.length > 0) return { boarded: [], failed };
 
-  // A train claimed by another session is being reviewed: one more passenger would change what it reads.
-  const trainPull = v.parse(
-    v.array(v.object({ number: v.number() })),
-    JSON.parse(read(gh, ['pr', 'list', '--head', train, '--state', 'open', '--json', 'number'])),
-  )[0];
+  // A train claimed by another session is being reviewed: one more passenger would change what it reads. A fork can
+  // name a branch as the train's: its pull request says nothing of ours.
+  const trainPull = v
+    .parse(
+      v.array(v.object({ number: v.number(), isCrossRepository: v.boolean() })),
+      JSON.parse(read(gh, ['pr', 'list', '--head', train, '--state', 'open', '--json', 'number,isCrossRepository'])),
+    )
+    .find(({ isCrossRepository }) => !isCrossRepository);
 
   const onTrain =
     trainPull === undefined ? [] : claimProblems((args) => read(gh, args), String(trainPull.number), session);
