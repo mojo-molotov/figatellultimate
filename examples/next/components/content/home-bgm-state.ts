@@ -202,7 +202,7 @@ export interface DjRecipe {
  * Release) where any gesture sits at the leaving or arriving deck's real fader level rather than pasted on top.
  */
 export const DJ_RECIPES: readonly [DjRecipe, ...DjRecipe[]] = [
-  // Pure seamless DJ EQ + equal-power fader blend (~14 s total: 24b pre-drop + 16b post-drop tail).
+  // Pure seamless DJ EQ + deep volume crossfades (~14.1 s total: long fade-in before drop + smooth fade-out after).
   {
     id: 'eq-fader-blend',
     energy: ['lift', 'drop', 'sustain'],
@@ -214,6 +214,18 @@ export const DJ_RECIPES: readonly [DjRecipe, ...DjRecipe[]] = [
     cleanLead: 24,
     vocalLead: 16,
     tailBeats: 16,
+  },
+  {
+    id: 'slow-fader-cross',
+    energy: ['lift', 'drop', 'sustain'],
+    intensity: 'utility',
+    transition: 'phaser',
+    variant: 'fader',
+    layer: 'none',
+    preferGrooveExit: false,
+    cleanLead: 32,
+    vocalLead: 24,
+    tailBeats: 8,
   },
   // Lift (calm -> lively): long early 11–14 s fader rises into drop swaps, scratches, beat-juggle and reload showcase.
   {
