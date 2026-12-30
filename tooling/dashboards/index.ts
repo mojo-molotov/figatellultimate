@@ -94,16 +94,8 @@ export const DASHBOARD_WORKFLOWS = {
   scaffolding: { file: 'scaffold.yml', name: 'Scaffolding' },
 } as const;
 
-/** The dashboards a tool draws itself, published as they are, with the workflow publishing each. */
-export const TOOL_DASHBOARDS = {
-  ocarina: { file: 'example.yml', name: 'Example app' },
-} as const;
-
-/** The families whose report is a dashboard, ours or a tool's; every other one publishes an Allure report. */
-export const DASHBOARD_FAMILIES: ReadonlySet<string> = new Set([
-  ...Object.keys(DASHBOARD_WORKFLOWS),
-  ...Object.keys(TOOL_DASHBOARDS),
-]);
+/** The families whose report is a dashboard of ours; every other one publishes an Allure report. */
+export const DASHBOARD_FAMILIES: ReadonlySet<string> = new Set(Object.keys(DASHBOARD_WORKFLOWS));
 
 /**
  * The page of a dashboard that has no report yet: what to run to get one, in the look and with the menu of the others.

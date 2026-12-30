@@ -1498,7 +1498,6 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
     ['load', 'load'],
     ['lighthouse', 'lighthouse'],
     ['example', 'example'],
-    ['ocarina', 'ocarina'],
     ['gitflow', 'gitflow'],
     ['packages', 'packages'],
     ['roadmap', 'roadmap'],

@@ -17,7 +17,7 @@ pnpm --filter figatellultimate-example-next example:browse
 pnpm --filter figatellultimate-example-next example:ocarina
 ```
 
-`example:ocarina` opens the pages in every look and on every screen, several browsers at a time, with [Ocarina](https://github.com/mojo-molotov/ocarina). It requires [uv](https://docs.astral.sh/uv/), which installs Python and Ocarina from [the lockfile](ocarina/uv.lock). Add `--tag phone` or `--only <id>` to run a part of it. Each test leaves its story in pictures: open `ocarina/.reports/dashboard/index.html`, which keeps the last three runs.
+`example:ocarina` opens the pages in every look and on every screen, several browsers at a time, with [Ocarina](https://github.com/mojo-molotov/ocarina). It requires [uv](https://docs.astral.sh/uv/), which installs Python and Ocarina from [the lockfile](ocarina/uv.lock). Add `--tag phone` or `--only <id>` to run a part of it.
 
 The build generates the search index. Run `pnpm --filter figatellultimate-example-next exec next start` to try search with Ctrl+K or ⌘K. Landing pages are excluded.
 

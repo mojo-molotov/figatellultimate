@@ -41,10 +41,6 @@ A dashboard without a report, never published or reset, has a page that names th
 
 Every dashboard has a `data.json` beside its page, for its latest run and each run kept, and `reports.json` at the site's root lists every report with its page and its data. An agent reads those rather than the HTML: the headline figures are in `figures`, what the views draw is in `data`. The file is read back from the page (`dashboardData` in `tooling/dashboards/kit.ts`), so whatever a new view draws goes into the page's `data`, never into its markup alone.
 
-## A tool's own dashboard
-
-Ocarina draws its own (`TOOL_DASHBOARDS` in `tooling/dashboards/index.ts`): the index, the menu and `reports.json` link it, and none of the kit's rules apply to its pages. `tooling/ocarina-run.ts` makes one run of the four configurations, so that a run is compared with the one before it and never Windows with Linux, then squeezes the pictures once the dashboard has read them.
-
 ## Avoid duplicate navigation
 
 Across all nine dashboards, remove buttons and links that only lead to a tab, even when they also set a filter there: the tab and its own filters do that job. The Compare and Diagram tabs replaced `Compare differences →` and `Open in Diagram →`; Load's `Review ≥ 95%` and the Architecture tab's `Interactive dependency graphs` link went the same way. Keep the tabs, KPI links and URL hashes.

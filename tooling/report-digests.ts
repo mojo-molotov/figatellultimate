@@ -17,7 +17,7 @@
  *
  * Invariants, checked by `__tests__/reports-index.test.ts`:
  *     - Serialized family digests stay minified and at or under 2,048 UTF-8 bytes.
- *     - Serialized root digest index stays minified and at or under 4,096 UTF-8 bytes across all 16 families.
+ *     - Serialized root digest index stays minified and at or under 4,096 UTF-8 bytes across all 15 families.
  *     - Missing inputs produce explicit `null` fields and `status: 'missing'`, never fabricated zeros.
  */
 import { existsSync, readFileSync } from 'node:fs';
