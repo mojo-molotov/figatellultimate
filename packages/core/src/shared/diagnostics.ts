@@ -210,7 +210,11 @@ export type CanonicalElsewhereDiagnostic = DiagnosticOf<
   { readonly treatment: 'canonical' | 'noindex' }
 >;
 /** A link of an entry's body to an address of the site that no page has, as written; the closest pages suggested. */
-export type DeadLinkDiagnostic = DiagnosticOf<'dead-link', 'warning', { readonly link: string }>;
+export type DeadLinkDiagnostic = DiagnosticOf<
+  'dead-link',
+  'warning',
+  { readonly link: string; readonly fragment?: string }
+>;
 /** A title, a description or an image declared as metadata, written with nothing but spaces: read as left out. */
 export type EmptyMetadataFieldDiagnostic = DiagnosticOf<'empty-metadata-field', 'warning', { readonly field: string }>;
 /** A long article, measured in normalized Unicode code points, with its resolved series membership. */

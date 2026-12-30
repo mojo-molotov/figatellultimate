@@ -418,6 +418,12 @@ export function explain(diagnostic: Diagnostic): Explanation {
         hint: 'give every language the same noindex, or the same robots',
       };
     case 'dead-link':
+      if (d.data.fragment !== undefined)
+        return {
+          message: `the link to ${quote(d.data.link)} points to a missing anchor`,
+          hint: didYouMean(d.suggestions) ?? 'use an existing heading or add an id to the destination',
+        };
+
       return {
         message: `the link to ${quote(d.data.link)} leads to no page of this site`,
         hint: didYouMean(d.suggestions) ?? 'write the address of a page as its readers see it, its language included',
