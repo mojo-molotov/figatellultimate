@@ -2602,6 +2602,10 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
         const row = home.locator('[data-slot="dialogue-chips"]');
 
         await row.scrollIntoViewIfNeeded();
+        // The width before left it at its end, where only its last button could still move.
+        await row.evaluate((element) => {
+          element.scrollLeft = 0;
+        });
 
         // The buttons that move, over two turns: one at a time, the next one peeking in, then the last in view.
         const moving = async (ms: number): Promise<number[]> =>
@@ -2743,7 +2747,8 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
   );
 
   const chip = compact.locator('[data-slot="dialogue-chip"]').first();
-  const bubble = compact.locator('[data-slot="corsicamon-bubble"]').last();
+  // Not the page's last bubble: that one belongs to a Corsicamon who walks at its end, out of the screen.
+  const bubble = compact.locator('[data-slot="dialogue-bubble"] [data-slot="corsicamon-bubble"]');
   const count = compact.locator('[data-slot="dialogue-count"]');
 
   await chip.tap();
@@ -2762,10 +2767,12 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
 
   await compact.touchscreen.tap((box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) - 12);
   await frames(compact);
+  check(second, '/: on a phone, the arrow does not go to a Corsicamon’s next line');
   check(
-    second && (await count.count()) === 1 && audioRequests.some((url) => url.includes('bubble')),
-    '/: on a phone, a Corsicamon has no next line or no sound, or a tap on its bubble closes it',
+    audioRequests.some((url) => url.includes('bubble')),
+    `/: on a phone, a Corsicamon speaks without its sound (${JSON.stringify(audioRequests)})`,
   );
+  check((await count.count()) === 1, '/: on a phone, a tap on a Corsicamon’s bubble closes it');
   await compact.evaluate(() => {
     window.scrollTo(0, 0);
   });
