@@ -3335,6 +3335,25 @@ scenario('Effects', 'The TV clip cut when it is scrolled away or muted', async (
 
       while (video.currentTime < 0.3 && performance.now() < deadline) await next();
 
+      // The tab is left for a moment, then found again: the clip waits.
+      const leave = (hidden: boolean): void => {
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+        document.dispatchEvent(new Event('visibilitychange'));
+      };
+
+      leave(true);
+
+      const leftAt = video.currentTime;
+
+      await new Promise((resolve) => setTimeout(resolve, 400));
+
+      const waited = video.paused && Math.abs(video.currentTime - leftAt) < 0.1;
+
+      leave(false);
+
+      while (video.currentTime < leftAt + 0.2 && performance.now() < deadline) await next();
+
+      const resumed = !video.paused;
       const toggle = document.querySelector<HTMLElement>('[data-slot="home-bgm-toggle"]');
 
       if (cut === 'scroll') window.scrollTo({ top: document.documentElement.scrollHeight / 2, behavior: 'instant' });
@@ -3351,6 +3370,7 @@ scenario('Effects', 'The TV clip cut when it is scrolled away or muted', async (
       let back = false;
       let slowest = 1;
       let silenced = false;
+      let tapeWaited = false;
       // The picture, sampled over time: it moves, and it is stuck now and then.
       const pictures: string[] = [];
       let sampledAt = 0;
@@ -3371,6 +3391,17 @@ scenario('Effects', 'The TV clip cut when it is scrolled away or muted', async (
 
         if (!back && performance.now() - left > 1500) {
           back = true;
+
+          // Left in the middle of the tape too: neither its sound nor its slowing goes on meanwhile.
+          leave(true);
+          await next();
+
+          const { currentTime, playbackRate } = video;
+
+          await new Promise((resolve) => setTimeout(resolve, 600));
+          tapeWaited =
+            video.paused && Math.abs(video.currentTime - currentTime) < 0.1 && video.playbackRate === playbackRate;
+          leave(false);
           window.scrollTo({ top: 0, behavior: 'instant' });
         }
 
@@ -3385,6 +3416,9 @@ scenario('Effects', 'The TV clip cut when it is scrolled away or muted', async (
         lasted,
         back,
         silenced,
+        waited,
+        tapeWaited,
+        resumed,
         pictures: new Set(pictures).size,
         tapeLeft: tv.querySelector('[data-slot="hero-tv-tape"]') !== null,
         sound: toggle?.getAttribute('aria-pressed'),
@@ -3403,10 +3437,13 @@ scenario('Effects', 'The TV clip cut when it is scrolled away or muted', async (
         Math.abs((seen.snow[0] ?? 0) / 4 - (seen.snow[1] ?? 0)) < 0.01 &&
         seen.back &&
         !seen.silenced &&
+        seen.waited &&
+        seen.tapeWaited &&
+        seen.resumed &&
         seen.pictures > 5 &&
         !seen.tapeLeft &&
         (way === 'scroll' || seen.sound === 'false') &&
-        seen.lasted > 4500 &&
+        seen.lasted > 5100 &&
         !seen.keepsPitch &&
         seen.paused &&
         !seen.ended &&

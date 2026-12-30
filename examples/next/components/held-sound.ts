@@ -85,6 +85,14 @@ export function playHeldSound(): () => void {
     void ctx.resume().catch(() => undefined);
   };
 
+  // Silent in a hidden tab, as the music is.
+  const onVisibility = (): void => {
+    if (document.hidden) void ctx.suspend().catch(() => undefined);
+    else wake();
+  };
+
+  document.addEventListener('visibilitychange', onVisibility);
+
   clearTimeout(sleep);
   out.gain.value = VOLUME;
   out.connect(ctx.destination);
@@ -106,6 +114,7 @@ export function playHeldSound(): () => void {
 
   return () => {
     held = false;
+    document.removeEventListener('visibilitychange', onVisibility);
     wake();
     out.gain.setTargetAtTime(0, ctx.currentTime, FADE / 3);
     source?.stop(ctx.currentTime + FADE * 2);

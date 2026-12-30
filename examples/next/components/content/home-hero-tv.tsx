@@ -9,6 +9,8 @@
  * sound and its picture with it (`home-tv-state.ts`, `home-tv-picture.ts`), then a burst of soft snow. The clip muted
  * by the reader ends the same way, still heard until the TV is back on standby. Nothing stops a tape that slows down,
  * not even coming back to it.
+ *
+ * In a hidden tab, the clip, its tape and the snow's sound wait for the reader, as the music does.
  */
 import { REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
 import Image from 'next/image';
@@ -38,6 +40,8 @@ const AWAY = 0.25;
 const TUNE_MS = 420;
 /** On a slow connection, the snow waits this long at most for its sound. */
 const NOISE_WAIT_MS = 500;
+/** The longest step of the tape: a hidden tab draws nothing, and the tape goes on from where it was. */
+const STEP_MS = 100;
 const NOISE_SRC = '/audio/se/tv-noise.ogg';
 /** Loud, as the snow of an old set is. */
 const NOISE_VOLUME = 0.65;
@@ -210,7 +214,10 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
 
     // Keep audible playback in the click gesture, including on iOS. Never fetch the clip on page load.
     video.src = '/video/morsay.mp4';
-    void video.play().catch(finishIntro);
+    void video.play().catch(() => {
+      // Paused by a hidden tab before it started: it plays on return.
+      if (!document.hidden) finishIntro();
+    });
 
     if (!reducedMotion) void playNoise();
   };
@@ -224,6 +231,30 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
       setIntroPlaying(false);
     };
   }, [mode, setIntroPlaying]);
+
+  // The music does the same (`home-bgm.tsx`).
+  useEffect(() => {
+    if (mode === 'standby') return undefined;
+
+    const onVisibility = (): void => {
+      const video = videoRef.current;
+
+      if (document.hidden) {
+        stopNoise();
+        video?.pause();
+      } else if (mode === 'intro' && video !== null && !video.ended) {
+        void video.play().catch(() => {
+          if (!document.hidden) finishIntro();
+        });
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [finishIntro, mode, stopNoise]);
 
   // The noise stops with the snow that opens the clip, or as soon as the page is muted.
   useEffect(() => {
@@ -326,12 +357,18 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
 
     cutRef.current = true;
 
-    const start = performance.now();
+    let last = performance.now();
+    let played = 0;
     let frame = 0;
     let draw: DrawTape | null = null;
 
     const slow = (now: number): void => {
-      const progress = (now - start) / TAPE_MS;
+      // Some browsers still draw a hidden tab now and then.
+      if (!document.hidden) played += Math.min(STEP_MS, Math.max(0, now - last));
+
+      last = now;
+
+      const progress = played / TAPE_MS;
       const { rate, volume } = tapeAt(progress);
 
       video.playbackRate = rate;
