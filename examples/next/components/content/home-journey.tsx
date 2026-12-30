@@ -62,7 +62,9 @@ export function HomeJourney({
         <>
           <HomeAiReady copy={copy.aiReady} />
           <HomePrompts copy={copy.prompts} locale={locale} />
-          <CallToAction href={href}>{copy.action}</CallToAction>
+          <CallToAction href={href} silhouette>
+            {copy.action}
+          </CallToAction>
         </>
       ),
     },

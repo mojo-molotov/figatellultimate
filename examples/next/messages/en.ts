@@ -454,19 +454,19 @@ export const journey = {
         lines: [
           {
             mood: 'grinning',
-            text: 'One command, one folder, and your site is already running locally. Edit a heading, save, and you are live.',
+            text: 'Open Appearance at the top of the page. You can try the colors right here.',
           },
           {
             mood: 'smug',
-            text: 'Every page is prerendered to static HTML at build time. Fast from the very first visit, with no server to tend.',
+            text: 'Pick Maquis, then Scandola. Watch the button that invites you to create your site.',
           },
           {
             mood: 'winking',
-            text: 'Twelve plugins just to launch a blog? Here, one plain folder replaces the whole contraption.',
+            text: 'Still deciding? Keep the layout the same while you compare the palettes.',
           },
           {
             mood: 'furious',
-            text: 'Who pushed to production without running the local build again? Always verify before deploying!',
+            text: 'Hey, you changed the lighting too! Switch it back to see what the color alone does.',
           },
         ],
       },
@@ -475,19 +475,19 @@ export const journey = {
         lines: [
           {
             mood: 'smiling',
-            text: 'No React needed to publish: open a Markdown file, write your page, and the site follows.',
+            text: 'Publishing a serial? Give the series a name and number the episodes.',
           },
           {
             mood: 'winking',
-            text: 'Writing a multi-part series? Previous and next chapter links generate themselves automatically.',
+            text: 'Links to the previous and next episodes appear automatically.',
           },
           {
             mood: 'thinking',
-            text: 'Already running a blog elsewhere? Bring over your posts and pictures without changing a single comma.',
+            text: 'What about titles? I’d sooner read “The Crossing” than “Episode 7.”',
           },
           {
             mood: 'grinning',
-            text: 'Even your AI assistants stay on track here: clear conventions, strict types, zero grey areas.',
+            text: 'The number sets the order. The title can start telling the story.',
           },
         ],
       },
@@ -496,19 +496,19 @@ export const journey = {
         lines: [
           {
             mood: 'smiling',
-            text: 'Drop a page into a folder: menu, table of contents and breadcrumbs update automatically.',
+            text: 'Open a documentation page. Look at the section names in the menu.',
           },
           {
             mood: 'surprised',
-            text: 'French today, English next week? Every language gets its own folder, so you publish at your own pace.',
+            text: 'A heading that fits on your screen can take three lines on my phone!',
           },
           {
             mood: 'winking',
-            text: 'Open two versions of the same page side by side: spot what still needs translating at a glance.',
+            text: 'Put the word that sets each section apart at the start of its name.',
           },
           {
             mood: 'grinning',
-            text: 'Ten pages or a thousand posts, navigation stays crystal clear from the top level down.',
+            text: '“Install” and “Publish” are easy to spot, even on a small screen.',
           },
         ],
       },
@@ -517,19 +517,19 @@ export const journey = {
         lines: [
           {
             mood: 'suspicious',
-            text: 'Missing picture or broken link? Caught at build time, down to the exact file and line.',
+            text: 'Can you still see that link when you switch to dark mode?',
           },
           {
             mood: 'angry',
-            text: 'Invalid date, missing author or unknown field? Stopped before launch, never discovered by your readers!',
+            text: 'If I have to hover over every word to find it, we’ve got a problem!',
           },
           {
             mood: 'mocking',
-            text: 'Two pages claiming the same URL? Conflict flagged cleanly before anything ships.',
+            text: 'Try an underline. Even in grayscale, I know where to click.',
           },
           {
             mood: 'smug',
-            text: 'When the build turns green, close your laptop in peace: nothing was left to chance.',
+            text: 'What happens when I press Tab? I want to see which link I’m about to open.',
           },
         ],
       },
@@ -538,19 +538,19 @@ export const journey = {
         lines: [
           {
             mood: 'thinking',
-            text: 'Type “installation” in the search bar above: your readers get that exact same search on your site.',
+            text: 'How wide would you make a travel journal?',
           },
           {
             mood: 'smiling',
-            text: 'Three letters are enough to land on the right page. Everything runs in the browser, with no paid service.',
+            text: 'In Appearance, try the Centered layout for a long story.',
           },
           {
             mood: 'winking',
-            text: 'Publish a post, run a build, and the local index already knows every new heading.',
+            text: 'Now switch to Full. See how much room you have for a wide photo.',
           },
           {
             mood: 'grinning',
-            text: 'Even an older post buried deep in the archives surfaces in a quarter of a second.',
+            text: 'To decide, try your own story with its widest photo.',
           },
         ],
       },
@@ -559,19 +559,19 @@ export const journey = {
         lines: [
           {
             mood: 'smug',
-            text: 'Light, dark, Maquis or Scandola: switch the entire look of the site without touching your writing.',
+            text: 'I picked my palette. I’ll let my readers choose the lighting.',
           },
           {
             mood: 'smiling',
-            text: 'Try the palette picker at the top right: contrast and legibility hold up right out of the box.',
+            text: 'In Appearance, try Light and Dark on the same page.',
           },
           {
             mood: 'mocking',
-            text: 'No more stylesheets fighting each other: everything is isolated in clean CSS cascade layers.',
+            text: 'Did you draw a black logo on a transparent background? Try finding it now.',
           },
           {
             mood: 'winking',
-            text: 'Want a custom look? Add your own CSS and React components, nothing stands in your way.',
+            text: 'Choose System to follow your device’s setting.',
           },
         ],
       },
@@ -580,19 +580,19 @@ export const journey = {
         lines: [
           {
             mood: 'smiling',
-            text: 'Lightweight pages that render instantly without making your visitors’ browser break a sweat.',
+            text: 'For a fiadone recipe, I want to see the cake right in the list of posts.',
           },
           {
             mood: 'surprised',
-            text: 'A thousand posts on your blog? Each listing page loads only its own cards, never the rest.',
+            text: 'Shrink that photo to the size of a card and all I see is tablecloth!',
           },
           {
             mood: 'winking',
-            text: 'No database to host and no fragile cache to watch: everything is ready straight from the build.',
+            text: 'Try a tighter crop. Keep the slice in the middle.',
           },
           {
             mood: 'grinning',
-            text: 'Two folders, Markdown or MDX, and your site handles traffic spikes without flinching.',
+            text: 'Under the photo, tell me what gives the filling its flavor. Is it lemon?',
           },
         ],
       },
@@ -601,19 +601,19 @@ export const journey = {
         lines: [
           {
             mood: 'grinning',
-            text: 'Your articles live as plain files inside your Git repository: no proprietary database, everything stays yours.',
+            text: 'Are you really calling your first page “Welcome”?',
           },
           {
             mood: 'smug',
-            text: 'Sitemap, RSS feed, JSON feed and social share cards? Generated automatically from your folders.',
+            text: 'I’d put “Corsican cured meats” in big letters on mine.',
           },
           {
             mood: 'furious',
-            text: 'A CMS locking your own writing behind a monthly subscription? Out of the question!',
+            text: 'And where does that “Learn more” button take me?',
           },
           {
             mood: 'winking',
-            text: 'Open source under the MIT license: you keep full control of your code and content for good.',
+            text: '“Meet the producers” tells me exactly where I’m going.',
           },
         ],
       },

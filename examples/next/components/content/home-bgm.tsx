@@ -80,17 +80,22 @@ export function HomeBgmToggle({
     playerRef.current?.setProximity(ctaProximity(window.innerHeight, centers));
   }, [ctaTargetsRef]);
 
+  const prepare = useCallback(async () => {
+    const { createHomeBgmPlayer } = await import('./home-bgm-engine');
+
+    if (!wantedRef.current || document.hidden) return null;
+
+    return (playerRef.current ??= createHomeBgmPlayer(setTrack));
+  }, []);
+
   const play = useCallback(
     async (probe = false): Promise<boolean> => {
       wantedRef.current = true;
 
       try {
-        const { createHomeBgmPlayer } = await import('./home-bgm-engine');
+        const player = await prepare();
 
-        // Muted, hidden or left while the player was loading.
-        if (!wantedRef.current || document.hidden) return false;
-
-        const player = (playerRef.current ??= createHomeBgmPlayer(setTrack));
+        if (player === null) return false;
 
         followScroll();
 
@@ -100,7 +105,7 @@ export function HomeBgmToggle({
         return false;
       }
     },
-    [followScroll],
+    [followScroll, prepare],
   );
 
   const pause = useCallback((): void => {
@@ -125,6 +130,9 @@ export function HomeBgmToggle({
 
       return undefined;
     }
+
+    wantedRef.current = true;
+    void prepare().catch(() => undefined);
 
     const stopWaiting = (): void => {
       window.removeEventListener('pointerdown', startOnGesture);
@@ -169,7 +177,7 @@ export function HomeBgmToggle({
     window.addEventListener('scroll', startOnScroll, { passive: true });
 
     return stopWaiting;
-  }, [desktop, onEnabledChange, play]);
+  }, [desktop, onEnabledChange, play, prepare]);
 
   useEffect(() => {
     if (!desktop || !enabled) return undefined;

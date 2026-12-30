@@ -429,18 +429,19 @@ main:has([data-slot='journey-bar']) {
   background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--fig-accent) 24%, #151b29) 0%, #0a0d14 75%);
 }
 [data-slot='hero-tv-hud'] {
-  position: relative;
+  position: absolute;
+  inset: 0 0 auto 0;
   z-index: 3;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.6rem 0.75rem;
+  padding: 0.65rem 0.85rem;
   font:
     700 0.75rem/1 ui-monospace,
     monospace;
   letter-spacing: 0.06em;
   color: #e2e8f0;
-  background: linear-gradient(to bottom, rgb(0 0 0 / 0.62), transparent);
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0.58), transparent);
 }
 [data-slot='hero-tv-live'] {
   display: inline-flex;
@@ -497,13 +498,16 @@ main:has([data-slot='journey-bar']) {
 }
 [data-slot='hero-tv-actor'] {
   position: absolute;
-  inset: 8% 0 20% 0;
+  inset: 14% 6% 18% 6%;
   container-type: size;
 }
-[data-slot='hero-tv-actor'] [data-slot='dialogue-sprite'] {
-  --height: 100cqh;
+[data-slot='home-hero-tv'] [data-slot='hero-tv-actor'] [data-slot='dialogue-sprite'] {
+  --height: min(92cqh, 92cqw / var(--ratio));
 
-  inset-block-start: 0;
+  inset-block-start: auto;
+  inset-block-end: 0;
+  scale: 1;
+  filter: drop-shadow(0 12px 24px rgb(0 0 0 / 0.5));
 }
 [data-slot='hero-tv-caption'] {
   position: relative;
@@ -1558,30 +1562,30 @@ main:has([data-slot='journey-bar']) {
   0% {
     --along: 0;
   }
-  52%,
+  58%,
   100% {
     --along: 1;
   }
 }
-/* Clockwise corner-by-corner relay: each bubble pops in, glides smoothly in over ~2.9 s, and overlaps softly with the next corner. */
+/* The next label in this corner starts halfway through the cycle, during the fade. */
 @keyframes home-cta-pop {
   0% {
     opacity: 0;
-    scale: 0.65;
+    scale: 0.86;
   }
-  8% {
-    opacity: 1;
-    scale: 1.03;
-  }
-  16% {
+  6% {
     opacity: 1;
     scale: 1;
   }
-  42% {
-    opacity: 0.92;
+  32% {
+    opacity: 1;
+    scale: 1;
+  }
+  46% {
+    opacity: 0.78;
     scale: 0.86;
   }
-  52%,
+  58%,
   100% {
     opacity: 0;
     scale: 0.5;
@@ -1620,6 +1624,11 @@ main:has([data-slot='journey-bar']) {
 }
 [data-slot='home-cta-trigger'] [data-slot='call-to-action'] {
   margin-block: 0;
+}
+@media screen and (width < 1024px), screen and (pointer: coarse) {
+  [data-slot='home-cta-stage'] [data-slot='home-cta-highlights'] {
+    display: none;
+  }
 }
 [data-slot='home-cta-highlights'] {
   list-style: none;
@@ -1684,10 +1693,9 @@ main:has([data-slot='journey-bar']) {
     font-weight: 700;
     line-height: 1.25;
     text-align: center;
-    /*
-     * Clockwise corner-by-corner relay (TL -> TR -> BR -> BL): each corner launches 1.4 s after the previous one,
-     * curving gently (+40 deg) inward over ~2.9 s so consecutive corners overlap smoothly without crowding all at once.
-     */
+    /* Four corners, two alternating labels each, all on the same clock. */
+    --step: 1s;
+    --cycle: calc(8 * var(--step));
     --corner-angle: -152deg;
     --corner-y: 0.48;
     --ring: clamp(15.5rem, 17vw, 19rem);
@@ -1697,28 +1705,28 @@ main:has([data-slot='journey-bar']) {
     translate: calc(cos(var(--theta)) * var(--radius) - 50%)
       calc(sin(var(--theta)) * var(--radius) * var(--corner-y) - 50%);
     animation:
-      home-cta-spiral 5.6s cubic-bezier(0.42, 0.04, 0.74, 0.42) infinite backwards,
-      home-cta-pop 5.6s ease-in-out infinite backwards;
-    animation-delay: calc(var(--bubble-index) * 1.4s);
+      home-cta-spiral var(--cycle) cubic-bezier(0.55, 0, 0.8, 0.3) infinite backwards,
+      home-cta-pop var(--cycle) ease-in-out infinite backwards;
+    animation-delay: calc(var(--bubble-index) * var(--step));
   }
-  [data-slot='home-cta-bubble']:nth-child(2) {
+  [data-slot='home-cta-bubble'][data-corner='1'] {
     --corner-angle: -28deg;
     --corner-y: 0.48;
   }
-  [data-slot='home-cta-bubble']:nth-child(3) {
+  [data-slot='home-cta-bubble'][data-corner='2'] {
     --corner-angle: 26deg;
     --corner-y: 0.4;
   }
-  [data-slot='home-cta-bubble']:nth-child(4) {
+  [data-slot='home-cta-bubble'][data-corner='3'] {
     --corner-angle: 154deg;
     --corner-y: 0.4;
   }
 }
 
-/* Napoleon's silhouette, cut out of the rays of the button's own sunburst. It stands on the bottom of the window, lowered
-   by what hides the horse's hooves: 44% of a picture of 1314 by 1288. */
+/* Napoleon's silhouette, cut out of the rays of the AI section's CTA sunburst only. It stands on the bottom of the
+   window, lowered by what hides the horse's hooves: 44% of a picture of 1314 by 1288. */
 @media (min-width: 1024px) {
-  body:has([data-slot='home-cta-stage']) [data-slot='sunburst-viewport'] {
+  body[data-sunburst-silhouette='napoleon'] [data-slot='sunburst-viewport'] {
     --silhouette-width: min(44vw, 36rem);
     /* At the usual 0.04, nobody sees a shape cut out of the rays. */
     --fig-sunburst-opacity: 0.1;

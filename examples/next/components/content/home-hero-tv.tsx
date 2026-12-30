@@ -13,7 +13,6 @@ import { STROLLERS } from '../strollers';
 import {
   ACT_MS,
   actOf,
-  BUBBLE_SFX_SRC,
   DIALOGUE_ACTS,
   LINE_MS,
   splitDialogueWords,
@@ -21,7 +20,6 @@ import {
   type DialogueBeat,
 } from './home-dialogue-state';
 import { HomeLogo } from './home-logo';
-import { useHomeSound } from './home-sound-context';
 
 const STATIC_MS = 380;
 const WORD_REVEAL_MS = 42;
@@ -112,10 +110,8 @@ function TvStaticSnow(): ReactNode {
  */
 export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNode {
   const reducedMotion = useMedia(REDUCED_MOTION_MEDIA, true);
-  const { enabled: soundEnabled } = useHomeSound();
   const rootRef = useRef<HTMLDivElement>(null);
   const actorRef = useRef<HTMLSpanElement>(null);
-  const sfxRef = useRef<HTMLAudioElement | null>(null);
   const [mode, setMode] = useState<TvMode>('standby');
   const [lineIndex, setLineIndex] = useState(0);
   const [beat, setBeat] = useState(0);
@@ -124,19 +120,6 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
   const currentLine = copy.lines[lineIndex] ?? copy.lines[0];
   const nextLine = copy.lines[(lineIndex + 1) % copy.lines.length] ?? copy.lines[0];
   const words = useMemo(() => splitDialogueWords(currentLine.text), [currentLine.text]);
-
-  const playSfx = useCallback((): void => {
-    if (!soundEnabled) return;
-
-    try {
-      const audio = (sfxRef.current ??= new Audio(BUBBLE_SFX_SRC));
-
-      audio.currentTime = 0;
-      void audio.play().catch(() => undefined);
-    } catch {
-      // Ignore autoplay or codec restrictions silently.
-    }
-  }, [soundEnabled]);
 
   const resetTv = useCallback((): void => {
     setMode('standby');
@@ -149,7 +132,6 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
     setLineIndex(0);
     setBeat((count) => count + 1);
     setRevealedCount(reducedMotion ? Number.POSITIVE_INFINITY : 1);
-    playSfx();
 
     if (reducedMotion) {
       setMode('playing');
@@ -158,18 +140,13 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
     }
 
     setMode('static');
-  }, [playSfx, reducedMotion]);
+  }, [reducedMotion]);
 
-  const advanceLine = useCallback(
-    (withSfx: boolean): void => {
-      setLineIndex((current) => (current + 1) % copy.lines.length);
-      setBeat((count) => count + 1);
-      setRevealedCount(reducedMotion ? Number.POSITIVE_INFINITY : 1);
-
-      if (withSfx) playSfx();
-    },
-    [copy.lines.length, playSfx, reducedMotion],
-  );
+  const advanceLine = useCallback((): void => {
+    setLineIndex((current) => (current + 1) % copy.lines.length);
+    setBeat((count) => count + 1);
+    setRevealedCount(reducedMotion ? Number.POSITIVE_INFINITY : 1);
+  }, [copy.lines.length, reducedMotion]);
 
   // Brief CRT snow burst before revealing Figatellu on channel 01.
   useEffect(() => {
@@ -209,7 +186,7 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
     if (mode !== 'playing') return undefined;
 
     const timer = window.setTimeout(() => {
-      advanceLine(false);
+      advanceLine();
     }, LINE_MS);
 
     return () => {
@@ -250,19 +227,6 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
       animation?.cancel();
     };
   }, [beat, currentLine.mood, mode, reducedMotion]);
-
-  useEffect(() => {
-    return () => {
-      const audio = sfxRef.current;
-
-      sfxRef.current = null;
-
-      if (audio !== null) {
-        audio.pause();
-        audio.src = '';
-      }
-    };
-  }, []);
 
   const [frameWidth, frameHeight] = FIGATELLU_FRAME;
   const [faceX, faceY] = FIGATELLU_FACES[currentLine.mood] ?? [50, 36];
@@ -314,12 +278,7 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
                 </span>
               </div>
 
-              <button
-                type="button"
-                data-slot="hero-tv-stage"
-                aria-label={copy.nextHint}
-                onClick={() => advanceLine(true)}
-              >
+              <button type="button" data-slot="hero-tv-stage" aria-label={copy.nextHint} onClick={advanceLine}>
                 <span
                   ref={actorRef}
                   data-slot="hero-tv-actor"

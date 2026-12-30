@@ -1,18 +1,7 @@
 'use client';
 
-/**
- * Example-only hero CTA staging: places a big Corsicamon mascot behind the primary CTA at lower-chest / arm height.
- * On desktop (`>= 1024px`, fine pointer, motion allowed), hover or keyboard focus shows benefit bubbles around the
- * mascot, which spiral into the button one after the other, again and again until the reader leaves it. Mobile and
- * reduced-motion views stay light and static with concise highlight chips.
- *
- * Key design decisions:
- *     - The four benefit labels spawn from the four corners around the button and curve gently inward along their own
- *       corner arm, sliding under the button in a readable four-arm spiral instead of orbiting across each other.
- *     - Leaving the button fades the bubbles out slowly while their motion continues, matching the sunburst; hovering
- *       back before the fade finishes cancels unmount and fades them right back in from where they were.
- *     - The stage draws no sunburst. The button already has its own, and a second one, with other rays around another
- *       center, crossed it. `globals.css` cuts Napoleon's silhouette out of the button's rays instead.
+/** Each corner alternates two labels so one can arrive as its predecessor disappears under the CTA.
+ * A quick return to the button resumes the same wave during the leave fade.
  */
 import { DESKTOP_MEDIA, REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
 import Image from 'next/image';
@@ -28,6 +17,46 @@ const BUBBLE_UNMOUNT_MS = 1050;
 
 interface BubbleStyle extends CSSProperties {
   readonly '--bubble-index': number;
+}
+
+function BubbleWave({ bubbles }: { readonly bubbles: readonly string[] }): ReactNode {
+  const [labels, setLabels] = useState([...bubbles, ...bubbles]);
+
+  return labels.map((text, index) => {
+    const style: BubbleStyle = { '--bubble-index': index };
+
+    const refresh = (): void => {
+      const draw = Math.random();
+
+      setLabels((current) => {
+        // Avoid the outgoing label in this corner and the two most recent arrivals elsewhere.
+        const previous = (steps: number) => current[(index + current.length - steps) % current.length];
+        const recent = [previous(bubbles.length), previous(1), previous(2)];
+        const choices = bubbles.filter((label) => !recent.includes(label));
+        const next = choices[Math.floor(draw * choices.length)] ?? text;
+
+        return current.map((label, i) => (i === index ? next : label));
+      });
+    };
+
+    return (
+      <span
+        key={index}
+        data-slot="home-cta-bubble"
+        data-corner={index % bubbles.length}
+        className={BUBBLE_LOOK}
+        style={style}
+        onAnimationStart={(event) => {
+          if (index >= bubbles.length && event.animationName === 'home-cta-pop') refresh();
+        }}
+        onAnimationIteration={(event) => {
+          if (event.animationName === 'home-cta-pop') refresh();
+        }}
+      >
+        {text}
+      </span>
+    );
+  });
 }
 
 function InteractiveHeroCta({
@@ -94,15 +123,7 @@ function InteractiveHeroCta({
         </div>
         {mounted ? (
           <div data-slot="home-cta-bubbles" aria-hidden="true">
-            {bubbles.map((text, index) => {
-              const style: BubbleStyle = { '--bubble-index': index };
-
-              return (
-                <span key={index} data-slot="home-cta-bubble" className={BUBBLE_LOOK} style={style}>
-                  {text}
-                </span>
-              );
-            })}
+            <BubbleWave bubbles={bubbles} />
           </div>
         ) : null}
       </div>

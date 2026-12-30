@@ -451,19 +451,19 @@ export const journey = {
         lines: [
           {
             mood: 'grinning',
-            text: 'Une commande, un dossier, et votre site tourne déjà en local. Modifiez un titre, sauvegardez, c’est prêt.',
+            text: 'Ouvrez Apparence en haut de la page. Vous pouvez essayer les couleurs ici même.',
           },
           {
             mood: 'smug',
-            text: 'Chaque page est prérendue en HTML statique au build. Rapide dès la première visite, sans serveur à gérer.',
+            text: 'Choisissez Maquis, puis Scandola. Gardez un œil sur le bouton qui vous invite à créer votre site.',
           },
           {
             mood: 'winking',
-            text: 'Douze extensions juste pour démarrer un blog\u00a0? Ici, un simple dossier remplace toute la machinerie.',
+            text: 'Vous hésitez\u00a0? Gardez la même mise en page pour comparer les deux palettes.',
           },
           {
             mood: 'furious',
-            text: 'Qui a encore poussé en production sans lancer le build local\u00a0? Vérifiez avant de déployer\u00a0!',
+            text: 'Hé, vous avez changé la lumière aussi\u00a0! Remettez-la comme avant pour voir ce que la couleur change à elle seule.',
           },
         ],
       },
@@ -472,19 +472,19 @@ export const journey = {
         lines: [
           {
             mood: 'smiling',
-            text: 'Pas besoin de connaître React pour publier\u00a0: ouvrez un fichier Markdown, écrivez, le site suit.',
+            text: 'Vous publiez un feuilleton\u00a0? Donnez un nom à la série et numérotez les épisodes.',
           },
           {
             mood: 'winking',
-            text: 'Vous publiez une série en plusieurs chapitres\u00a0? Les liens précédent et suivant se génèrent tout seuls.',
+            text: 'Les liens vers les épisodes précédent et suivant se font tout seuls.',
           },
           {
             mood: 'thinking',
-            text: 'Vous avez déjà un blog ailleurs\u00a0? Importez vos textes et vos images sans déformer une seule virgule.',
+            text: 'Et pour les titres\u00a0? «\u00a0La traversée\u00a0» me donne plus envie de lire que «\u00a0Épisode 7\u00a0».',
           },
           {
             mood: 'grinning',
-            text: 'Même vos assistants IA travaillent proprement ici\u00a0: conventions claires, types stricts, aucune zone grise.',
+            text: 'Le numéro donne l’ordre. Le titre peut raconter le début de l’histoire.',
           },
         ],
       },
@@ -493,19 +493,19 @@ export const journey = {
         lines: [
           {
             mood: 'smiling',
-            text: 'Déposez une page dans un dossier\u00a0: menu, sommaire et fil d’Ariane se mettent à jour automatiquement.',
+            text: 'Ouvrez une page de documentation. Regardez le nom des rubriques dans le menu.',
           },
           {
             mood: 'surprised',
-            text: 'En français aujourd’hui, en anglais la semaine prochaine\u00a0? Chaque langue a son dossier, publiez à votre rythme.',
+            text: 'Un titre qui tient sur votre écran peut prendre trois lignes sur mon téléphone\u00a0!',
           },
           {
             mood: 'winking',
-            text: 'Ouvrez deux versions d’une même page côte à côte\u00a0: vous voyez aussitôt ce qui reste à traduire.',
+            text: 'Gardez le mot qui distingue chaque rubrique au début de son nom.',
           },
           {
             mood: 'grinning',
-            text: 'Dix pages ou mille articles, la navigation reste limpide du premier au dernier niveau.',
+            text: '«\u00a0Installer\u00a0» et «\u00a0Publier\u00a0», ça se repère vite, même sur un petit écran.',
           },
         ],
       },
@@ -514,19 +514,19 @@ export const journey = {
         lines: [
           {
             mood: 'suspicious',
-            text: 'Une image introuvable ou un lien cassé\u00a0? Repéré au build, avec le fichier et la ligne exacts.',
+            text: 'Ce lien, vous le voyez encore quand vous passez en mode sombre\u00a0?',
           },
           {
             mood: 'angry',
-            text: 'Date invalide, auteur absent ou champ inconnu\u00a0? Bloqué avant la mise en ligne, pas découvert par vos lecteurs\u00a0!',
+            text: 'Si je dois promener ma souris sur chaque mot pour le trouver, on a un problème\u00a0!',
           },
           {
             mood: 'mocking',
-            text: 'Deux pages qui réclament la même adresse\u00a0? Conflit signalé net, avant même le déploiement.',
+            text: 'Essayez un soulignement. Même en gris, je sais où cliquer.',
           },
           {
             mood: 'smug',
-            text: 'Quand le build passe au vert, fermez l’ordinateur tranquille\u00a0: rien n’a été laissé au hasard.',
+            text: 'Et avec la touche Tab\u00a0? Je veux voir quel lien je vais ouvrir.',
           },
         ],
       },
@@ -535,19 +535,19 @@ export const journey = {
         lines: [
           {
             mood: 'thinking',
-            text: 'Tapez «\u00a0installation\u00a0» dans la recherche en haut\u00a0: vos lecteurs auront exactement la même sur votre site.',
+            text: 'Vous choisiriez quelle largeur pour un carnet de voyage\u00a0?',
           },
           {
             mood: 'smiling',
-            text: 'Trois lettres suffisent pour tomber sur la bonne page. Tout tourne côté navigateur, sans service payant.',
+            text: 'Dans Apparence, essayez la mise en page Centré pour lire un long récit.',
           },
           {
             mood: 'winking',
-            text: 'Un nouvel article publié, un build lancé, et l’index local connaît déjà chaque titre.',
+            text: 'Passez ensuite à Plein. Regardez la place qu’il reste pour une grande photo.',
           },
           {
             mood: 'grinning',
-            text: 'Même un ancien billet enfoui dans les archives ressort en un quart de seconde.',
+            text: 'Pour trancher, prenez votre propre article avec sa photo la plus large.',
           },
         ],
       },
@@ -556,19 +556,19 @@ export const journey = {
         lines: [
           {
             mood: 'smug',
-            text: 'Clair, sombre, Maquis ou Scandola\u00a0: changez toute l’ambiance du site sans toucher à vos textes.',
+            text: 'J’ai choisi ma palette. Pour la lumière, je laisse mes lecteurs décider.',
           },
           {
             mood: 'smiling',
-            text: 'Essayez la palette en haut à droite\u00a0: les contrastes et la lisibilité restent impeccables d’emblée.',
+            text: 'Dans Apparence, essayez Clair puis Sombre sur la même page.',
           },
           {
             mood: 'mocking',
-            text: 'Fini les feuilles de style qui se marchent dessus\u00a0: tout est isolé dans des couches CSS propres.',
+            text: 'Vous avez dessiné un logo noir sur fond transparent\u00a0? Cherchez-le maintenant.',
           },
           {
             mood: 'winking',
-            text: 'Envie d’un design sur mesure\u00a0? Ajoutez votre CSS et vos composants React, rien ne vous bloque.',
+            text: 'Avec Système, la page suit le réglage de votre appareil.',
           },
         ],
       },
@@ -577,19 +577,19 @@ export const journey = {
         lines: [
           {
             mood: 'smiling',
-            text: 'Des pages légères qui s’affichent instantanément, sans faire mouliner le navigateur de vos visiteurs.',
+            text: 'Pour une recette de fiadone, je veux voir le gâteau dès la liste des articles.',
           },
           {
             mood: 'surprised',
-            text: 'Mille articles sur votre blog\u00a0? Chaque page de liste ne charge que ses cartes, jamais le reste.',
+            text: 'Une fois la photo réduite à la taille d’une carte, on voit surtout la nappe\u00a0!',
           },
           {
             mood: 'winking',
-            text: 'Aucune base de données à héberger ni de cache à surveiller\u00a0: tout est prêt dès la compilation.',
+            text: 'Essayez un cadrage plus serré. Gardez la part découpée au centre.',
           },
           {
             mood: 'grinning',
-            text: 'Deux dossiers, du Markdown ou du MDX, et votre site encaisse le trafic sans broncher.',
+            text: 'Et sous la photo, dites-moi ce qui parfume la pâte. Du citron\u00a0?',
           },
         ],
       },
@@ -598,19 +598,19 @@ export const journey = {
         lines: [
           {
             mood: 'grinning',
-            text: 'Vos articles vivent en fichiers simples dans votre dépôt Git\u00a0: pas de base propriétaire, tout reste à vous.',
+            text: 'Votre première page, vous l’appelez vraiment «\u00a0Bienvenue\u00a0»\u00a0?',
           },
           {
             mood: 'smug',
-            text: 'Sitemap, flux RSS, flux JSON et aperçus de partage\u00a0? Générés automatiquement d’après vos dossiers.',
+            text: 'Sur mon site, je mettrais «\u00a0Charcuteries de Corse\u00a0» en grand.',
           },
           {
             mood: 'furious',
-            text: 'Un CMS qui verrouille vos propres textes derrière un abonnement\u00a0? Hors de question\u00a0!',
+            text: 'Et le bouton «\u00a0En savoir plus\u00a0», il m’emmène où\u00a0?',
           },
           {
             mood: 'winking',
-            text: 'Open source sous licence MIT\u00a0: vous gardez la main sur votre code et votre contenu pour de bon.',
+            text: '«\u00a0Voir les producteurs\u00a0», là je sais où je vais.',
           },
         ],
       },

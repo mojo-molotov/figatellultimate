@@ -2316,8 +2316,17 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       check(
         (await bgmToggle.getAttribute('aria-label')) === 'Musique' &&
           (await bgmToggle.textContent()) === '' &&
-          desktopAudioRequests.length >= 1,
+          desktopAudioRequests.length === 1,
         layout + ': home music toggle should start on first desktop interaction without a visible label',
+      );
+      await home.locator('[data-slot="hero-tv-standby"]').click();
+      await home.locator('[data-slot="hero-tv-stage"]').click();
+      await home.locator('[data-slot="hero-tv-close"]').click();
+      check(
+        desktopAudioRequests.length === 1 &&
+          desktopAudioRequests[0] ===
+            (await bgmToggle.evaluate((button) => new URL(button.dataset['track'] ?? '', document.baseURI).href)),
+        layout + ': the TV or player fetched extra audio',
       );
       await bgmToggle.click();
       await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="false"]');
@@ -2463,7 +2472,8 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
 
       check(
         (await home.locator('[data-slot="home-cta-mascot"] img').count()) === 1 &&
-          (await home.locator('[data-slot="home-cta-highlights"] li').count()) === 4,
+          (await home.locator('[data-slot="home-cta-highlights"] li').count()) === 4 &&
+          (width >= 1024 || (await home.locator('[data-slot="home-cta-highlights"]').isHidden())),
         layout + ': hero CTA mascot or highlights at ' + String(width),
       );
     }
@@ -2638,6 +2648,7 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
       return [
         {
           delay: Number(delay),
+          duration: Number(duration),
           quadrant: Math.floor(((startAngle + Math.PI) / (Math.PI / 2)) % 4),
           startRadius: Math.round(places[0]?.radius ?? 0),
           endRadius: Math.round(places.at(-1)?.radius ?? 0),
@@ -2649,13 +2660,17 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   });
 
   check(
-    flights.length === 4 &&
+    flights.length === 8 &&
       flights.every(
         ({ startRadius, endRadius, sweepDeg, seen }) =>
           startRadius > 200 && endRadius < 32 && sweepDeg >= 18 && sweepDeg <= 55 && seen === 1,
       ) &&
       new Set(flights.map(({ quadrant }) => quadrant)).size === 4 &&
-      new Set(flights.map(({ delay }) => delay)).size === flights.length,
+      flights
+        .sort((a, b) => a.delay - b.delay)
+        .every(
+          ({ delay, duration, quadrant }, i) => delay === (i * duration) / 8 && quadrant === flights[i % 4]?.quadrant,
+        ),
     `/: the hero’s bubbles do not curve inward clockwise from the four corners (${JSON.stringify(flights)})`,
   );
 
@@ -2670,12 +2685,30 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   );
 
   check(
-    bursts.length === 1 && bursts[0]?.slot === 'sunburst' && bursts[0].mask.includes('napoleon-silhouette.webp'),
-    `/: more than one sunburst, or none cut by Napoleon’s silhouette (${JSON.stringify(bursts)})`,
+    bursts.length === 1 && bursts[0]?.slot === 'sunburst' && !bursts[0].mask.includes('napoleon-silhouette.webp'),
+    `/: hero CTA sunburst should not carry Napoleon’s silhouette (${JSON.stringify(bursts)})`,
   );
 
   await moving.mouse.move(10, 10);
   await moving.waitForSelector('[data-slot="home-cta-stage"][data-active="false"]', { state: 'attached' });
+
+  const aiCta = moving.locator('#ai [data-slot="call-to-action-button"]').first();
+
+  await aiCta.scrollIntoViewIfNeeded();
+  await aiCta.hover();
+  await moving.waitForSelector('body[data-sunburst-silhouette="napoleon"]');
+
+  const aiMask = await moving.evaluate(() => {
+    const viewport = document.querySelector('[data-slot="sunburst-viewport"]');
+
+    return viewport ? getComputedStyle(viewport).maskImage : '';
+  });
+
+  check(
+    aiMask.includes('napoleon-silhouette.webp'),
+    `/: AI section CTA sunburst is not cut by Napoleon’s silhouette (${aiMask})`,
+  );
+  await moving.mouse.move(10, 10);
   const dialogueSection = moving.locator('#customize > [data-slot="home-dialogue"]');
 
   await dialogueSection.scrollIntoViewIfNeeded();

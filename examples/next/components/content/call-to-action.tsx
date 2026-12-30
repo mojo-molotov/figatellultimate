@@ -25,7 +25,7 @@
 import { LightBulbIcon } from '@heroicons/react/24/outline';
 import { useTheme } from '@wrksz/themes/client';
 import Link from 'next/link';
-import { lazy, Suspense, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 
 const Confetti = lazy(async () => ({ default: (await import('@figatellultimate/visual-effects')).Confetti }));
 
@@ -37,22 +37,40 @@ export interface CallToActionProps {
   readonly children: ReactNode;
   /** Whether rays turn behind the button on hover, in dark mode. Off where a picture stands beside it. */
   readonly sunburst?: boolean;
+  /** Whether Napoleon's silhouette masks this CTA's sunburst on wide desktop screens. */
+  readonly silhouette?: boolean;
 }
 
 /**
  * A call to action: a centered button whose outline carries a light moving from side to side.
  *
- * @param props - The button's destination, its words, and whether rays turn behind it.
+ * @param props - The button's destination, its words, whether rays turn behind it, and optional silhouette mask.
  * @returns The block, `data-slot="call-to-action"`.
  *
  * @example
  * <CallToAction href="/docs/installation">Créer mon site</CallToAction>
  */
-export function CallToAction({ href, children, sunburst = true }: CallToActionProps): ReactNode {
+export function CallToAction({ href, children, sunburst = true, silhouette = false }: CallToActionProps): ReactNode {
   const { resolvedTheme } = useTheme();
   const [loaded, setLoaded] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [keyboardFocused, setKeyboardFocused] = useState(false);
+  const active = hovered || keyboardFocused;
+
+  useEffect(() => {
+    if (!active || !sunburst) return;
+
+    if (silhouette) document.body.dataset['sunburstSilhouette'] = 'napoleon';
+    else delete document.body.dataset['sunburstSilhouette'];
+  }, [active, silhouette, sunburst]);
+
+  useEffect(() => {
+    if (!silhouette) return undefined;
+
+    return () => {
+      delete document.body.dataset['sunburstSilhouette'];
+    };
+  }, [silhouette]);
 
   const celebrate = (activate: (next: boolean) => void): void => {
     const desktop = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -94,7 +112,7 @@ export function CallToAction({ href, children, sunburst = true }: CallToActionPr
       </Link>
       {loaded ? (
         <Suspense fallback={null}>
-          <Confetti active={hovered || keyboardFocused} sunburst={sunburst && resolvedTheme === 'dark'} />
+          <Confetti active={active} sunburst={sunburst && resolvedTheme === 'dark'} />
         </Suspense>
       ) : null}
     </div>

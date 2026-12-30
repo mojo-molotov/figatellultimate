@@ -1091,8 +1091,8 @@ const found = async (locale: string, term: string, collections?: readonly ('page
 };
 
 const expectations: readonly [string, string, readonly string[], (readonly ('pages' | 'blog')[])?][] = [
-  ['fr', 'doutes bancaire', ['/']],
-  ['en', 'doutes bancaire', []],
+  ['fr', 'dimanches cliquez', ['/']],
+  ['en', 'dimanches cliquez', []],
   // Two words keep each query unique even with Pagefind’s shorter prefix fallback.
   ['en', 'doubts weekends', ['/en']],
   ['fr', 'doubts weekends', []],
@@ -1782,7 +1782,7 @@ for (const url of ['/', '/en']) {
   const anchors = [...body.matchAll(/<section id="([^"]+)" data-slot="journey-step"/g)].map((match) => match[1]);
 
   check(
-    anchors.join(',') === 'intro,start,write,customize,explore,faq,launch' && body.match(/<h1\b/g)?.length === 1,
+    anchors.join(',') === 'intro,customize,ai,faq,launch' && body.match(/<h1\b/g)?.length === 1,
     url + ': missing, duplicated or misplaced home stage or title',
   );
 
@@ -1790,7 +1790,8 @@ for (const url of ['/', '/en']) {
   const title = body.indexOf('data-slot="mdx-h1"');
 
   check(
-    /<section id="intro"[^>]*><span data-slot="home-logo"/.test(body) &&
+    /<section id="intro"[^>]*><div data-slot="home-hero"><div data-slot="home-hero-tv"/.test(body) &&
+      body.includes('<span data-slot="hero-tv-logo-stage"><span data-slot="home-logo"') &&
       logo.includes('alt="figatellultimate"') &&
       logo.includes('figatellultimate-logo.png') &&
       logo.length > 0 &&
