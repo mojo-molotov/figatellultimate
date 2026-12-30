@@ -158,7 +158,7 @@ Write `[^map]` after a sentence and put `[^map]: See the folded map.` on a separ
 With `remarkGfm`, the number links to the note and the return arrow leads back to the sentence.
 
 To cite the same book on several pages, save `{"atlas": "A. Martin, Atlas, 2024"}` in `bibliography.json` beside `content-collections.ts`.
-Keep your other plugins and add `footnotes` to the transform. This example keeps English pages under `en/`.
+Keep your other plugins and add `footnotes` to the transform. This example keeps English files in an `en` folder.
 
 ```ts
 // content-collections.ts
@@ -169,7 +169,7 @@ const transform = createMdxTransform({
   remarkPlugins: [remarkGfm],
   footnotes: ({ filePath }) => ({
     bibliography,
-    ...(filePath.startsWith('en/')
+    ...(filePath.split(/[\\/]/).includes('en')
       ? { label: 'Footnotes', backLabel: 'Back to reference' }
       : { label: 'Notes', backLabel: 'Retour à la référence' }),
   }),
@@ -177,7 +177,25 @@ const transform = createMdxTransform({
 ```
 
 Write `[@atlas]` in the text. Only cited sources appear among the notes, in order of first mention.
-Two mentions share one entry with two return links. A missing or empty entry stops the build.
+Two mentions share one entry with two return links. A missing or empty entry stops the build. To show a marker as it is, write `\[@atlas]`.
+
+The title of the notes is for screen readers, under the class `sr-only`. With Tailwind CSS, add `@source inline("sr-only");` to your styles so that it stays out of sight.
+
+While `figatellultimate watch` runs, save `content-collections.ts` after each change to `bibliography.json`: the watch reads the bibliography with it.
+
+For the Markdown version of your pages to cite the same sources, pass it the bibliography as well:
+
+```ts
+// lib/routes.ts
+import { llmsMarkdownOf, remarkCitations } from '@figatellultimate/content-collections/llms';
+
+import bibliography from '../bibliography.json' with { type: 'json' };
+
+export const siteCore = createNextSiteCore(siteManifest, {
+  /* site, i18n… */
+  toMarkdown: (body, options) => llmsMarkdownOf(body, { ...options, remarkPlugins: [[remarkCitations, bibliography]] }),
+});
+```
 
 ### Links
 

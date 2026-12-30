@@ -160,7 +160,7 @@ Les titres `##` et `###` forment le sommaire de la page, et chacun reçoit une a
 Avec `remarkGfm`, le numéro mène à la note et la flèche de retour ramène à la phrase.
 
 Pour citer le même livre sur plusieurs pages, enregistrez `{"atlas": "A. Martin, Atlas, 2024"}` dans `bibliography.json` à côté de `content-collections.ts`.
-Gardez vos autres extensions et ajoutez `footnotes` à la transformation. Dans cet exemple, les pages en anglais se trouvent sous `en/`.
+Gardez vos autres extensions et ajoutez `footnotes` à la transformation. Dans cet exemple, les fichiers en anglais se trouvent dans un dossier `en`.
 
 ```ts
 // content-collections.ts
@@ -171,7 +171,7 @@ const transform = createMdxTransform({
   remarkPlugins: [remarkGfm],
   footnotes: ({ filePath }) => ({
     bibliography,
-    ...(filePath.startsWith('en/')
+    ...(filePath.split(/[\\/]/).includes('en')
       ? { label: 'Footnotes', backLabel: 'Back to reference' }
       : { label: 'Notes', backLabel: 'Retour à la référence' }),
   }),
@@ -179,7 +179,25 @@ const transform = createMdxTransform({
 ```
 
 Écrivez `[@atlas]` dans le texte. Seules les sources citées figurent parmi les notes, dans l’ordre de leur première apparition.
-Deux citations du même livre donnent une seule entrée avec deux liens de retour. Une entrée absente ou vide arrête la compilation.
+Deux citations du même livre donnent une seule entrée avec deux liens de retour. Une entrée absente ou vide arrête la compilation. Pour montrer un repère tel quel, écrivez `\[@atlas]`.
+
+Le titre des notes s’adresse aux lecteurs d’écran, sous la classe `sr-only`. Avec Tailwind CSS, ajoutez `@source inline("sr-only");` à vos styles pour qu’il reste invisible.
+
+Tant que `figatellultimate watch` tourne, enregistrez `content-collections.ts` après chaque changement de `bibliography.json`&nbsp;: la bibliographie est lue avec lui.
+
+Pour que la version Markdown de vos pages cite les mêmes sources, donnez-lui aussi la bibliographie&nbsp;:
+
+```ts
+// lib/routes.ts
+import { llmsMarkdownOf, remarkCitations } from '@figatellultimate/content-collections/llms';
+
+import bibliography from '../bibliography.json' with { type: 'json' };
+
+export const siteCore = createNextSiteCore(siteManifest, {
+  /* site, i18n… */
+  toMarkdown: (body, options) => llmsMarkdownOf(body, { ...options, remarkPlugins: [[remarkCitations, bibliography]] }),
+});
+```
 
 ### Liens
 
