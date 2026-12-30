@@ -18,6 +18,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 import { CorsicamonWalk, walkerHeight, type Walk } from './corsicamon-walk';
+import { useRestingBars } from './resting-bars';
 import { drawIn, walkerTop } from './strollers';
 import { useReducedMotion } from '@figatellultimate/ui';
 
@@ -36,6 +37,8 @@ const BETWEEN = [4000, 8000] as const;
  * <CastagnaStroll />
  */
 export default function CastagnaStroll(): ReactNode {
+  useRestingBars();
+
   const reduced = useReducedMotion();
 
   return createPortal(

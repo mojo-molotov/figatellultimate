@@ -2489,6 +2489,13 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
         );
       }
 
+      const under = await promptsSection.evaluate(
+        (section) =>
+          (section.nextElementSibling?.getBoundingClientRect().top ?? 0) - section.getBoundingClientRect().bottom,
+      );
+
+      check(under >= 32, `${layout}: the call to action is ${String(under)} px under the prompts at ${String(width)}`);
+
       // Beside the choices, the room of the tallest text once left them adrift, far under the chat.
       if (width >= 1024) {
         const columns = await promptsSection.evaluate(async (section) => {
@@ -3163,12 +3170,13 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
     // Once cut at the sides of its cell, it goes behind the choices.
     const cut = [stage, section].some((one) => one !== null && getComputedStyle(one).overflowX !== 'visible');
 
-    // It melts away there: what is masked ends within the choices, never past them.
+    // It melts away there: what is masked ends within the choices, never past them, and before the screen's edge.
     const melts =
       stage !== null &&
       getComputedStyle(stage).maskImage.includes('gradient') &&
       boxOf(stage).left > boxOf(choice).left + 40 &&
-      boxOf(stage).left < boxOf(choice).right - 40;
+      boxOf(stage).left < boxOf(choice).right - 40 &&
+      boxOf(stage).right <= document.documentElement.clientWidth;
 
     const under = section.querySelector('[data-slot="prompts-option"]')?.getBoundingClientRect();
 
@@ -3562,10 +3570,20 @@ scenario('Effects', 'The music fades out over the next page', async (browser) =>
       };
     });
 
+  const lastTrack = async () => page.evaluate(() => localStorage.getItem('figatellultimate-home-track'));
+  const before = await lastTrack();
+
   await page.goBack();
   check(
     await until(page, async () => (await back()).loops === 3 && (await back()).on === 'true'),
     '/: the music waits for a click when the visitor comes back from another page',
+  );
+
+  const after = await lastTrack();
+
+  check(
+    before !== null && after !== null && before !== after,
+    `/: the same track is drawn twice in a row (${String(before)}, ${String(after)})`,
   );
   await page.locator('[data-slot="call-to-action-button"]').first().click();
   await page.waitForURL('**/docs/installation');
@@ -3892,8 +3910,8 @@ scenario('Effects', 'A walker caught and dropped elsewhere', async (browser) => 
     `/: a dropped walker does not land on its shadow (${JSON.stringify({ held, landed })})`,
   );
 
-  // Carried to the very top of the page, it passes under the navbar, as it does under the bar that follows.
-  const layers = await walk.evaluate((strip) => {
+  // In front of the navbar in its place at the page's top, behind the bar that follows the scroll after it.
+  const layers = await walk.evaluate(async (strip) => {
     const body = strip?.querySelector('[data-slot="corsicamon-walk-body"]');
     const crossing = strip?.firstElementChild?.getAnimations()[0];
 
@@ -3901,18 +3919,26 @@ scenario('Effects', 'A walker caught and dropped elsewhere', async (browser) => 
 
     crossing.pause();
     crossing.currentTime = Number(crossing.effect?.getComputedTiming().duration) / 2;
-    strip.style.top = '-60px';
-    window.scrollTo({ top: 0, behavior: 'instant' });
 
-    const box = body.getBoundingClientRect();
-    const stack = document.elementsFromPoint(box.left + box.width / 2, 30);
+    const inFront = async (y: number) => {
+      window.scrollTo({ top: y, behavior: 'instant' });
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      strip.style.top = `${String(y - 60)}px`;
 
-    return { walker: stack.indexOf(body), bar: stack.findIndex((one) => one.closest('[data-slot="navbar"]') !== null) };
+      const box = body.getBoundingClientRect();
+      const stack = document.elementsFromPoint(box.left + box.width / 2, 30);
+      const bar = stack.findIndex((one) => one.closest('[data-slot="navbar"], [data-slot="journey-bar"]') !== null);
+      const walker = stack.indexOf(body);
+
+      return bar === -1 || walker === -1 ? null : walker < bar;
+    };
+
+    return { top: await inFront(0), scrolled: await inFront(600), again: await inFront(0) };
   });
 
   check(
-    layers !== null && layers.bar === 0 && layers.walker > 0,
-    `/: a walker passes over the navbar (${JSON.stringify(layers)})`,
+    layers?.top === true && layers.scrolled === false && layers.again === true,
+    `/: a walker is not in front of the bars at the page's top only (${JSON.stringify(layers)})`,
   );
   await page.close();
 });

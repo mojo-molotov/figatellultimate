@@ -707,6 +707,10 @@ main:has([data-slot='journey-bar']) {
 [data-slot='journey-step'] > [data-slot='call-to-action'] {
   margin-block: 1.25rem 0.5rem;
 }
+/* Right under a tall box, it needs more room than under a line of text. */
+[data-slot='journey-step'] > [data-slot='home-prompts'] + [data-slot='call-to-action'] {
+  margin-block-start: 2.5rem;
+}
 [data-slot='journey-step'] > div:first-child {
   font-weight: 600;
 }
@@ -2380,7 +2384,7 @@ main:has([data-slot='journey-bar']) {
   }
 }
 
-/* The strolling Corsicamons (39) pass under the navbar, as in the dark theme, where its glass has this layer already.
+/* The strolling Corsicamons (39) pass under a navbar that follows the scroll, as in the dark theme, where its glass has this layer already.
    In the lowest layer, so that a theme or a page that places its navbar otherwise wins. */
 @layer base {
   @media screen {
@@ -2388,6 +2392,14 @@ main:has([data-slot='journey-bar']) {
       position: relative;
       z-index: 50;
     }
+  }
+}
+/* Still in their place at the page's top (`resting-bars.ts`), the bars are walked in front of. Not with a menu or a
+   dialog open: it would go under the table of contents (40) with its bar. */
+@media screen {
+  :root[data-bars='resting']
+    :is([data-slot='navbar'], [data-slot='journey-bar']):not(:has([open], [aria-expanded='true'], [role='dialog'])) {
+    z-index: 38;
   }
 }
 
@@ -2475,8 +2487,8 @@ main:has([data-slot='journey-bar']) {
 [data-slot='home-prompts'] [data-slot='code-block-copy'] {
   opacity: 1;
 }
-/* One block leaves as the other comes, both in the same cell: over the margin on the right, and melting away behind the
-   choices on the left when they are beside it. Only the band, as wide as the screen, cuts them: nothing widens the page. */
+/* One block leaves as the other comes, both in the same cell. Beside the choices, they melt away behind
+   them on the left, and over the margin on the right. Only the band, as wide as the screen, cuts them: nothing widens the page. */
 [data-slot='journey-step']:has(> [data-slot='home-prompts']) {
   overflow-x: clip;
 }
@@ -2529,20 +2541,22 @@ main:has([data-slot='journey-bar']) {
     box-sizing: border-box;
     min-height: var(--choice-height, 23.75rem);
   }
-  /* A mask hides all that is out of its box: the box goes as far as the blocks do, and no further on the left. */
+  /* A mask hides all that is out of its box: the box goes no further than where the blocks have melted away. */
   [data-slot='prompts-stage'] {
     --melt: 11rem;
+    /* On the right, no more than the margin has: the edge of the screen would cut it. */
+    --melt-end: clamp(1rem, (100vw - 58rem) / 2, var(--melt));
 
     grid-area: 1 / 2;
     align-self: stretch;
-    margin: -9rem -50vw -9rem calc(-1 * var(--melt));
-    padding: 9rem 50vw 9rem var(--melt);
+    margin: -9rem calc(-1 * var(--melt-end)) -9rem calc(-1 * var(--melt));
+    padding: 9rem var(--melt-end) 9rem var(--melt);
     pointer-events: none;
   }
   [data-slot='prompts-stage'] > * {
     pointer-events: auto;
   }
-  /* Eased, so that neither end of it shows. Fully drawn from where the block rests. */
+  /* Eased, so that neither end of it shows. Fully drawn where the block rests. */
   [data-slot='prompts-stage']:has(> [inert]) {
     mask-image: linear-gradient(
       to right,
@@ -2551,7 +2565,13 @@ main:has([data-slot='journey-bar']) {
       rgb(0 0 0 / 0.2) calc(var(--melt) * 0.4),
       rgb(0 0 0 / 0.5) calc(var(--melt) * 0.6),
       rgb(0 0 0 / 0.82) calc(var(--melt) * 0.8),
-      #000 var(--melt)
+      #000 var(--melt),
+      #000 calc(100% - var(--melt-end)),
+      rgb(0 0 0 / 0.82) calc(100% - var(--melt-end) * 0.8),
+      rgb(0 0 0 / 0.5) calc(100% - var(--melt-end) * 0.6),
+      rgb(0 0 0 / 0.2) calc(100% - var(--melt-end) * 0.4),
+      rgb(0 0 0 / 0.04) calc(100% - var(--melt-end) * 0.2),
+      transparent
     );
   }
 }

@@ -22,6 +22,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 import { CorsicamonWalk, walkerHeight, type Walk } from './corsicamon-walk';
+import { useRestingBars } from './resting-bars';
 import { PARADE, drawIn, nextWalker, paradeGroupSize, walkerTop } from './strollers';
 
 import { useReducedMotion } from '@figatellultimate/ui';
@@ -40,6 +41,8 @@ interface Walking extends Walk {
  * <CorsicamonParade />
  */
 export default function CorsicamonParade(): ReactNode {
+  useRestingBars();
+
   const reduced = useReducedMotion();
   const [band, setBand] = useState<Element | null>(null);
 

@@ -18,7 +18,8 @@
  *     - Placed in the page, not in the screen: `position: absolute` from the document's top, so that it scrolls away
  *       with the page and a reader scrolling on lets it go out of view. Never `fixed` nor `sticky`.
  *     - Above the page's content, code blocks included, and under the table of contents (`z-index: 40`): its parent
- *       portals it to `<body>`, out of any stacking context of the article, at `z-index: 39`.
+ *       portals it to `<body>`, out of any stacking context of the article, at `z-index: 39`. In front of the bars at
+ *       the page's top, and behind them once they follow the scroll (`resting-bars.ts`).
  *     - A strip as wide as the page, clipping its sides only (a start goes above it), so that entering and leaving by
  *       an edge never widens the page.
  *     - Its crossing runs between CSS lengths, its own width and the strip's (`100cqw`), never pixels read when it

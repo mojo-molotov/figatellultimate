@@ -17,8 +17,12 @@ import {
   HOME_BGM_TRACKS,
   lastBeat,
   needleAt,
+  pickTrack,
   playbackRateOf,
+  readLastTrack,
+  safeSoundStorage,
   scratchBeats,
+  writeLastTrack,
   type HomeBgmTrack,
   type Scratch,
 } from './home-bgm-state';
@@ -165,7 +169,7 @@ interface LoadedTrack {
 let farewell: { readonly record: LoadedTrack; readonly handOver: () => void } | undefined;
 
 /**
- * Loads one random recording. The sound toggle resumes the same source after a pause.
+ * Loads one random recording, never the last one played, unless the reader came back while it was fading. The sound toggle resumes the same source after a pause.
  *
  * @param onTrack - Reports the recording once playback is ready.
  * @returns The homepage music controls.
@@ -178,8 +182,8 @@ export function createHomeBgmPlayer(onTrack: (src: string) => void): HomeBgmPlay
   const ctx = new AudioContext();
   const mixer = createMixer(ctx);
 
-  const track =
-    caught?.track ?? HOME_BGM_TRACKS[Math.floor(Math.random() * HOME_BGM_TRACKS.length)] ?? HOME_BGM_TRACKS[0];
+  const storage = safeSoundStorage(() => window.localStorage);
+  const track = caught?.track ?? HOME_BGM_TRACKS[pickTrack(Math.random, readLastTrack(storage))] ?? HOME_BGM_TRACKS[0];
 
   const controller = new AbortController();
   let wanted = false;
@@ -289,6 +293,10 @@ export function createHomeBgmPlayer(onTrack: (src: string) => void): HomeBgmPlay
           source.start(firstDropAt, source.loopStart);
           music = source;
           onTrack(track.src);
+          writeLastTrack(
+            storage,
+            HOME_BGM_TRACKS.findIndex(({ src }) => src === track.src),
+          );
         }
       }
 

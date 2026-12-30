@@ -19,8 +19,12 @@ import {
   farewellAt,
   HOME_BGM_TRACKS,
   HOME_SOUND_STORAGE_KEY,
+  HOME_TRACK_STORAGE_KEY,
   lastBeat,
   needleAt,
+  pickTrack,
+  readLastTrack,
+  writeLastTrack,
   MAX_CTA_PHASER_WET,
   MUFFLED_CUTOFF_HZ,
   playbackRateOf,
@@ -175,6 +179,47 @@ describe('home background music pure helpers', () => {
     }
 
     expect(repeats.at(-1)?.gain).toBe(0);
+  });
+
+  it('never draws the last track played, and draws every other one', () => {
+    const drawn = (last: number | null) =>
+      new Set(Array.from({ length: 30 }, (_, step) => pickTrack(() => step / 30, last)));
+
+    expect(drawn(null)).toEqual(new Set([0, 1, 2]));
+
+    for (const last of HOME_BGM_TRACKS.keys())
+      expect(drawn(last)).toEqual(new Set([0, 1, 2].filter((index) => index !== last)));
+  });
+
+  it('remembers the last track played, and does without a storage or a number it knows', () => {
+    const store = new Map<string, string>();
+
+    const storage = {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => void store.set(key, value),
+    };
+
+    const blocked = {
+      getItem: () => {
+        throw new Error('blocked');
+      },
+      setItem: () => {
+        throw new Error('blocked');
+      },
+    };
+
+    expect(readLastTrack(storage)).toBeNull();
+    writeLastTrack(storage, 2);
+    expect(readLastTrack(storage)).toBe(2);
+
+    for (const unknown of ['', '7', '-1', 'one']) {
+      store.set(HOME_TRACK_STORAGE_KEY, unknown);
+      expect(readLastTrack(storage)).toBeNull();
+    }
+
+    writeLastTrack(blocked, 1);
+    expect(readLastTrack(blocked)).toBeNull();
+    expect(readLastTrack(undefined)).toBeNull();
   });
 
   it('scratches the record both ways, never twice the same, and lets it go on the drop without a click', () => {

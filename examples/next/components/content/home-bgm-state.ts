@@ -190,6 +190,55 @@ export function needleAt({ strokes }: Scratch, beat: number): { readonly positio
 /** Storage key persisting the visitor's sound preference across reloads. */
 export const HOME_SOUND_STORAGE_KEY = 'figatellultimate-home-sound';
 
+/** Storage key of the last track played, by its number in `HOME_BGM_TRACKS`. */
+export const HOME_TRACK_STORAGE_KEY = 'figatellultimate-home-track';
+
+/**
+ * Draws the next track: any but the last one played.
+ *
+ * @param random - Source of randomness, from `0` to `1`.
+ * @param last - The last track's number, or `null` when none is known.
+ * @returns The track's number.
+ *
+ * @example
+ * pickTrack(() => 0, 0); // 1
+ */
+export function pickTrack(random: () => number, last: number | null): number {
+  const others = [...HOME_BGM_TRACKS.keys()].filter((index) => index !== last);
+
+  return others[Math.floor(random() * others.length)] ?? 0;
+}
+
+/**
+ * Reads the last track played.
+ *
+ * @param storage - Optional storage implementation.
+ * @returns Its number, or `null` when unset, unknown or unavailable.
+ */
+export function readLastTrack(storage: SoundStorage | null | undefined): number | null {
+  try {
+    const value = storage?.getItem(HOME_TRACK_STORAGE_KEY) ?? null;
+
+    return [...HOME_BGM_TRACKS.keys()].find((index) => String(index) === value) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Persists the last track played, ignoring storage failures.
+ *
+ * @param storage - Optional storage implementation.
+ * @param index - The track's number.
+ */
+export function writeLastTrack(storage: SoundStorage | null | undefined, index: number): void {
+  try {
+    storage?.setItem(HOME_TRACK_STORAGE_KEY, String(index));
+  } catch {
+    // Without it, a track may only be drawn twice in a row.
+  }
+}
+
 /** Crisp low-pass cutoff (Hz) when centered on a CTA. */
 export const CRISPNESS_CUTOFF_HZ = 18_000;
 
