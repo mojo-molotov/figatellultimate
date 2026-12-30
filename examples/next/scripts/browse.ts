@@ -2496,6 +2496,20 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
 
       check(under >= 32, `${layout}: the call to action is ${String(under)} px under the prompts at ${String(width)}`);
 
+      const [spaceAbove = NaN, spaceBelow = NaN] = await promptsSection.evaluate((section) => {
+        const step = section.parentElement?.getBoundingClientRect();
+        const first = section.parentElement?.firstElementChild?.getBoundingClientRect();
+        const last = section.parentElement?.lastElementChild?.getBoundingClientRect();
+
+        return step && first && last ? [first.top - step.top, step.bottom - last.bottom] : [];
+      });
+
+      // Its border, one pixel, is on the lower side.
+      check(
+        Math.abs(spaceAbove - spaceBelow) <= 1,
+        `${layout}: the AI step has ${String(spaceAbove)} px above and ${String(spaceBelow)} px below at ${String(width)}`,
+      );
+
       // Beside the choices, the room of the tallest text once left them adrift, far under the chat.
       if (width >= 1024) {
         const columns = await promptsSection.evaluate(async (section) => {

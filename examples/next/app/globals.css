@@ -707,9 +707,10 @@ main:has([data-slot='journey-bar']) {
 [data-slot='journey-step'] > [data-slot='call-to-action'] {
   margin-block: 1.25rem 0.5rem;
 }
-/* Right under a tall box, it needs more room than under a line of text. */
+/* Right under a tall box, it needs more room than under a line of text. Last, it leaves the section as much space under
+   it as above. */
 [data-slot='journey-step'] > [data-slot='home-prompts'] + [data-slot='call-to-action'] {
-  margin-block-start: 2.5rem;
+  margin-block: 2.5rem 0;
 }
 [data-slot='journey-step'] > div:first-child {
   font-weight: 600;
