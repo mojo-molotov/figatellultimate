@@ -14,8 +14,11 @@ import {
   ctaProximity,
   ctaWetForProximity,
   cutoffForProximity,
+  FAREWELL_BEATS,
+  farewellAt,
   HOME_BGM_TRACKS,
   HOME_SOUND_STORAGE_KEY,
+  lastBeat,
   MAX_CTA_PHASER_WET,
   MUFFLED_CUTOFF_HZ,
   playbackRateOf,
@@ -144,6 +147,31 @@ describe('home background music pure helpers', () => {
     expect(() => {
       writeSoundPreference(throwingStorage, true);
     }).not.toThrow();
+  });
+
+  it('repeats the beat being heard when the reader leaves, inside the loop however long it has played', () => {
+    for (const track of HOME_BGM_TRACKS) {
+      for (const elapsed of [0, 0.2, BEAT_SEC * 5.5, BEAT_SEC * 1000.25]) {
+        const { endsIn, startSec, lengthSec } = lastBeat(elapsed, track);
+
+        expect(endsIn).toBeGreaterThan(0);
+        expect(endsIn).toBeLessThanOrEqual(BEAT_SEC + 1e-9);
+        expect(startSec).toBeGreaterThanOrEqual(track.dropSec);
+        expect(startSec + lengthSec).toBeLessThanOrEqual(track.loopEndSec + 1e-6);
+        expect(lengthSec / playbackRateOf(track)).toBeCloseTo(BEAT_SEC);
+      }
+    }
+  });
+
+  it('fades each repeat of that beat, softer and more muffled, down to silence', () => {
+    const repeats = Array.from({ length: FAREWELL_BEATS + 1 }, (_, repeat) => farewellAt(repeat));
+
+    for (const [index, { gain, cutoff }] of repeats.slice(1).entries()) {
+      expect(gain).toBeLessThan(repeats[index]?.gain ?? 0);
+      expect(cutoff).toBeLessThan(repeats[index]?.cutoff ?? 0);
+    }
+
+    expect(repeats.at(-1)?.gain).toBe(0);
   });
 
   it('provides localized French and English music toggle labels', () => {

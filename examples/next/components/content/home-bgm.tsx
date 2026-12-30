@@ -7,6 +7,7 @@
  * - Starts on the earliest desktop interaction the browser allows (first click/key press, or wheel/scroll when autoplay
  *   is permitted), unless the visitor explicitly muted it (`'off'` in `localStorage`, with a quiet fallback).
  * - While it plays, the home page's logo dances on its beat: same tempo, set to the same instant. It stops with it.
+ * - Once the reader goes to another page of the site, its last beat is repeated as it fades out, over that page.
  * - The music clears near the CTA sections and gets muffled away from them.
  */
 import { REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
@@ -284,13 +285,13 @@ export function HomeBgmToggle({
     };
   }, [ctaTargetsRef, playing, reducedMotion]);
 
-  // Close the audio when the window leaves the desktop width, or the visitor the page.
+  // The music says goodbye when the device is no longer a desktop, or the visitor leaves the page.
   useEffect(() => {
     if (!desktop) return undefined;
 
     return () => {
       wantedRef.current = false;
-      playerRef.current?.close();
+      playerRef.current?.leave();
       playerRef.current = null;
     };
   }, [desktop]);

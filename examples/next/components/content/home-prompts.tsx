@@ -7,10 +7,12 @@
  * Key design decisions:
  *     - One tree for every width, laid out by the stylesheet: a phone gets the same prompts.
  *     - The text to copy is the site's own code block, shown whole and wrapped, its title saying where to paste it.
- *     - Beside the choices, the block is centered in the room of the tallest text, reserved by unseen copies: a choice
- *       moves neither the buttons nor the page below. Under them, no room is kept, and the page follows.
- *     - From one text to the next, the block changes height smoothly, and the page cannot scroll meanwhile: the two
- *       movements together were unpleasant. The scroll is given back as soon as the block is still.
+ *     - Beside the choices, the block is centered in the room of the tallest text, reserved by unseen copies: a
+ *       choice moves neither the buttons nor the page below. Under them, no room is kept, and the page follows.
+ *     - From one text to the next, the block is swiped away like a card, on an arc and tilting, as the next one comes
+ *       from the other side, each at its own size. Beside the choices, only transforms move: the page is never laid
+ *       out again, and its scroll never touched.
+ *     - The card swiped away is the very element that was read, kept until it is out: a copy of it would flicker.
  *     - No other choice than the name: the scaffolder and the documentation offer the rest.
  */
 import { CodeBlock } from '@figatellultimate/ui';
@@ -19,44 +21,37 @@ import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'rea
 
 import { renderPromptParts } from './home-prompts-state';
 
-const RESIZE_MS = 700;
+const SWIPE_MS = 600;
+const SWIPE_EASING = 'cubic-bezier(0.45, 0, 0.25, 1)';
+/** Between the two cards as they pass, in pixels: room for their tilted corners. */
+const SWIPE_GAP = 72;
+/** How far a card tilts, in degrees, and falls, in pixels, once swiped away. */
+const SWIPE_TILT = 9;
+const SWIPE_FALL = 56;
+
+/** How a card is seen at one moment. */
+interface CardPose {
+  readonly transform: string;
+  readonly opacity: string;
+}
 
 /**
- * Keeps the page where it is: no wheel, key, finger nor scrollbar moves it.
+ * The path of a card swiped to a side: along the arc of a thumb, more and more tilted and pale.
  *
- * @returns What gives the scroll back.
+ * @param reach - Pixels it travels, negative to the left.
+ * @returns Its poses, from its place to out of view.
  */
-function holdScroll(): () => void {
-  // As the theme's own lock: on the body, since a clipping root would take the overflow a dialog sets there.
-  const { style: page, clientWidth } = document.documentElement;
-  const { style: body } = document.body;
-  const { overflow } = body;
-  const { scrollbarGutter } = page;
-  const { scrollX: left, scrollY: top } = window;
+function swipePath(reach: number): readonly [CardPose, ...CardPose[]] {
+  const poseAt = (share: number): CardPose => {
+    const [x, y, tilt] = [reach * share, SWIPE_FALL * share ** 2, SWIPE_TILT * Math.sign(reach) * share];
 
-  const refuse = (event: TouchEvent): void => {
-    if (event.cancelable) event.preventDefault();
+    return {
+      transform: `translate(${String(x)}px, ${String(y)}px) rotate(${String(tilt)}deg)`,
+      opacity: String(1 - share ** 2),
+    };
   };
 
-  // Safari still obeys a wheel turned just before the lock: the page goes back to its place.
-  const stay = (): void => {
-    if (window.scrollY !== top) window.scrollTo({ left, top, behavior: 'instant' });
-  };
-
-  // A scrollbar that takes room keeps it, or the page would widen for a moment.
-  if (window.innerWidth > clientWidth) page.scrollbarGutter = 'stable';
-
-  body.overflow = 'hidden';
-  // Older iPhones scroll the page all the same.
-  document.addEventListener('touchmove', refuse, { passive: false });
-  window.addEventListener('scroll', stay);
-
-  return () => {
-    body.overflow = overflow;
-    page.scrollbarGutter = scrollbarGutter;
-    document.removeEventListener('touchmove', refuse);
-    window.removeEventListener('scroll', stay);
-  };
+  return [poseAt(0), ...[0.25, 0.5, 0.75, 1].map(poseAt)];
 }
 
 /** One text to copy: its situation, where it goes, and its template. */
@@ -92,9 +87,15 @@ export function HomePrompts({
   const [name, setName] = useState('');
   const [promptIndex, setPromptIndex] = useState(0);
   const reducedMotion = useMedia(REDUCED_MOTION_MEDIA, true);
-  const sectionRef = useRef<HTMLElement>(null);
-  const heightRef = useRef<number | null>(null);
-  const prompt = copy.items[promptIndex] ?? copy.items[0];
+  const stageRef = useRef<HTMLDivElement>(null);
+  /** How each card was seen when the last choice was made: a quick second choice starts from there. */
+  const seenRef = useRef<{ readonly height: number; readonly poses: ReadonlyMap<string, CardPose> } | null>(null);
+  const [leaving, setLeaving] = useState<{ readonly index: number; readonly side: 1 | -1 } | null>(null);
+
+  // In the order of the choices, whichever leaves: an element moved in the page would start again.
+  const cards = copy.items
+    .map((item, index) => ({ item, index }))
+    .filter(({ index }) => index === promptIndex || index === leaving?.index);
 
   const textOf = ({ text }: HomePrompt): ReactNode =>
     renderPromptParts(text, { name, fallbackName: copy.siteNamePlaceholder, locale }).map((part, index) =>
@@ -107,43 +108,78 @@ export function HomePrompts({
       ),
     );
 
-  const blockOf = () => sectionRef.current?.querySelector(':scope > [data-slot="code-block"]');
-
   const choose = (index: number): void => {
-    // Mid-animation, this is the height on screen: a quick second choice starts from there.
-    heightRef.current = blockOf()?.getBoundingClientRect().height ?? null;
+    if (index === promptIndex) return;
+
+    const stage = stageRef.current;
+
+    if (stage && !reducedMotion) {
+      const poses = new Map<string, CardPose>();
+
+      for (const card of stage.querySelectorAll<HTMLElement>('[data-slot="prompts-card"]')) {
+        const { transform, opacity } = getComputedStyle(card);
+
+        poses.set(card.dataset['index'] ?? '', { transform, opacity });
+      }
+
+      seenRef.current = { height: stage.getBoundingClientRect().height, poses };
+      setLeaving({ index: promptIndex, side: index > promptIndex ? 1 : -1 });
+    }
+
     setPromptIndex(index);
   };
 
   useLayoutEffect(() => {
-    const block = blockOf();
-    const from = heightRef.current;
+    const stage = stageRef.current;
+    const seen = seenRef.current;
 
-    if (block === null || block === undefined || from === null || reducedMotion) return undefined;
+    if (stage === null || seen === null || leaving === null) return undefined;
 
-    const frame = { boxSizing: 'border-box', overflow: 'clip' };
-    const to = block.getBoundingClientRect().height;
+    // Each keeps its last pose until the card that leaves is removed: back in its place, it would flash.
+    const timing = { duration: SWIPE_MS, easing: SWIPE_EASING, fill: 'both' } as const;
+    const reach = (stage.clientWidth + SWIPE_GAP) * leaving.side;
+    const motions: Animation[] = [];
+    const { style: page } = document.documentElement;
+    let height = seen.height;
 
-    const animation = block.animate(
-      [
-        { ...frame, height: `${String(from)}px` },
-        { ...frame, height: `${String(to)}px` },
-      ],
-      { duration: RESIZE_MS, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' },
-    );
+    for (const card of stage.querySelectorAll<HTMLElement>('[data-slot="prompts-card"]')) {
+      const leaves = card.dataset['index'] === String(leaving.index);
+      const path = leaves ? swipePath(-reach) : [...swipePath(reach)].reverse();
+      const pose = seen.poses.get(card.dataset['index'] ?? '');
+      const moving = pose !== undefined && pose.transform !== 'none';
 
-    const release = holdScroll();
+      if (!leaves) height = card.offsetHeight;
 
-    animation.onfinish = release;
+      // Caught on its way, it goes straight from there.
+      motions.push(
+        card.animate(moving ? [{ ...pose }, { ...path.at(-1) }] : path.map((step) => ({ ...step })), timing),
+      );
+    }
+
+    // Under the choices, the page follows the block's height. Beside them, its room is kept, and nothing is laid out.
+    if (getComputedStyle(stage).alignSelf !== 'stretch') {
+      motions.push(stage.animate([{ height: `${String(seen.height)}px` }, { height: `${String(height)}px` }], timing));
+    }
+
+    // What is under the reader's eyes changes size and place: the browser must not scroll to make up for it.
+    page.setProperty('overflow-anchor', 'none');
+
+    const [main] = motions;
+
+    if (main)
+      main.onfinish = () => {
+        setLeaving(null);
+      };
 
     return () => {
-      release();
-      animation.cancel();
+      for (const motion of motions) motion.cancel();
+
+      page.removeProperty('overflow-anchor');
     };
-  }, [promptIndex, reducedMotion]);
+  }, [leaving]);
 
   return (
-    <section ref={sectionRef} data-slot="home-prompts" aria-labelledby="home-prompts-title">
+    <section data-slot="home-prompts" aria-labelledby="home-prompts-title">
       <div data-slot="prompts-choice">
         <h3 data-slot="mdx-h3" id="home-prompts-title">
           {copy.title}
@@ -174,9 +210,15 @@ export function HomePrompts({
           />
         </div>
       </div>
-      <CodeBlock filename={prompt.hint} labels={{ copy: copy.copy, copied: copy.copied }}>
-        {textOf(prompt)}
-      </CodeBlock>
+      <div ref={stageRef} data-slot="prompts-stage">
+        {cards.map(({ item, index }) => (
+          <div key={index} data-slot="prompts-card" data-index={index} inert={index !== promptIndex}>
+            <CodeBlock filename={item.hint} labels={{ copy: copy.copy, copied: copy.copied }}>
+              {textOf(item)}
+            </CodeBlock>
+          </div>
+        ))}
+      </div>
       <div data-slot="prompts-room" aria-hidden="true" data-pagefind-ignore="all">
         {copy.items.map((item) => (
           <div key={item.label} data-slot="code-block" data-has-filename="">

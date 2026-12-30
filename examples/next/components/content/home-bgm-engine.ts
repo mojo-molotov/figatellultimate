@@ -5,7 +5,10 @@ import {
   CRISPNESS_CUTOFF_HZ,
   ctaWetForProximity,
   cutoffForProximity,
+  FAREWELL_BEATS,
+  farewellAt,
   HOME_BGM_TRACKS,
+  lastBeat,
   playbackRateOf,
 } from './home-bgm-state';
 
@@ -28,7 +31,8 @@ export interface HomeBgmPlayer {
   readonly setProximity: (proximity: number) => void;
   /** Beats heard since the first drop, negative before it; `null` while nothing plays. */
   readonly beat: () => number | null;
-  readonly close: () => void;
+  /** The reader leaves the page: the last beat is repeated as it fades out, then the player closes by itself. */
+  readonly leave: () => void;
 }
 
 interface Mixer {
@@ -85,6 +89,34 @@ function createMixer(ctx: AudioContext): Mixer {
   };
 }
 
+/** Seconds over which the repeated beat starts and ends: cut short, it would click. */
+const EDGE_SEC = 0.004;
+
+/** One beat of the recording, on its own. */
+function cutBeat(ctx: AudioContext, recording: AudioBuffer, startSec: number, lengthSec: number): AudioBuffer {
+  const { sampleRate, numberOfChannels } = recording;
+  const start = Math.round(startSec * sampleRate);
+  const length = Math.round(lengthSec * sampleRate);
+  const edge = Math.round(EDGE_SEC * sampleRate);
+  const beat = ctx.createBuffer(numberOfChannels, length, sampleRate);
+
+  for (let channel = 0; channel < numberOfChannels; channel += 1) {
+    const samples = recording.getChannelData(channel).slice(start, start + length);
+
+    for (let i = 0; i < edge; i += 1) {
+      samples[i] = ((samples[i] ?? 0) * i) / edge;
+      samples[samples.length - 1 - i] = ((samples[samples.length - 1 - i] ?? 0) * i) / edge;
+    }
+
+    beat.copyToChannel(samples, channel);
+  }
+
+  return beat;
+}
+
+/** Silences the player that is still saying goodbye, if any. */
+let endFarewell: (() => void) | undefined;
+
 /**
  * Loads one random recording. The sound toggle resumes the same source after a pause.
  *
@@ -92,6 +124,9 @@ function createMixer(ctx: AudioContext): Mixer {
  * @returns The homepage music controls.
  */
 export function createHomeBgmPlayer(onTrack: (src: string) => void): HomeBgmPlayer {
+  // Back on the page before the end of the last goodbye.
+  endFarewell?.();
+
   const ctx = new AudioContext();
   const mixer = createMixer(ctx);
   const track = HOME_BGM_TRACKS[Math.floor(Math.random() * HOME_BGM_TRACKS.length)] ?? HOME_BGM_TRACKS[0];
@@ -101,6 +136,15 @@ export function createHomeBgmPlayer(onTrack: (src: string) => void): HomeBgmPlay
   let heard = false;
   let timer: number | undefined;
   let firstDropAt: number | null = null;
+  let music: AudioBufferSourceNode | undefined;
+
+  const close = (): void => {
+    closed = true;
+    controller.abort();
+    wanted = false;
+    window.clearTimeout(timer);
+    void ctx.close();
+  };
 
   const load = async (): Promise<AudioBuffer | null> => {
     try {
@@ -173,6 +217,7 @@ export function createHomeBgmPlayer(onTrack: (src: string) => void): HomeBgmPlay
           source.connect(mixer.bus);
           firstDropAt = ctx.currentTime;
           source.start(firstDropAt, source.loopStart);
+          music = source;
           onTrack(track.src);
         }
       }
@@ -211,12 +256,52 @@ export function createHomeBgmPlayer(onTrack: (src: string) => void): HomeBgmPlay
       firstDropAt === null || ctx.state !== 'running'
         ? null
         : (ctx.currentTime - (ctx.outputLatency || 0) - firstDropAt) / BEAT_SEC,
-    close: () => {
-      closed = true;
-      controller.abort();
+    leave: () => {
+      const recording = music?.buffer;
+
+      if (closed || !wanted || !isRunning() || firstDropAt === null || !recording || document.hidden) {
+        if (!closed) close();
+
+        return;
+      }
+
+      const now = ctx.currentTime;
+      const { endsIn, startSec, lengthSec } = lastBeat(now - firstDropAt, track);
+      const from = now + endsIn;
+      const echo = ctx.createBufferSource();
+      const muffle = ctx.createBiquadFilter();
+      const fade = ctx.createGain();
+
+      echo.buffer = cutBeat(ctx, recording, startSec, lengthSec);
+      echo.playbackRate.value = playbackRateOf(track);
+      echo.loop = true;
+      muffle.type = 'lowpass';
+
+      for (let repeat = 0; repeat <= FAREWELL_BEATS; repeat += 1) {
+        const { gain, cutoff } = farewellAt(repeat);
+
+        fade.gain.setValueAtTime(gain, from + repeat * BEAT_SEC);
+        muffle.frequency.setValueAtTime(cutoff, from + repeat * BEAT_SEC);
+      }
+
+      echo.connect(muffle).connect(fade).connect(mixer.bus);
+      music?.stop(from);
+      echo.start(from);
+      echo.stop(from + FAREWELL_BEATS * BEAT_SEC);
+
+      const end = (): void => {
+        document.removeEventListener('visibilitychange', end);
+
+        if (endFarewell === end) endFarewell = undefined;
+
+        if (!closed) close();
+      };
+
       wanted = false;
-      window.clearTimeout(timer);
-      void ctx.close();
+      endFarewell = end;
+      echo.onended = end;
+      // No sound in a hidden tab.
+      document.addEventListener('visibilitychange', end);
     },
   };
 }

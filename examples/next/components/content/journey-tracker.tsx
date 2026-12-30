@@ -10,6 +10,7 @@
  */
 import { DESKTOP_MEDIA, useMedia } from '@figatellultimate/facets/react';
 import { SwatchIcon } from '@heroicons/react/24/outline';
+import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 import { HomeBgmToggle, type HomeBgmCopy } from './home-bgm';
@@ -242,9 +243,10 @@ export function JourneyTracker({
             ))}
           </ol>
         </details>
-        <a ref={actionLink} href={href} data-slot="journey-action" data-hidden="true">
+        {/* Without a reload, for the music to fade out over the next page. */}
+        <Link ref={actionLink} href={href} data-slot="journey-action" data-hidden="true">
           {action}
-        </a>
+        </Link>
         <button ref={searchButton} type="button" data-slot="journey-search" data-hidden="true" onClick={openSearch}>
           <span data-slot="search-dialog-icon" aria-hidden="true" />
           {search}

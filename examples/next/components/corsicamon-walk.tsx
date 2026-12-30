@@ -19,7 +19,8 @@
  *       with the page and a reader scrolling on lets it go out of view. Never `fixed` nor `sticky`.
  *     - Above the page's content, code blocks included, and under the table of contents (`z-index: 40`): its parent
  *       portals it to `<body>`, out of any stacking context of the article, at `z-index: 39`.
- *     - A strip as wide as the page, clipping it, so that entering and leaving by an edge never widens the page.
+ *     - A strip as wide as the page, clipping its sides only (a start goes above it), so that entering and leaving by
+ *       an edge never widens the page.
  *     - Its crossing runs between CSS lengths, its own width and the strip's (`100cqw`), never pixels read when it
  *       starts: a zoom or a resize during a crossing would otherwise leave it stopping in view or starting inside it.
  *       Its keyframes are given again at each change of width: Chromium's compositor keeps the lengths it resolved when
@@ -33,8 +34,9 @@
  *       frame; `next/image` serves them at its size, not at the sprites' 360 pixels.
  *     - Decorative: hidden from assistive technologies, and letting every click through. One that can be caught
  *       (`catchable`) takes the pointer, but hands a plain click to the link or button it walks over.
- *     - Caught, it trembles under the pointer while its shadow stays on the ground below: the gap says where it will
- *       land. Dropped, it falls onto its shadow, then goes on its way from there.
+ *     - Caught, it starts, as the home page's characters act a line, then trembles under the pointer while its shadow
+ *       stays on the ground below: the gap says where it will land. Dropped, it falls onto its shadow, then goes on
+ *       its way from there.
  *     - Carried to the top or the bottom of the screen, it scrolls the page, so that it can be dropped anywhere on it:
  *       only once the pointer has moved, since one caught near an edge must not carry the page away.
  *     - Held, it is heard (`held-sound.ts`), unless the reader turned the home page's sound off.
@@ -45,6 +47,7 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { ACT_MS, DIALOGUE_ACTS } from './content/home-dialogue-state';
 import { playHeldSound, prepareHeldSound } from './held-sound';
 import {
   STROLLERS,
@@ -328,6 +331,8 @@ export function CorsicamonWalk({ walk, onDone, catchable = false }: CorsicamonWa
           ],
           { duration: 110, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' },
         ),
+        // Over the trembling, which has no `transform`.
+        figure.animate([...DIALOGUE_ACTS.jump], { duration: ACT_MS.jump, easing: 'ease-out' }),
         shadow.current?.animate([{ translate: `0 ${String(-drop)}px` }, { translate: '0 0' }], {
           duration: 140,
           easing: 'ease-out',
@@ -467,7 +472,7 @@ export function CorsicamonWalk({ walk, onDone, catchable = false }: CorsicamonWa
       aria-hidden="true"
       data-slot="corsicamon-walk"
       data-who={walk.who}
-      className="pointer-events-none absolute left-0 z-39 w-full overflow-hidden @container"
+      className="pointer-events-none absolute left-0 z-39 w-full overflow-x-clip @container"
       style={{ top: walk.top }}
     >
       <div ref={walker} className="relative" style={{ width, translate: '-100vw 0' }}>

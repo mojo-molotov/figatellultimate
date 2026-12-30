@@ -50,6 +50,42 @@ export const TEMPO = 170.3;
 /** One beat at that tempo, in seconds. The logo's animation counts on it (`globals.css`). */
 export const BEAT_SEC = 60 / TEMPO;
 
+/** How many times the last beat is heard again once the reader leaves the page. */
+export const FAREWELL_BEATS = 7;
+
+/**
+ * The beat to repeat when the reader leaves: the one being heard, from the moment it ends.
+ *
+ * @param elapsed - Seconds since the first drop, at `TEMPO`.
+ * @param recording - Measured loop and tempo.
+ * @returns Seconds before it ends, and where it starts and how long it is in the recording.
+ *
+ * @example
+ * lastBeat(0, HOME_BGM_TRACKS[0]).startSec === HOME_BGM_TRACKS[0].dropSec; // true
+ */
+export function lastBeat(
+  elapsed: number,
+  { bpm, dropSec, loopEndSec }: HomeBgmTrack,
+): { readonly endsIn: number; readonly startSec: number; readonly lengthSec: number } {
+  const lengthSec = 60 / bpm;
+  const beats = Math.round((loopEndSec - dropSec) / lengthSec);
+  const beat = Math.max(0, Math.floor(elapsed / BEAT_SEC));
+
+  return { endsIn: (beat + 1) * BEAT_SEC - elapsed, startSec: dropSec + (beat % beats) * lengthSec, lengthSec };
+}
+
+/**
+ * How a repeat of the last beat sounds: softer and more muffled each time, down to nothing.
+ *
+ * @param repeat - Which one, from `0`; `FAREWELL_BEATS` is the silence after them.
+ * @returns Its gain and its low-pass cutoff in Hz.
+ */
+export function farewellAt(repeat: number): { readonly gain: number; readonly cutoff: number } {
+  const left = clamp(1 - repeat / FAREWELL_BEATS, 0, 1);
+
+  return { gain: 0.85 * left ** 1.4, cutoff: Math.round(300 * (9000 / 300) ** left) };
+}
+
 /** Storage key persisting the visitor's sound preference across reloads. */
 export const HOME_SOUND_STORAGE_KEY = 'figatellultimate-home-sound';
 

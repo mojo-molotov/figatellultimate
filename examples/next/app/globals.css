@@ -1108,9 +1108,11 @@ main:has([data-slot='journey-bar']) {
     transition-property: right, top, width, clip-path;
   }
 }
-/* The pretend chat: a conversation above, the box below. Its height never changes, whatever is typed. */
+/* The pretend chat: a conversation above, the box below. Its height never changes, whatever is typed. Its lines slide up
+   as others come: the browser would take one for its landmark, and scroll the whole page to follow it. */
 [data-slot='home-ai-chat'] {
   display: flex;
+  overflow-anchor: none;
   flex-direction: column;
   box-sizing: border-box;
   min-width: 0;
@@ -1584,17 +1586,18 @@ main:has([data-slot='journey-bar']) {
   }
   [data-slot='home-finale'] {
     /*
-     * Scales smoothly with viewport width (44vw) and never exceeds the available viewport height above the footer, so
-     * the black band and portrait stay locked in proportion with zero dead space above Napoleon's hat at any resize.
+     * The band fills the screen between the step bar and the footer: at the end of the page, nothing of the questions
+     * is left above it. The portrait and the title grow with it, up to 44vw, which leaves the text its room.
      */
     --finale-viewport: calc(100svh - 3.375rem - var(--footer-height, 10.625rem));
-    --finale-height: clamp(27rem, min(var(--finale-viewport), 44vw), 41rem);
+    --finale-height: clamp(27rem, min(var(--finale-viewport), 44vw), 80rem);
 
     grid-template-columns: auto minmax(0, 1fr);
     justify-content: start;
     gap: clamp(1.25rem, 2.8vw, 3rem);
-    min-height: var(--finale-height);
-    max-width: 92rem;
+    min-height: max(var(--finale-height), var(--finale-viewport));
+    /* The portrait, 0.95 times as wide as it is high, then the gap and the text. */
+    max-width: max(92rem, calc(var(--finale-height) * 0.95 + 49rem));
     margin-inline: auto;
     text-align: start;
   }
@@ -1621,6 +1624,9 @@ main:has([data-slot='journey-bar']) {
     width: 100%;
     max-width: 46rem;
     padding-block: clamp(1.5rem, 2.5vw, 2.25rem);
+  }
+  [data-slot='home-finale-content'] > h2 {
+    font-size: max(clamp(1.85rem, 3.8vw, 3.25rem), calc(var(--finale-height) * 0.07));
   }
   [data-slot='home-finale-footer'] {
     justify-items: start;
@@ -2465,6 +2471,19 @@ main:has([data-slot='journey-bar']) {
 [data-slot='home-prompts'] [data-slot='code-block-copy'] {
   opacity: 1;
 }
+/* One block leaves as the other comes: both in the same cell, cut at its sides only, so that nothing widens the page. */
+[data-slot='prompts-stage'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  min-width: 0;
+  overflow-x: clip;
+}
+[data-slot='prompts-stage'] > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+  transform-origin: 50% 100%;
+}
 [data-slot='prompts-room'] {
   display: none;
 }
@@ -2485,8 +2504,10 @@ main:has([data-slot='journey-bar']) {
     grid-template-columns: 20rem minmax(0, 1fr);
     align-items: center;
   }
-  [data-slot='home-prompts'] > [data-slot='code-block'] {
+  [data-slot='prompts-stage'] {
     grid-area: 1 / 2;
+    align-self: stretch;
+    align-items: center;
   }
 }
 @media (hover: hover) and (pointer: fine) {
