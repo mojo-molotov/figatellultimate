@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { DASHBOARD_WORKFLOWS } from '../dashboards/index.ts';
+import { DASHBOARD_WORKFLOWS, TOOL_DASHBOARDS } from '../dashboards/index.ts';
 import { GAUGE_COLORS } from '../dashboards/kit.ts';
 
 import {
@@ -232,7 +232,7 @@ describe('renderIndex', () => {
     ]);
   });
 
-  it('knows as dashboards exactly the families whose workflow publishes Markdown, each with that workflow', () => {
+  it('knows as dashboards exactly the families whose workflow publishes Markdown or a tool’s own, each with that workflow', () => {
     const workflows = join(import.meta.dirname, '..', '..', '.github', 'workflows');
 
     const publishers = readdirSync(workflows)
@@ -246,7 +246,7 @@ describe('renderIndex', () => {
 
     // Precondition: the workflows were read.
     expect(publishers.length).toBeGreaterThan(0);
-    expect(DASHBOARD_WORKFLOWS).toEqual(Object.fromEntries(publishers));
+    expect({ ...DASHBOARD_WORKFLOWS, ...TOOL_DASHBOARDS }).toEqual(Object.fromEntries(publishers));
   });
 
   it('ends every report name with exactly one slash', () => {
@@ -1138,7 +1138,7 @@ describe('compact report digests', () => {
     expect(bigTrainDigest.openPullRequests).toHaveLength(1);
   });
 
-  it('builds root reports-digest.json across all 15 families with SLA staleness and growth signals under 4 KiB', () => {
+  it('builds root reports-digest.json across all 16 families with SLA staleness and growth signals under 4 KiB', () => {
     const reports: ReportMeta[] = [
       {
         family: 'ci',
@@ -1195,7 +1195,7 @@ describe('compact report digests', () => {
     expect(Buffer.byteLength(raw, 'utf8')).toBeLessThanOrEqual(INDEX_DIGEST_MAX_BYTES);
     expect(index.schema).toBe('digest-index/v1');
     expect(index.devHead).toBe('3342e8c');
-    expect(index.families).toHaveLength(15);
+    expect(index.families).toHaveLength(16);
 
     const byFamily = new Map(index.families.map((row) => [row.family, row]));
 
