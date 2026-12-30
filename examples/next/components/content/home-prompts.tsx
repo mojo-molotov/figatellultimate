@@ -7,7 +7,9 @@
  * Key design decisions:
  *     - One tree for every width, laid out by the stylesheet: a phone gets the same prompts.
  *     - The text to copy is the site's own code block, shown whole and wrapped, its title saying where to paste it.
- *     - From one text to the next, the block changes height smoothly, and the page below follows it.
+ *     - Beside the choices, the block is centered in the room of the tallest text, reserved by unseen copies of each: a
+ *       choice moves neither the buttons nor the page below. Under them, no room is kept, and the page follows.
+ *     - From one text to the next, the block changes height smoothly.
  *     - No other choice than the name: the scaffolder and the documentation offer the rest.
  */
 import { CodeBlock } from '@figatellultimate/ui';
@@ -54,9 +56,19 @@ export function HomePrompts({
   const sectionRef = useRef<HTMLElement>(null);
   const heightRef = useRef<number | null>(null);
   const prompt = copy.items[promptIndex] ?? copy.items[0];
-  const parts = renderPromptParts(prompt.text, { name, fallbackName: copy.siteNamePlaceholder, locale });
 
-  const blockOf = () => sectionRef.current?.querySelector('[data-slot="code-block"]');
+  const textOf = ({ text }: HomePrompt): ReactNode =>
+    renderPromptParts(text, { name, fallbackName: copy.siteNamePlaceholder, locale }).map((part, index) =>
+      part.highlight ? (
+        <mark key={index} data-slot="prompt-site-value">
+          {part.text}
+        </mark>
+      ) : (
+        <Fragment key={index}>{part.text}</Fragment>
+      ),
+    );
+
+  const blockOf = () => sectionRef.current?.querySelector(':scope > [data-slot="code-block"]');
 
   const choose = (index: number): void => {
     // Mid-animation, this is the height on screen: a quick second choice starts from there.
@@ -119,16 +131,16 @@ export function HomePrompts({
         </div>
       </div>
       <CodeBlock filename={prompt.hint} labels={{ copy: copy.copy, copied: copy.copied }}>
-        {parts.map((part, index) =>
-          part.highlight ? (
-            <mark key={index} data-slot="prompt-site-value">
-              {part.text}
-            </mark>
-          ) : (
-            <Fragment key={index}>{part.text}</Fragment>
-          ),
-        )}
+        {textOf(prompt)}
       </CodeBlock>
+      <div data-slot="prompts-room" aria-hidden="true" data-pagefind-ignore="all">
+        {copy.items.map((item) => (
+          <div key={item.label} data-slot="code-block" data-has-filename="">
+            <div data-slot="code-block-header">{item.hint}</div>
+            <pre data-slot="code-block-pre">{textOf(item)}</pre>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

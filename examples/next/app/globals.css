@@ -2374,11 +2374,28 @@ main:has([data-slot='journey-bar']) {
 [data-slot='home-prompts'] [data-slot='code-block-copy'] {
   opacity: 1;
 }
+[data-slot='prompts-room'] {
+  display: none;
+}
+@media (min-width: 1024px) and (scripting: enabled) {
+  /* Every text laid out unseen where the block is: the row is as high as the tallest, whichever is shown. */
+  [data-slot='prompts-room'] {
+    display: grid;
+    grid-area: 1 / 2;
+    visibility: hidden;
+  }
+  [data-slot='prompts-room'] > * {
+    grid-area: 1 / 1;
+    align-self: start;
+  }
+}
 @media (min-width: 1024px) {
   [data-slot='home-prompts'] {
     grid-template-columns: 20rem minmax(0, 1fr);
-    /* Centered, the buttons would slide under the pointer each time the block changes height. */
-    align-items: start;
+    align-items: center;
+  }
+  [data-slot='home-prompts'] > [data-slot='code-block'] {
+    grid-area: 1 / 2;
   }
 }
 @media (hover: hover) and (pointer: fine) {
