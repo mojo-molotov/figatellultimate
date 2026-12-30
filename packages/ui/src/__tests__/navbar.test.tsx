@@ -278,16 +278,17 @@ describe('Navbar', () => {
         </Navbar>
       </header>,
     );
-    const trigger = screen.getByRole('button', { name: 'Langue Français' });
+    // Found again each time: the menu's own trigger takes the button's place as it opens.
+    const trigger = () => screen.getByRole('button', { name: 'Langue Français', hidden: true });
 
-    trigger.focus();
+    trigger().focus();
     await user.keyboard('{ArrowDown}');
-    expect(trigger.getAttribute('aria-expanded')).toBe('true');
-    expect(focused()).toBe(screen.getByRole('menuitem', { name: 'Français' }));
+    expect(trigger().getAttribute('aria-expanded')).toBe('true');
+    expect(await screen.findByRole('menuitem', { name: 'Français' })).toBe(focused());
     await user.keyboard('{ArrowDown}');
     expect(focused()).toBe(screen.getByRole('menuitem', { name: 'English' }));
     await user.keyboard('{Escape}');
-    expect(focused()).toBe(trigger);
+    expect(focused()).toBe(trigger());
   });
 
   // Without styles.css, real browsers measure scrollWidth <= clientWidth on a 1280px viewport and strip a forced
