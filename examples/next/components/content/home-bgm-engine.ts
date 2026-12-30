@@ -30,8 +30,6 @@ const PHASER_FREQUENCIES = [620, 1280, 2400] as const;
 
 /** The home page's music, as the toggle drives it. */
 export interface HomeBgmPlayer {
-  /** The reader came back while the music was fading: it starts again at once, with a scratch. */
-  readonly returning: boolean;
   /**
    * Starts the music, or goes on from where it was paused. When `probe` is `true` (e.g. triggered from scroll), returns
    * `false` if the browser keeps the `AudioContext` suspended.
@@ -237,7 +235,6 @@ export function createHomeBgmPlayer(onTrack: (src: string) => void): HomeBgmPlay
   };
 
   return {
-    returning: caught !== undefined,
     play: async (probe = false) => {
       wanted = true;
       window.clearTimeout(timer);
@@ -351,6 +348,9 @@ export function createHomeBgmPlayer(onTrack: (src: string) => void): HomeBgmPlay
         muffle.frequency.setValueAtTime(cutoff, from + repeat * BEAT_SEC);
       }
 
+      // Kept low under the TV's clip, the music is heard again to say goodbye.
+      mixer.bus.gain.cancelScheduledValues(now);
+      mixer.bus.gain.setTargetAtTime(1, now, 0.1);
       echo.connect(muffle).connect(fade).connect(mixer.bus);
       music?.stop(from);
       echo.start(from);

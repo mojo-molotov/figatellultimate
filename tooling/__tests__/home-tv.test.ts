@@ -51,8 +51,8 @@ describe("the hero TV's tape", () => {
 
   it('stays within the speeds and volumes a browser accepts, late frames included', () => {
     fc.assert(
-      fc.property(fc.double({ min: -1, max: 3, noNaN: true }), (progress) => {
-        const { rate, volume } = tapeAt(progress);
+      fc.property(fc.double({ min: -1, max: 3, noNaN: true }), fc.constantFrom(2, 8), (progress, lurches) => {
+        const { rate, volume } = tapeAt(progress, lurches);
 
         expect(rate).toBeGreaterThanOrEqual(0.25);
         expect(rate).toBeLessThanOrEqual(1.5);

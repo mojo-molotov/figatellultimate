@@ -4,8 +4,9 @@
  * Example-only desktop home background music toggle:
  * - Enabled strictly on fine-pointer desktop devices (`(hover: hover) and (pointer: fine)`), so music keeps playing on
  *   PC even when the browser window is resized narrow, while downloading zero audio bytes on touch/mobile devices.
- * - Starts on the earliest desktop interaction the browser allows (first click/key press, or wheel/scroll when autoplay
- *   is permitted), unless the visitor explicitly muted it (`'off'` in `localStorage`, with a quiet fallback).
+ * - Starts on the earliest desktop interaction the browser allows (first click/key press, or wheel/scroll when
+ *   autoplay is permitted), or at once when the visitor comes back from another page of the site, unless the visitor
+ *   explicitly muted it (`'off'` in `localStorage`, with a quiet fallback).
  * - While it plays, the home page's logo dances on its beat: same tempo, set to the same instant. It stops with it.
  * - Once the reader goes to another page of the site, its last beat is repeated as it fades out, over that page.
  *   Back before the end, the reader hears a scratch, and the same music starts again.
@@ -140,12 +141,7 @@ export function HomeBgmToggle({
     }
 
     wantedRef.current = true;
-    void prepare().then(
-      (player) => {
-        if (player?.returning === true) startOnScroll();
-      },
-      () => undefined,
-    );
+    void prepare().catch(() => undefined);
 
     const stopWaiting = (): void => {
       window.removeEventListener('pointerdown', startOnGesture);
@@ -167,14 +163,8 @@ export function HomeBgmToggle({
       void play(false);
     };
 
-    const startOnScroll = (): void => {
-      if (!autoStartRef.current || scrollProbedRef.current) return;
-
-      scrollProbedRef.current = true;
-      window.removeEventListener('wheel', startOnScroll);
-      window.removeEventListener('scroll', startOnScroll);
-
-      void play(true).then((started) => {
+    const start = (probe: boolean): void => {
+      void play(probe).then((started) => {
         if (!started || !autoStartRef.current) return;
 
         autoStartRef.current = false;
@@ -184,10 +174,22 @@ export function HomeBgmToggle({
       });
     };
 
+    const startOnScroll = (): void => {
+      if (!autoStartRef.current || scrollProbedRef.current) return;
+
+      scrollProbedRef.current = true;
+      window.removeEventListener('wheel', startOnScroll);
+      window.removeEventListener('scroll', startOnScroll);
+      start(true);
+    };
+
     window.addEventListener('pointerdown', startOnGesture, { passive: true });
     window.addEventListener('keydown', startOnGesture);
     window.addEventListener('wheel', startOnScroll, { passive: true });
     window.addEventListener('scroll', startOnScroll, { passive: true });
+
+    // Come from another page of the site, the visitor has already acted: the browser allows the sound at once.
+    if (navigator.userActivation?.hasBeenActive) start(false);
 
     return stopWaiting;
   }, [desktop, onEnabledChange, play, prepare]);

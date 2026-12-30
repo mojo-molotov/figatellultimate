@@ -7,8 +7,9 @@
  * Key design decisions:
  *     - One tree for every width, laid out by the stylesheet: a phone gets the same prompts.
  *     - The text to copy is the site's own code block, shown whole and wrapped, its title saying where to paste it.
- *     - Beside the choices, the block is centered in the room of the tallest text, reserved by unseen copies: a
- *       choice moves neither the buttons nor the page below. Under them, no room is kept, and the page follows.
+ *     - Beside the choices, the room of the tallest text is reserved by unseen copies: a choice moves neither the
+ *       buttons nor the page below. In that room, the choices follow the scroll, and a shorter block with them,
+ *       centered on their measured height. Under the choices, no room is kept, and the page follows.
  *     - From one text to the next, the block is swiped away like a card, on an arc and tilting, as the next one comes
  *       from the other side, each at its own size. Beside the choices, only transforms move: the page is never laid
  *       out again, and its scroll never touched.
@@ -88,6 +89,7 @@ export function HomePrompts({
   const [promptIndex, setPromptIndex] = useState(0);
   const reducedMotion = useMedia(REDUCED_MOTION_MEDIA, true);
   const stageRef = useRef<HTMLDivElement>(null);
+  const choiceRef = useRef<HTMLDivElement>(null);
   /** How each card was seen when the last choice was made: a quick second choice starts from there. */
   const seenRef = useRef<{ readonly height: number; readonly poses: ReadonlyMap<string, CardPose> } | null>(null);
   const [leaving, setLeaving] = useState<{ readonly index: number; readonly side: 1 | -1 } | null>(null);
@@ -130,6 +132,23 @@ export function HomePrompts({
   };
 
   useLayoutEffect(() => {
+    const choice = choiceRef.current;
+    const stage = stageRef.current;
+
+    if (choice === null || stage === null) return undefined;
+
+    const observer = new ResizeObserver(() => {
+      stage.style.setProperty('--choice-height', `${String(choice.offsetHeight)}px`);
+    });
+
+    observer.observe(choice);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+
+  useLayoutEffect(() => {
     const stage = stageRef.current;
     const seen = seenRef.current;
 
@@ -137,7 +156,10 @@ export function HomePrompts({
 
     // Each keeps its last pose until the card that leaves is removed: back in its place, it would flash.
     const timing = { duration: SWIPE_MS, easing: SWIPE_EASING, fill: 'both' } as const;
-    const reach = (stage.clientWidth + SWIPE_GAP) * leaving.side;
+
+    const reach =
+      ((stage.querySelector<HTMLElement>('[data-slot="prompts-card"]')?.offsetWidth ?? 0) + SWIPE_GAP) * leaving.side;
+
     const motions: Animation[] = [];
     const { style: page } = document.documentElement;
     let height = seen.height;
@@ -180,7 +202,7 @@ export function HomePrompts({
 
   return (
     <section data-slot="home-prompts" aria-labelledby="home-prompts-title">
-      <div data-slot="prompts-choice">
+      <div ref={choiceRef} data-slot="prompts-choice">
         <h3 data-slot="mdx-h3" id="home-prompts-title">
           {copy.title}
         </h3>

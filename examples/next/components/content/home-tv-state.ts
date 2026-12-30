@@ -14,27 +14,31 @@
 /** Milliseconds the tape takes to slow down. */
 export const TAPE_MS = 4500;
 
+/** The same when the reader goes to another page: hardly more than a hiccup. */
+export const LEAVING_TAPE_MS = 1000;
+
 /** The slowest speed browsers still play aloud. */
 const SLOWEST = 0.25;
 
-/** The motor's effort, from -1 (it stalls) to 1 (it catches up): eight times. */
-function motorAt(at: number): number {
-  return Math.sin(at * Math.PI * 16);
+/** The motor's effort, from -1 (it stalls) to 1 (it catches up). */
+function motorAt(at: number, lurches = 8): number {
+  return Math.sin(at * Math.PI * 2 * lurches);
 }
 
 /**
  * The tape's speed and volume while it slows down.
  *
  * @param progress - How far along it is, from 0 to 1; brought back inside when past them.
+ * @param lurches - How many times the motor fights back.
  * @returns Its playback rate and its volume.
  *
  * @example
  * tapeAt(0); // { rate: 1, volume: 1 }
  */
-export function tapeAt(progress: number): { readonly rate: number; readonly volume: number } {
+export function tapeAt(progress: number, lurches = 8): { readonly rate: number; readonly volume: number } {
   const at = Math.min(1, Math.max(0, progress));
-  // The motor fights back: it lurches eight times, less and less, and the band flutters all along.
-  const lurch = 0.38 * motorAt(at) * (1 - at) ** 0.7;
+  // The motor fights back: it lurches, less and less, and the band flutters all along.
+  const lurch = 0.38 * motorAt(at, lurches) * (1 - at) ** 0.7;
   const flutter = 0.06 * Math.sin(at * Math.PI * 86) * (1 - at);
 
   return {

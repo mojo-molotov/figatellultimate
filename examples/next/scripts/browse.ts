@@ -2489,6 +2489,40 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
         );
       }
 
+      // Beside the choices, the room of the tallest text once left them adrift, far under the chat.
+      if (width >= 1024) {
+        const columns = await promptsSection.evaluate(async (section) => {
+          const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
+
+          const read = async (offset: number) => {
+            window.scrollTo({
+              top: section.getBoundingClientRect().top + window.scrollY + offset,
+              behavior: 'instant',
+            });
+            await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+            const choice = box('[data-slot="prompts-choice"]');
+            const block = box('[data-slot="prompts-card"]:not([inert]) > [data-slot="code-block"]');
+
+            return {
+              above: choice.top - box('[data-slot="home-ai-chat"]').bottom,
+              beside: block.left - choice.right,
+              adrift: Math.abs(block.top + block.bottom - choice.top - choice.bottom) / 2,
+            };
+          };
+
+          return { before: await read(-200), after: await read(20) };
+        });
+
+        check(
+          Math.abs(columns.before.above - columns.before.beside) <= 1 &&
+            columns.after.above > columns.before.above + 20 &&
+            columns.before.adrift <= 1 &&
+            columns.after.adrift <= 1,
+          `${layout}: the prompts do not follow the scroll, or are badly spaced, at ${String(width)} (${JSON.stringify(columns)})`,
+        );
+      }
+
       await prompts.first().click();
 
       check(
@@ -3108,7 +3142,9 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
     const middle = (element?: Element | null) => boxOf(element).top + boxOf(element).height / 2;
     const page = () => [document.documentElement.scrollHeight, boxOf(section).height, boxOf(choice).top].join();
     const [read] = blocks();
-    const before = read?.offsetHeight;
+    // The card is as high as the choices: its block has the size that is seen.
+    const heightOf = (card?: HTMLElement) => card?.querySelector<HTMLElement>('[data-slot="code-block"]')?.offsetHeight;
+    const before = heightOf(read);
     const placed = page();
 
     section.querySelector<HTMLElement>('[data-slot="prompts-option"]:last-child')?.click();
@@ -3126,13 +3162,21 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
     const passing = leaves !== undefined && boxOf(leaves).right < boxOf(comes).left;
     // Once cut at the sides of its cell, it goes behind the choices.
     const cut = [stage, section].some((one) => one !== null && getComputedStyle(one).overflowX !== 'visible');
+
+    // It melts away there: what is masked ends within the choices, never past them.
+    const melts =
+      stage !== null &&
+      getComputedStyle(stage).maskImage.includes('gradient') &&
+      boxOf(stage).left > boxOf(choice).left + 40 &&
+      boxOf(stage).left < boxOf(choice).right - 40;
+
     const under = section.querySelector('[data-slot="prompts-option"]')?.getBoundingClientRect();
 
     const over =
       under !== undefined &&
       document.elementFromPoint(under.right - 8, under.top + under.height / 2)?.closest('[data-slot="prompts-option"]');
 
-    const behind = !cut && under !== undefined && boxOf(leaves).left < under.right && Boolean(over);
+    const behind = !cut && melts && under !== undefined && boxOf(leaves).left < under.right && Boolean(over);
 
     // Tilted the way each goes, as a card is.
     const tilts = [leaves, comes].map((card) => {
@@ -3141,7 +3185,7 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
       return Math.round((Math.atan2(b, a) * 180) / Math.PI);
     });
 
-    const sizes = [before, leaves?.offsetHeight, comes?.offsetHeight].map((size) => size ?? NaN);
+    const sizes = [before, heightOf(leaves), heightOf(comes)].map((size) => size ?? NaN);
     const still = page() === placed;
 
     for (const motion of motions) motion.finish();
@@ -3159,7 +3203,7 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
       behind,
       tilts,
       same: read === leaves,
-      sizes: [...sizes, blocks()[0]?.offsetHeight ?? NaN],
+      sizes: [...sizes, heightOf(blocks()[0]) ?? NaN],
       left: blocks().length,
       offCenter: Math.round(Math.abs(middle(blocks()[0]) - middle(choice))),
     };
@@ -3408,6 +3452,59 @@ scenario('Effects', 'The pretend chat leaves the page where it is', async (brows
   await page.close();
 });
 
+// The TV's clip, playing as the reader goes to another page, was cut dead too: its tape gives up in about a second.
+scenario('Effects', 'The TV clip dies away over the next page', async (browser) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+
+  await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+
+  const seen = await page.evaluate(async () => {
+    const tv = document.querySelector('[data-slot="home-hero-tv"]');
+    const video = tv?.querySelector('video');
+    const random = Math.random;
+    const deadline = performance.now() + 20_000;
+    const next = async () => new Promise(requestAnimationFrame);
+
+    if (!tv || !video) return null;
+
+    Math.random = () => 0;
+    tv.querySelector<HTMLElement>('[data-slot="hero-tv-standby"]')?.click();
+    Math.random = random;
+
+    while (video.currentTime < 0.4 && performance.now() < deadline) await next();
+
+    document.querySelector<HTMLElement>('[data-slot="call-to-action-button"]')?.click();
+
+    while (video.isConnected && performance.now() < deadline) await next();
+
+    const left = performance.now();
+    let slowest = 1;
+    let heardUntil = 0;
+
+    while (performance.now() - left < 3000) {
+      if (!video.paused && !video.muted) {
+        heardUntil = performance.now() - left;
+        slowest = Math.min(slowest, video.playbackRate);
+      }
+
+      await next();
+    }
+
+    return { heardUntil: Math.round(heardUntil), slowest, paused: video.paused, path: window.location.pathname };
+  });
+
+  check(
+    seen !== null &&
+      seen.path === '/docs/installation' &&
+      seen.heardUntil > 600 &&
+      seen.heardUntil < 2500 &&
+      seen.slowest < 0.5 &&
+      seen.paused,
+    `/: the TV clip is cut by a change of page, or outlives it (${JSON.stringify(seen)})`,
+  );
+  await page.close();
+});
+
 // The music was once cut dead by a change of page. Its last beat is repeated over the next one, then the player closes.
 scenario('Effects', 'The music fades out over the next page', async (browser) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -3466,8 +3563,10 @@ scenario('Effects', 'The music fades out over the next page', async (browser) =>
     });
 
   await page.goBack();
-  await page.locator('h1').click();
-  await until(page, async () => (await back()).loops === 3);
+  check(
+    await until(page, async () => (await back()).loops === 3 && (await back()).on === 'true'),
+    '/: the music waits for a click when the visitor comes back from another page',
+  );
   await page.locator('[data-slot="call-to-action-button"]').first().click();
   await page.waitForURL('**/docs/installation');
   await until(page, async () => (await back()).loops === 4);

@@ -2475,8 +2475,8 @@ main:has([data-slot='journey-bar']) {
 [data-slot='home-prompts'] [data-slot='code-block-copy'] {
   opacity: 1;
 }
-/* One block leaves as the other comes, both in the same cell: behind the choices on one side, over the margin on the
-   other. Only the band, as wide as the screen, cuts them, so that nothing widens the page. */
+/* One block leaves as the other comes, both in the same cell: over the margin on the right, and melting away behind the
+   choices on the left when they are beside it. Only the band, as wide as the screen, cuts them: nothing widens the page. */
 [data-slot='journey-step']:has(> [data-slot='home-prompts']) {
   overflow-x: clip;
 }
@@ -2507,18 +2507,52 @@ main:has([data-slot='journey-bar']) {
   }
 }
 @media (min-width: 1024px) {
-  /* The room kept for the tallest text already spaces it from what is above. */
+  /* As far from the chat above as the block is from the choices. */
   [data-slot='journey-step'] > [data-slot='home-prompts'] {
     margin-block-start: 2rem;
   }
   [data-slot='home-prompts'] {
     grid-template-columns: 20rem minmax(0, 1fr);
-    align-items: center;
+    gap: 2rem;
+    align-items: start;
   }
+  /* In the room of the tallest text, the choices follow the reader, and a shorter block with them, centered on them. */
+  [data-slot='prompts-choice'],
+  [data-slot='prompts-card'] {
+    position: sticky;
+    inset-block-start: calc(var(--fig-navbar-height, 4rem) + 1rem);
+  }
+  [data-slot='prompts-card'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    box-sizing: border-box;
+    min-height: var(--choice-height, 23.75rem);
+  }
+  /* A mask hides all that is out of its box: the box goes as far as the blocks do, and no further on the left. */
   [data-slot='prompts-stage'] {
+    --melt: 11rem;
+
     grid-area: 1 / 2;
     align-self: stretch;
-    align-items: center;
+    margin: -9rem -50vw -9rem calc(-1 * var(--melt));
+    padding: 9rem 50vw 9rem var(--melt);
+    pointer-events: none;
+  }
+  [data-slot='prompts-stage'] > * {
+    pointer-events: auto;
+  }
+  /* Eased, so that neither end of it shows. Fully drawn from where the block rests. */
+  [data-slot='prompts-stage']:has(> [inert]) {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      rgb(0 0 0 / 0.04) calc(var(--melt) * 0.2),
+      rgb(0 0 0 / 0.2) calc(var(--melt) * 0.4),
+      rgb(0 0 0 / 0.5) calc(var(--melt) * 0.6),
+      rgb(0 0 0 / 0.82) calc(var(--melt) * 0.8),
+      #000 var(--melt)
+    );
   }
 }
 @media (hover: hover) and (pointer: fine) {

@@ -14,7 +14,16 @@
  */
 import { REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
 import Image from 'next/image';
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 
 import { STROLLERS } from '../strollers';
 import {
@@ -29,6 +38,7 @@ import {
 import { HomeLogo } from './home-logo';
 import { useHomeSound } from './home-sound-context';
 import { tapePainter, type DrawTape } from './home-tv-picture';
+import { letTapeDie } from './home-tv-farewell';
 import { TAPE_MS, tapeAt } from './home-tv-state';
 
 const STATIC_MS = 380;
@@ -232,6 +242,15 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
     };
   }, [mode, setIntroPlaying]);
 
+  // On the way to another page, the clip dies away in a moment, over the music's own goodbye.
+  useLayoutEffect(() => {
+    const video = videoRef.current;
+
+    return () => {
+      if (video !== null) letTapeDie(video);
+    };
+  }, []);
+
   // The music does the same (`home-bgm.tsx`).
   useEffect(() => {
     if (mode === 'standby') return undefined;
@@ -388,6 +407,10 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
 
     return () => {
       window.cancelAnimationFrame(frame);
+
+      // Out of the page, `letTapeDie` has it.
+      if (!video.isConnected) return;
+
       video.pause();
       video.playbackRate = 1;
       video.volume = 1;
