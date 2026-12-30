@@ -7,12 +7,12 @@
  * Key design decisions:
  *     - One tree for every width, laid out by the stylesheet: a phone gets the same prompts.
  *     - The text to copy is the site's own code block, shown whole and wrapped, its title saying where to paste it.
- *     - Beside the choices, the room of the tallest text is reserved by unseen copies: a choice moves neither the
- *       buttons nor the page below. In that room, the choices follow the scroll, and a shorter block with them,
- *       centered on their measured height. Under the choices, no room is kept, and the page follows.
+ *     - The section is as high as what it shows, never as the tallest text: a room kept for it left a hole over what
+ *       follows. Beside the choices, a shorter block is centered on their measured height, and they stay in view
+ *       beside a taller one.
  *     - From one text to the next, the block is swiped away like a card, on an arc and tilting, as the next one comes
- *       from the other side, each at its own size. Beside the choices, only transforms move: the page is never laid
- *       out again, and its scroll never touched.
+ *       from the other side, each at its own size. The page below follows in the same time, and the buttons, over
+ *       it, never move.
  *     - The card swiped away is the very element that was read, kept until it is out: a copy of it would flicker.
  *     - No other choice than the name: the scaffolder and the documentation offer the rest.
  */
@@ -124,7 +124,7 @@ export function HomePrompts({
         poses.set(card.dataset['index'] ?? '', { transform, opacity });
       }
 
-      seenRef.current = { height: stage.getBoundingClientRect().height, poses };
+      seenRef.current = { height: parseFloat(getComputedStyle(stage).height), poses };
       setLeaving({ index: promptIndex, side: index > promptIndex ? 1 : -1 });
     }
 
@@ -178,10 +178,8 @@ export function HomePrompts({
       );
     }
 
-    // Under the choices, the page follows the block's height. Beside them, its room is kept, and nothing is laid out.
-    if (getComputedStyle(stage).alignSelf !== 'stretch') {
-      motions.push(stage.animate([{ height: `${String(seen.height)}px` }, { height: `${String(height)}px` }], timing));
-    }
+    // What is below follows the height of what is shown.
+    motions.push(stage.animate([{ height: `${String(seen.height)}px` }, { height: `${String(height)}px` }], timing));
 
     // What is under the reader's eyes changes size and place: the browser must not scroll to make up for it.
     page.setProperty('overflow-anchor', 'none');
@@ -238,14 +236,6 @@ export function HomePrompts({
             <CodeBlock filename={item.hint} labels={{ copy: copy.copy, copied: copy.copied }}>
               {textOf(item)}
             </CodeBlock>
-          </div>
-        ))}
-      </div>
-      <div data-slot="prompts-room" aria-hidden="true" data-pagefind-ignore="all">
-        {copy.items.map((item) => (
-          <div key={item.label} data-slot="code-block" data-has-filename="">
-            <div data-slot="code-block-header">{item.hint}</div>
-            <pre data-slot="code-block-pre">{textOf(item)}</pre>
           </div>
         ))}
       </div>

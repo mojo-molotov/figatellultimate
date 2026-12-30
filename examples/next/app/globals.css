@@ -2504,21 +2504,6 @@ main:has([data-slot='journey-bar']) {
   min-width: 0;
   transform-origin: 50% 100%;
 }
-[data-slot='prompts-room'] {
-  display: none;
-}
-@media (min-width: 1024px) and (scripting: enabled) {
-  /* Every text laid out unseen where the block is: the row is as high as the tallest, whichever is shown. */
-  [data-slot='prompts-room'] {
-    display: grid;
-    grid-area: 1 / 2;
-    visibility: hidden;
-  }
-  [data-slot='prompts-room'] > * {
-    grid-area: 1 / 1;
-    align-self: start;
-  }
-}
 @media (min-width: 1024px) {
   /* As far from the chat above as the block is from the choices. */
   [data-slot='journey-step'] > [data-slot='home-prompts'] {
@@ -2529,9 +2514,8 @@ main:has([data-slot='journey-bar']) {
     gap: 2rem;
     align-items: start;
   }
-  /* In the room of the tallest text, the choices follow the reader, and a shorter block with them, centered on them. */
-  [data-slot='prompts-choice'],
-  [data-slot='prompts-card'] {
+  /* Beside a taller block, the choices follow the reader. A shorter one is centered on them. */
+  [data-slot='prompts-choice'] {
     position: sticky;
     inset-block-start: calc(var(--fig-navbar-height, 4rem) + 1rem);
   }
@@ -2548,8 +2532,7 @@ main:has([data-slot='journey-bar']) {
     /* On the right, no more than the margin has: the edge of the screen would cut it. */
     --melt-end: clamp(1rem, (100vw - 58rem) / 2, var(--melt));
 
-    grid-area: 1 / 2;
-    align-self: stretch;
+    box-sizing: content-box;
     margin: -9rem calc(-1 * var(--melt-end)) -9rem calc(-1 * var(--melt));
     padding: 9rem var(--melt-end) 9rem var(--melt);
     pointer-events: none;

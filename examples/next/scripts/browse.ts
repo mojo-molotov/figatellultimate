@@ -2473,11 +2473,23 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       // The line above the text once wrapped for some prompts only: the text jumped from one to the next.
       const prompts = promptsSection.locator('[data-slot="prompts-option"]');
       const starts = new Set<number>();
+      const unders = new Set<number>();
 
       for (const one of await prompts.all()) {
         await one.click();
         // Tilted as it is swiped, a block is measured once it is still.
         await promptsSection.locator('[data-slot="prompts-card"][inert]').waitFor({ state: 'detached' });
+        unders.add(
+          await promptsSection.evaluate((section) => {
+            const bottoms = [
+              ...section.querySelectorAll(
+                '[data-slot="prompts-choice"], [data-slot="prompts-card"] > [data-slot="code-block"]',
+              ),
+            ].map((one) => one.getBoundingClientRect().bottom);
+
+            return Math.round((section.nextElementSibling?.getBoundingClientRect().top ?? NaN) - Math.max(...bottoms));
+          }),
+        );
         starts.add(
           await promptsSection
             .locator('[data-slot="prompts-card"]:not([inert]) > [data-slot="code-block"]')
@@ -2488,13 +2500,6 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
             ),
         );
       }
-
-      const under = await promptsSection.evaluate(
-        (section) =>
-          (section.nextElementSibling?.getBoundingClientRect().top ?? 0) - section.getBoundingClientRect().bottom,
-      );
-
-      check(under >= 32, `${layout}: the call to action is ${String(under)} px under the prompts at ${String(width)}`);
 
       const [spaceAbove = NaN, spaceBelow = NaN] = await promptsSection.evaluate((section) => {
         const step = section.parentElement?.getBoundingClientRect();
@@ -2510,16 +2515,19 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
         `${layout}: the AI step has ${String(spaceAbove)} px above and ${String(spaceBelow)} px below at ${String(width)}`,
       );
 
-      // Beside the choices, the room of the tallest text once left them adrift, far under the chat.
-      if (width >= 1024) {
-        const columns = await promptsSection.evaluate(async (section) => {
-          const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
+      // A room kept for the tallest text once left a hole over the call to action with the others.
+      check(
+        unders.size === 1 && unders.has(40),
+        `${layout}: the call to action is ${[...unders].join(', ')} px under the prompts at ${String(width)}`,
+      );
 
-          const read = async (offset: number) => {
-            window.scrollTo({
-              top: section.getBoundingClientRect().top + window.scrollY + offset,
-              behavior: 'instant',
-            });
+      if (width >= 1024) {
+        const read = async (offset: number) =>
+          promptsSection.evaluate(async (section, y) => {
+            const box = (selector: string) =>
+              document.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
+
+            window.scrollTo({ top: section.getBoundingClientRect().top + window.scrollY + y, behavior: 'instant' });
             await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
             const choice = box('[data-slot="prompts-choice"]');
@@ -2530,17 +2538,22 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
               beside: block.left - choice.right,
               adrift: Math.abs(block.top + block.bottom - choice.top - choice.bottom) / 2,
             };
-          };
+          }, offset);
 
-          return { before: await read(-200), after: await read(20) };
-        });
+        // The last text is the shortest, the one before it the tallest.
+        const short = await read(-200);
+
+        await prompts.nth(2).click();
+        await promptsSection.locator('[data-slot="prompts-card"][inert]').waitFor({ state: 'detached' });
+
+        const tall = [await read(-200), await read(20)] as const;
 
         check(
-          Math.abs(columns.before.above - columns.before.beside) <= 1 &&
-            columns.after.above > columns.before.above + 20 &&
-            columns.before.adrift <= 1 &&
-            columns.after.adrift <= 1,
-          `${layout}: the prompts do not follow the scroll, or are badly spaced, at ${String(width)} (${JSON.stringify(columns)})`,
+          Math.abs(short.above - short.beside) <= 1 &&
+            short.adrift <= 1 &&
+            Math.abs(tall[0].above - short.above) <= 1 &&
+            tall[1].above > tall[0].above + 20,
+          `${layout}: the choices are badly spaced, or do not follow the scroll, at ${String(width)} (${JSON.stringify({ short, tall })})`,
         );
       }
 
@@ -3148,7 +3161,7 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   await promptsSection.getByLabel('Le nom de votre site').fill('Cœur Été');
   const namedPrompt = await promptText.textContent();
 
-  // One block leaves on a side as the other comes from the other, and the page is not laid out again for it.
+  // One block leaves on a side as the other comes from the other, and the buttons stay under the pointer.
   const swipe = await promptsSection.evaluate(async (section) => {
     const stage = section.querySelector('[data-slot="prompts-stage"]');
     const choice = section.querySelector('[data-slot="prompts-choice"]');
@@ -3161,7 +3174,7 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
 
     const boxOf = (element?: Element | null) => element?.getBoundingClientRect() ?? new DOMRect(NaN, NaN, NaN, NaN);
     const middle = (element?: Element | null) => boxOf(element).top + boxOf(element).height / 2;
-    const page = () => [document.documentElement.scrollHeight, boxOf(section).height, boxOf(choice).top].join();
+    const page = () => [window.scrollY, boxOf(choice).top].join();
     const [read] = blocks();
     // The card is as high as the choices: its block has the size that is seen.
     const heightOf = (card?: HTMLElement) => card?.querySelector<HTMLElement>('[data-slot="code-block"]')?.offsetHeight;
@@ -3244,7 +3257,7 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
       (swipe.sizes[3] ?? NaN) < (swipe.sizes[0] ?? NaN),
     `/: a prompt does not swipe to the next, each at its size (${JSON.stringify(swipe)})`,
   );
-  check(swipe.still, '/: choosing another prompt moves its button, the page below, or scrolls the page');
+  check(swipe.still, '/: choosing another prompt moves its button, or scrolls the page');
   check(swipe.offCenter <= 1, `/: the shortest prompt is ${String(swipe.offCenter)}px off the middle of the choices`);
 
   // The scroll once locked meanwhile snapped the page back: it stays the reader's, even from one choice to the next.
