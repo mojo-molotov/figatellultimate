@@ -23,7 +23,7 @@ const collections = {
 const taxonomies = { authors: defineTaxonomy(['gustave'], { pages: { base: 'authors', root: 'list' } }) };
 
 /** The addresses reported for a small blog whose post `news/launch` has this body. */
-function reported(body: string, options: UrlOptions = {}, fragments = false) {
+function reported(body: string, options: UrlOptions = {}, fragments = false, mdxHrefs?: string[]) {
   const paths = ['news/launch.mdx', 'news/beta.mdx', 'news/en/beta.mdx'];
 
   const { entries } = analyze({
@@ -46,7 +46,10 @@ function reported(body: string, options: UrlOptions = {}, fragments = false) {
       descriptor,
       data:
         fragments && descriptor.locale !== 'en'
-          ? { mdxIds: descriptor.sourcePath === 'news/launch.mdx' ? ['local'] : ['café-1', 'written'] }
+          ? {
+              mdxHrefs: descriptor.sourcePath === 'news/launch.mdx' ? mdxHrefs : undefined,
+              mdxIds: descriptor.sourcePath === 'news/launch.mdx' ? ['local', 'literal%20id'] : ['café-1', 'written'],
+            }
           : {},
       terms: descriptor.collection === 'blog' ? { authors: ['gustave'] } : {},
       body: descriptor.sourcePath === 'news/launch.mdx' ? body : '',
@@ -76,6 +79,20 @@ describe('deadLinks', () => {
       ['news/launch.mdx', '#loc', ['#local']],
       ['news/launch.mdx', '#loca', ['#local']],
     ]);
+  });
+
+  it('accepts a literal percent-encoded id before decoding the fragment', () => {
+    expect(reported('[ok](#literal%20id)', {}, true)).toEqual([]);
+  });
+
+  it('uses the parsed attributes instead of href text inside another attribute', () => {
+    const warnings = reported(`<Card title='see href="#wrong"' href="#actual" />`, {}, true, ['#actual']);
+
+    expect(warnings.map(({ data }) => data.link)).toEqual(['#actual']);
+  });
+
+  it('ignores data attributes that end in href', () => {
+    expect(reported('<div data-href="#missing" />', {}, true)).toEqual([]);
   });
 
   it('names the entry and the link as written, once, and suggests the closest page', () => {
