@@ -2457,10 +2457,23 @@ main:has([data-slot='journey-bar']) {
   display: grid;
   justify-items: center;
   margin: 0;
+  --cards: row;
+  --cards-reach: 3.02;
+  --card-width: min(84%, 42rem);
+  position: relative;
   padding: 1.75rem 0 4rem;
   list-style: none;
   touch-action: pan-y pinch-zoom;
   cursor: grab;
+}
+/* The cards beside are inert and stand out of the deck's box: this takes the presses and drags on all of them. */
+[data-slot='cards-deck']::before {
+  content: '';
+  position: absolute;
+  inset-block: 1.75rem 4rem;
+  left: 50%;
+  width: calc(var(--card-width) * var(--cards-reach));
+  transform: translateX(-50%);
 }
 [data-slot='cards-deck'][data-dragging] {
   cursor: grabbing;
@@ -2469,11 +2482,28 @@ main:has([data-slot='journey-bar']) {
 [data-slot='cards-item'] {
   grid-area: 1 / 1;
   box-sizing: border-box;
-  width: min(84%, 42rem);
+  --shade: var(--row-shade);
+  width: var(--card-width);
   height: 29rem;
   margin: 0;
   padding: 0;
   perspective: 1600px;
+  transform: var(--row-at);
+  opacity: var(--row-opacity);
+  visibility: var(--row-seen);
+}
+/* The centered layout has no room beside the front card: there, the others are piled up behind it. */
+:root:where(:not([data-site-theme]), [data-site-theme='maquis']) [data-slot='cards-deck'] {
+  --cards: pile;
+  --cards-reach: 1.32;
+}
+:root:where(:not([data-site-theme]), [data-site-theme='maquis']) [data-slot='cards-item'] {
+  --shade: var(--pile-shade);
+  z-index: var(--pile-order);
+  transform: var(--pile-at);
+  transform-origin: 50% 120%;
+  opacity: var(--pile-opacity);
+  visibility: var(--pile-seen);
 }
 [data-slot='card'] {
   position: relative;
@@ -2668,12 +2698,6 @@ main:has([data-slot='journey-bar']) {
   border: 2px solid var(--fig-control-border);
   border-radius: 0.2rem;
 }
-/* A character's bonus is the smaller card beside its own. */
-[data-slot='cards-pips'] > [data-bonus] {
-  align-self: end;
-  height: 0.7rem;
-  margin-inline-start: -0.2rem;
-}
 [data-slot='cards-pips'] > [data-unlocked] {
   border-color: var(--character-accent);
   background: var(--character-accent);
@@ -2701,8 +2725,10 @@ main:has([data-slot='journey-bar']) {
   }
 }
 @media (min-width: 48rem) {
+  [data-slot='cards-deck'] {
+    --card-width: min(74%, 42rem);
+  }
   [data-slot='cards-item'] {
-    width: min(74%, 42rem);
     height: 34rem;
   }
   [data-slot='card'][data-face='front'] {
@@ -3442,6 +3468,45 @@ main:has([data-slot='journey-bar']) {
   border-block-end: 1px solid rgb(255 255 255 / 0.14);
   color: #b4bac5;
   font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+/* The code block and its Markdown, one over the other: going from one to the other moves nothing. */
+[data-slot='bonus-sheet']:has(> [data-slot='code-bar']) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-slot='code-bar'] {
+  --push: #2f5fd0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8em;
+  padding: 0.6em 1em 0.8em 0;
+  border-block-end: 1px solid rgb(255 255 255 / 0.14);
+}
+[data-slot='card-scene'] [data-slot='code-bar'] > [data-slot='code-file'] {
+  padding-block: 0;
+  border: 0;
+}
+[data-slot='code-bar'] > button {
+  flex: none;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  color: #ffffff;
+  font: inherit;
+  font-size: max(1em, 0.8125rem);
+  font-weight: 700;
+}
+[data-slot='code-bar'] ~ pre {
+  grid-area: 2 / 1;
+  align-self: center;
+}
+/* The line that opens the block is the longest: on a phone, it wraps. */
+[data-slot='code-bar'] ~ pre > span {
+  white-space: pre-wrap;
+}
+[data-slot='code-bar'] ~ pre[data-off] {
+  visibility: hidden;
 }
 [data-slot='bonus-sheet'] > pre {
   margin: 0;

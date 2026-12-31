@@ -17,6 +17,8 @@ import {
   landingOf,
   offsetOf,
   parseUnlocked,
+  PILE_STEP,
+  pileAt,
   poseAt,
 } from '../../examples/next/components/content/home-cards-state.ts';
 import { DIALOGUE_IDS } from '../../examples/next/components/content/home-dialogue-state.ts';
@@ -76,10 +78,23 @@ describe('the home page’s deck of cards', () => {
     expect(parseUnlocked([...DIALOGUE_IDS].reverse().join(' '))).toEqual(DIALOGUE_IDS);
   });
 
+  it('slides the front card of the pile off the next ones, which never change order', () => {
+    for (let place = 0; place <= 1; place += 0.05) {
+      const orders = [0, 1, 2, 3].map((index) => pileAt(index - place).order);
+
+      expect(orders).toEqual([...orders].sort((one, other) => other - one));
+      expect(orders[0]).toBeGreaterThan(orders[1] ?? 0);
+      expect(pileAt(-place).x).toBeCloseTo(-place * PILE_STEP);
+      expect(pileAt(1 - place).x).toBeLessThan(0.1);
+    }
+
+    expect([pileAt(-1).opacity, pileAt(3).opacity]).toEqual([0, 0]);
+  });
+
   it('holds two cards per character, both given by its last two lines', () => {
     const given = DIALOGUE_IDS.flatMap((id) => [3, 2, 1, 0].map((left) => cardGivenBy(id, left)));
 
-    expect(given.slice(0, 4)).toEqual([null, null, 'figatellu-bonus', 'figatellu']);
+    expect(given.slice(0, 4)).toEqual([null, null, 'figatellu', 'figatellu-bonus']);
     expect(new Set(given.filter((id) => id !== null))).toEqual(new Set(HOME_CARDS.map(({ id }) => id)));
   });
 
