@@ -3928,6 +3928,7 @@ scenario('Effects', 'A Corsicamon gives its card', async (browser) => {
     await pick(page, look);
     await deck.locator('[data-slot="cards-deck"]').scrollIntoViewIfNeeded();
     const rank = await place();
+
     const [ahead, beside] = await Promise.all([
       front.boundingBox(),
       deck
@@ -3935,6 +3936,7 @@ scenario('Effects', 'A Corsicamon gives its card', async (browser) => {
         .nth((rank + 1) % 16)
         .boundingBox(),
     ]);
+
     const edge = (ahead?.x ?? 0) + (ahead?.width ?? 0);
     const piled = (beside?.x ?? 0) < edge;
 

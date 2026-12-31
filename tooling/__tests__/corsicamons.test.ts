@@ -84,9 +84,9 @@ function placementsOf(text: string): Placement[] {
 /** What may not follow a mini: a heading, a fence, a table, a component. */
 const NOT_AFTER = /^(?:#|```|\||<)/;
 
-/** How an answer opens, in French or English: a yes, a no, or their nuances. */
+/** How an answer opens, in French or English: a yes, a no, or their nuances; what it costs, to who asks the price. */
 const ANSWER =
-  /^(?:Oui|Non|Si|Rien|En effet|Bien sûr|Pas du tout|Tout à fait|Yes|No|Nothing|Indeed|Of course|Not at all)\b/u;
+  /^(?:Oui|Non|Si|Rien|En effet|Bien sûr|Pas du tout|Tout à fait|Nous, on est gratuit|Yes|No|Nothing|Indeed|Of course|Not at all|We’re free)\b/u;
 
 /**
  * The Corsicadex: the only Corsicamons that exist, as `mojo-molotov/tests-workers` defines them
