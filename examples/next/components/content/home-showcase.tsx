@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * The home page's Corsicamons and their deck of cards: a character gives a bonus card with its last line but one, then
- * its own with the last.
+ * The home page's Corsicamons and their deck of cards: a character gives its card with its last line but one, then
+ * a bonus with the last.
  *
  *     a character's line ──> `cardGivenBy` ──> `unlockCard` ──> pending until the deck has turned the card over
  *     a press on a secret card ──> the dialogue opens its character, at its first line or where it stopped
@@ -34,23 +34,24 @@ export function HomeShowcase({
   readonly locale: 'en' | 'fr';
 }): ReactNode {
   const unlocked = useUnlockedCards();
-  const [pending, setPending] = useState<readonly CardId[]>([]);
+  const [pending, setPending] = useState<CardId | null>(null);
   const dialogueRef = useRef<HomeDialogueHandle>(null);
 
   // The same at every render: a new one would start the card's turn again.
   const shown = useCallback((id: CardId): void => {
-    setPending((waiting) => waiting.filter((card) => card !== id));
+    setPending((waiting) => (waiting === id ? null : waiting));
   }, []);
 
   const give = useCallback(
     (speaker: DialogueId, left: number): void => {
       const id = cardGivenBy(speaker, left);
 
+      // From the first line: the card turns over the moment it is given.
+      preloadCardScenes();
+
       if (id === null || unlocked.includes(id)) return;
 
-      preloadCardScenes();
-      // Only the two of one character turn before the reader's eyes: more would be a wait.
-      setPending((waiting) => [...waiting.filter((card) => card.startsWith(speaker)), id]);
+      setPending(id);
       unlockCard(id);
     },
     [unlocked],

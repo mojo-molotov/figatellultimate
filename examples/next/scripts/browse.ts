@@ -3767,7 +3767,7 @@ scenario('Effects', 'Card labels and a reveal interrupted by the reader', async 
     });
 
   await deck.locator('[data-slot="cards-deck"]').scrollIntoViewIfNeeded();
-  check(await until(page, async () => (await revealed.count()) === 2), '/: a full store hides a newly earned bonus');
+  check(await until(page, async () => (await revealed.count()) === 2), '/: a full store hides a newly earned card');
 
   // Interrupt the next slide at the exact frame the destination becomes interactive.
   await deck.evaluate((section) => {
@@ -3785,7 +3785,7 @@ scenario('Effects', 'Card labels and a reveal interrupted by the reader', async 
   check(
     await deck
       .locator('[data-slot="cards-item"]')
-      .nth(13)
+      .nth(14)
       .evaluate((item) => !item.hasAttribute('inert')),
     '/: the interrupted slide ignored the arrow',
   );
@@ -3800,7 +3800,8 @@ scenario('Effects', 'A Corsicamon gives its card', async (browser) => {
 
   const deck = page.locator('[data-slot="home-cards"]');
   const front = deck.locator('[data-slot="cards-item"]:not([inert])');
-  const status = deck.getByRole('status');
+  // The deck's own: the chart on a card has one too.
+  const status = deck.locator('.sr-only[role="status"]');
   const placed = async () => deck.evaluate((section) => [window.scrollY, section.clientHeight].join());
 
   const shows = async (title: string) =>
@@ -3831,21 +3832,22 @@ scenario('Effects', 'A Corsicamon gives its card', async (browser) => {
   check((await status.textContent()) === '', '/: a Corsicamon gives a card before its last line but one');
   await hear(6, 1);
   check(
+    await until(page, async () => (await status.textContent()) === 'Fiadone vous donne sa carte\u00a0: React'),
+    '/: a Corsicamon does not give its card with its last line but one, or gives its bonus too soon',
+  );
+  check(await shows('React'), '/: the card of an opened Corsicamon waits for the deck to be in view');
+  await hear(6, 1);
+  check(
     await until(
       page,
       async () => (await status.textContent()) === 'Fiadone vous donne une carte bonus\u00a0: llms.txt',
     ),
-    '/: a Corsicamon does not give its bonus with its last line but one, or gives its card too soon',
-  );
-  await hear(6, 1);
-  check(
-    await until(page, async () => (await status.textContent()) === 'Fiadone vous donne sa carte\u00a0: React'),
     '/: an unlocked card is not announced to a screen reader',
   );
   check((await placed()) === before, `/: an unlocked card moves the page (${before} → ${await placed()})`);
   await deck.locator('[data-slot="cards-deck"]').scrollIntoViewIfNeeded();
-  check(await shows('llms.txt'), '/: the bonus of an opened Corsicamon does not turn over');
-  check(await shows('React'), '/: the card of an opened Corsicamon does not turn over after its bonus');
+  check(await shows('llms.txt'), '/: the bonus of an opened Corsicamon does not turn over after its card');
+  await deck.getByRole('button', { name: 'Carte précédente' }).click();
 
   await front.getByRole('button', { name: 'Et le week-end' }).click();
   check(
@@ -3853,9 +3855,27 @@ scenario('Effects', 'A Corsicamon gives its card', async (browser) => {
     '/: the component on the React card does not answer',
   );
 
+  // Both at once: the bonus takes over, and the card before it is found turned.
   await hear(1, 4);
   await deck.locator('[data-slot="cards-deck"]').scrollIntoViewIfNeeded();
+  check(await shows('Blocs de code'), '/: the bonus of a second Corsicamon does not turn over');
+
+  const shownCode = async (): Promise<string> =>
+    front.locator('[data-part="code"]').evaluate((sheet) => (sheet instanceof HTMLElement ? sheet.innerText : ''));
+
+  check(!(await shownCode()).includes('```'), '/: the code block shows its Markdown first');
+  await front.getByRole('button', { name: 'Voir le Markdown' }).click();
+  check((await shownCode()).includes('```ts {"filename"'), '/: the code block does not show its Markdown');
+  await front.getByRole('button', { name: 'Voir le rendu' }).click();
+  check(!(await shownCode()).includes('```'), '/: the code block does not go back to its rendering');
+
+  const speaking = page.locator('[data-slot="dialogue-panel"][data-active="true"]');
+
+  await deck.getByRole('button', { name: 'Carte précédente' }).click();
   check(await shows('À votre goût'), '/: the card of a second Corsicamon does not turn over');
+  check((await speaking.count()) === 1, '/: a control of the deck closes the open Corsicamon');
+  await deck.locator('h3').click();
+  check(await until(page, async () => (await speaking.count()) === 0), '/: a press beside the cards leaves it open');
 
   // The names of the settings once trembled as the font changed: each keeps its place in all three styles.
   const labels = async (): Promise<string> =>
@@ -3894,9 +3914,38 @@ scenario('Effects', 'A Corsicamon gives its card', async (browser) => {
     });
 
   check(await until(page, isClear), '/: a secret card scrolls to a Corsicamon stuck to the top of the screen');
-  await hear(7, 3);
+  await hear(7, 2);
   await deck.locator('[data-slot="cards-deck"]').scrollIntoViewIfNeeded();
   check(await shows('Open Graph'), '/: a secret card does not turn over once its Corsicamon talks');
+
+  // The edge of the card beside, out of the deck's own box in the row, once let presses through.
+  const place = async (): Promise<number> =>
+    deck
+      .locator('[data-slot="cards-item"]')
+      .evaluateAll((items) => items.findIndex((item) => !item.hasAttribute('inert')));
+
+  for (const look of ['maquis', 'scandola'] as const) {
+    await pick(page, look);
+    await deck.locator('[data-slot="cards-deck"]').scrollIntoViewIfNeeded();
+    const rank = await place();
+
+    const [ahead, beside] = await Promise.all([
+      front.boundingBox(),
+      deck
+        .locator('[data-slot="cards-item"]')
+        .nth((rank + 1) % 16)
+        .boundingBox(),
+    ]);
+
+    const edge = (ahead?.x ?? 0) + (ahead?.width ?? 0);
+    const piled = (beside?.x ?? 0) < edge;
+
+    check(piled === (look === 'maquis'), `/ ${look}: the cards are not ${piled ? 'in a row' : 'piled up'}`);
+    await page.mouse.click(piled ? edge + 20 : 1270, (ahead?.y ?? 0) + 180);
+    check((await place()) === (rank + 1) % 16, `/ ${look}: a press on the edge of the next card does not bring it`);
+    await deck.getByRole('button', { name: 'Carte précédente' }).click();
+    check(await shows('Open Graph'), `/ ${look}: the previous card does not come back`);
+  }
 
   const box = await front.boundingBox();
   const [x, y] = [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + 120];
@@ -3908,9 +3957,11 @@ scenario('Effects', 'A Corsicamon gives its card', async (browser) => {
   await page.mouse.up();
   check(await shows('llms.txt'), '/: a swipe to the right does not bring the previous card back');
 
+  const kept = await deck.locator('[data-face="front"]').count();
+
   await page.reload({ waitUntil: 'networkidle' });
   check(
-    await until(page, async () => (await deck.locator('[data-face="front"]').count()) === 6),
+    kept >= 5 && (await until(page, async () => (await deck.locator('[data-face="front"]').count()) === kept)),
     '/: the unlocked cards are lost on the next visit',
   );
   await page.close();
@@ -4378,6 +4429,61 @@ scenario('Effects', 'A walker caught and dropped elsewhere', async (browser) => 
 // The window's edge dragged left and right while they walk, then its height: where a walker is drawn, not only where its
 // box is. Chromium went on drawing it where it was in the old window, out of a narrower one, and the text wrapping anew
 // moved the scroll under it. Everything but the walkers is hidden, so that any pixel drawn is theirs.
+scenario('Effects', 'Walkers follow their band when a question opens', async (browser) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+
+  await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+  await page.locator('#launch').scrollIntoViewIfNeeded();
+
+  const walker = await page.locator('[data-slot="corsicamon-walk"]').first().elementHandle();
+
+  const read = async () =>
+    page.evaluate((strip) => {
+      const band = document.querySelector('#launch')?.getBoundingClientRect();
+      const { top, bottom } = strip?.getBoundingClientRect() ?? { top: 0, bottom: 0 };
+
+      return {
+        out: strip?.isConnected !== true,
+        band: Math.round((band?.top ?? 0) + window.scrollY),
+        within: Math.round(top - (band?.top ?? 0)),
+        inside: band !== undefined && top >= band.top - 1 && bottom <= band.bottom + 1,
+      };
+    }, walker);
+
+  // Paused: it stays on the page however long the questions take.
+  await page.evaluate((strip) => {
+    strip?.firstElementChild?.getAnimations()[0]?.pause();
+  }, walker);
+
+  const start = await read();
+  const bands = new Set([start.band]);
+
+  check(!start.out && start.inside, `/: a walker starts out of its band (${JSON.stringify(start)})`);
+
+  for (const rank of [0, 1, 1]) {
+    await page
+      .locator('[data-slot="question"]')
+      .nth(rank)
+      .evaluate((question) => {
+        [...question.querySelectorAll<HTMLButtonElement>('button[aria-expanded]')]
+          .find((button) => button.closest('[inert]') === null && getComputedStyle(button).visibility !== 'hidden')
+          ?.click();
+      });
+    await page.waitForTimeout(900);
+
+    const now = await read();
+
+    bands.add(now.band);
+    check(
+      now.inside && Math.abs(now.within - start.within) <= 1,
+      `/: a question leaves a walker out of its band (${JSON.stringify([start, now])})`,
+    );
+  }
+
+  check(bands.size > 1, '/: no question moved the band, so that nothing was checked');
+  await page.close();
+});
+
 scenario('Effects', 'Walkers stay in view while the window changes size', async (browser) => {
   for (const url of ['/', '/blog/maquis/corsicamon/evolving-castagna-without-spilling-your-kvass']) {
     for (const part of [0, 0.5]) {
