@@ -11,6 +11,7 @@
  *     ci-triage's table   ──> one row per workflow               <──> .github/workflows/*.yml
  *     a notice before a script ──> how to read it, the offer to review it, in the skills and rules that lead to one
  *     repo-audit's tables ──> one row per workflow, skill, check <──> the same, and package.json's scripts
+ *     the texts agents read ──> no em dash, which `CLAUDE.md` forbids: they are the models of what gets written
  *     a skill's commands  ──> `gh search` scoped with `--repo`; `git worktree` linked to `gitflow` / `core.hooksPath`
  *
  * Key design decision: only whole paths are checked, those in inline code naming a file of a known folder. A pattern
@@ -230,6 +231,23 @@ describe('the repository’s skills', () => {
       expect(skill.main.length, 'move what few tasks need into its references/').toBeLessThan(20_000);
     },
   );
+
+  it('hold no em dash, as the texts beside them: an agent copies what it reads @allure.label.tag:docs', () => {
+    const texts = [...files].filter(
+      (path) =>
+        /^(?:(?:CLAUDE|AGENTS|REVIEW|CONTRIBUTING)\.md|(?:\.claude|\.ai|\.github|docs)\/.+\.md)$/.test(path) &&
+        existsSync(join(ROOT, path)),
+    );
+
+    const held = texts.flatMap((path) =>
+      readFileSync(join(ROOT, path), 'utf8')
+        .split('\n')
+        .flatMap((line, index) => (line.includes('\u2014') ? [`${path}:${String(index + 1)}`] : [])),
+    );
+
+    expect(texts.length).toBeGreaterThan(skills.length);
+    expect(held, 'a comma, a colon, parentheses or two sentences; to name the character, write U+2014').toEqual([]);
+  });
 
   it.each(skills)(
     '$name: every file it names or links to exists @allure.label.tag:docs',

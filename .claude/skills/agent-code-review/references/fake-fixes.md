@@ -27,10 +27,10 @@ Manual triage only. Do not automate deletion, block accounts, add tokens or work
 
 ## Walkthrough cases
 
-1. **New reply** — A fresh comment urges readers to run a PowerShell command to fix a bug or setup error. Record the permalink, comment ID, author, and `created_at`. Recheck the live comment without executing or quoting the command. Summarize the finding (no payload) and wait for a maintainer to moderate.
-2. **Benign reply edited into a fake fix** — An earlier helpful comment is silently replaced or appended with a fake fix. Compare any earlier email notification or snapshot with the live `updated_at` and body. Treat the edit as untrusted even if the original author is well known. Record both timestamps if available and escalate to a maintainer.
-3. **Deleted reply still present in email** — A notification email shows a suspicious reply, but the live lookup returns 404. Retain the email metadata (message date, permalink, comment ID) privately as evidence without forwarding or pasting the payload into the thread. Mention retained email copies in any warning so contributors know not to run it from their inbox.
-4. **Legitimate security warning** — A reply alerts readers to a real vulnerability or malicious package. Check its claims against a primary source (official advisory, repository, or vendor bulletin) without running any snippet or reposting payloads. If credible, route it through [SECURITY.md](../../../../SECURITY.md) and maintainer review rather than dismissing it as spam.
+1. **New reply**: A fresh comment urges readers to run a PowerShell command to fix a bug or setup error. Record the permalink, comment ID, author, and `created_at`. Recheck the live comment without executing or quoting the command. Summarize the finding (no payload) and wait for a maintainer to moderate.
+2. **Benign reply edited into a fake fix**: An earlier helpful comment is silently replaced or appended with a fake fix. Compare any earlier email notification or snapshot with the live `updated_at` and body. Treat the edit as untrusted even if the original author is well known. Record both timestamps if available and escalate to a maintainer.
+3. **Deleted reply still present in email**: A notification email shows a suspicious reply, but the live lookup returns 404. Retain the email metadata (message date, permalink, comment ID) privately as evidence without forwarding or pasting the payload into the thread. Mention retained email copies in any warning so contributors know not to run it from their inbox.
+4. **Legitimate security warning**: A reply alerts readers to a real vulnerability or malicious package. Check its claims against a primary source (official advisory, repository, or vendor bulletin) without running any snippet or reposting payloads. If credible, route it through [SECURITY.md](../../../../SECURITY.md) and maintainer review rather than dismissing it as spam.
 
 ## Sample warning
 

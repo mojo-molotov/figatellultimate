@@ -1,4 +1,4 @@
-# Honest errors — cases
+# Honest errors: cases
 
 Full prose and concrete cases for the checklist in [SKILL.md](../SKILL.md). `.claude/rules/packages-architecture.md` has the rules: expected failures are `Result` values with a discriminated `code`, and a diagnostic says where, why and how to fix. What they do not say, learned here:
 

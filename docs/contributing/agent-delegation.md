@@ -1,6 +1,6 @@
 # Multi-agent delegation and long-running harness patterns
 
-When to keep work in a single agent session, when to use a deterministic script/workflow, and when to delegate to subagents—plus the durable handoff format for tasks spanning multiple sessions.
+When to keep work in a single agent session, when to use a deterministic script/workflow, and when to delegate to subagents, plus the durable handoff format for tasks spanning multiple sessions.
 
 ## Choosing the execution pattern
 

@@ -24,7 +24,7 @@ A trusted publisher can only be attached to an existing package (`npm trust` ref
    - For a monorepo, publishing at a version like `0.0.0-bootstrap` under a non-`latest` tag (`--tag bootstrap`) reserves the names without presenting a real release; the first real release then comes from CI with provenance. Remove the tag afterwards (`npm dist-tag rm <pkg> bootstrap`).
 2. **Staged publishing can create a new package**: `npm stage publish` (from the maintainer's machine or with a stage-only token) creates it; until a maintainer approves, npm shows a public placeholder version `0.0.0-stage`. Approve with 2FA, then configure trust.
 
-Check the scope first: `npm org ls <scope>` / the npmjs.com org page — the user must own `@scope` (create the org if needed; free for public packages).
+Check the scope first: `npm org ls <scope>` / the npmjs.com org page: the user must own `@scope` (create the org if needed; free for public packages).
 
 ## 3. Trusted publishers
 
@@ -53,12 +53,12 @@ The registry-side human gate: CI stages, a maintainer approves.
 - CI: `npm stage publish` (allowed for every trusted publisher; never prompts for 2FA). Prereleases need an explicit `--tag`; the tag is fixed once staged.
 - Review: `npm stage list [<pkg>]`, `npm stage view <stage-id>`, `npm stage download <stage-id>` (inspect the exact tarball).
 - Approve: `npm stage approve <stage-id>` (2FA) or npmjs.com → Staged Packages (batch approval: up to 100 versions, one per package, one 2FA challenge). `npm stage reject <stage-id>`.
-- These review commands need interactive authentication — they cannot run over OIDC.
+- These review commands need interactive authentication: they cannot run over OIDC.
 - changesets: CLI 3.1 has `changeset publish --stage` / `"stagedPublishing": true` (pnpm ≥ 11.3, npm ≥ 11.15, Yarn ≥ 4.16), but changesets' own automation guide still says staged publishing doesn't work with it in CI. Check the current guide; until it works, a GitHub environment with required reviewers on the publish job gives a dependable human gate.
 
 ## 5. Hardening
 
-- Package settings → Publishing access: **"Require two-factor authentication and disallow tokens"** once trusted publishing works — no token can publish anymore.
+- Package settings → Publishing access: **"Require two-factor authentication and disallow tokens"** once trusted publishing works: no token can publish anymore.
 - Revoke old automation/granular tokens; delete `NPM_TOKEN` secrets from the repo and org.
 - 2FA (security key or authenticator) on every maintainer account; keep maintainers few.
 - GitHub side: protect `main`, require reviews on the Version Packages PR, an environment (`npm`) with required reviewers and restricted to `main`, SHA-pinned actions, `permissions: {}` by default, Dependabot for actions.
@@ -73,4 +73,4 @@ The registry-side human gate: CI stages, a maintainer approves.
 - 2026-09-03: new trusted publisher configurations default to stage-only.
 - 2026-09-18: stage-only granular tokens.
 - 2026-10-02: staging can create a new package.
-- ~2027-01 (announced target): 2FA-bypass tokens can no longer publish directly — only read private packages and stage.
+- ~2027-01 (announced target): 2FA-bypass tokens can no longer publish directly, only read private packages and stage.
