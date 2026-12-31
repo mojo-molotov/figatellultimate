@@ -73,26 +73,22 @@ afterEach(() => {
 });
 
 describe('LinkProvider', () => {
-  it("renders every internal link through the app's component", async () => {
-    const { user } = renderAll(true);
+  it.each([
+    { provided: true, renderer: "the app's component" },
+    { provided: false, renderer: 'plain anchors without a provider' },
+  ])('renders every internal link through $renderer', async ({ provided }) => {
+    const { user } = renderAll(provided);
 
     await user.click(screen.getByRole('button', { name: /«Langue»/ }));
+    // The click starts the menu import. Its links may arrive after the click resolves.
+    expect(await screen.findAllByRole('menuitem')).toHaveLength(2);
     const found = links();
 
-    // Precondition: every component's links are there (navbar, breadcrumb, card, author, switcher).
     expect(found.map(([href]) => href).sort()).toEqual(
       // The navbar's entry, the breadcrumb's home, the card's image and title, its author, the switcher's two locales.
       ['/about', '/', '/blog/post', '/blog/post', '/authors/gustave', '/about', '/en/about'].sort(),
     );
-    expect(found.filter(([, router]) => !router)).toEqual([]);
-  });
-
-  it('renders plain anchors without a provider: figatellultimate imports no framework', async () => {
-    const { user } = renderAll(false);
-
-    await user.click(screen.getByRole('button', { name: /«Langue»/ }));
-    expect(links().length).toBeGreaterThan(0);
-    expect(links().filter(([, router]) => router)).toEqual([]);
+    expect(found.filter(([, router]) => router !== provided)).toEqual([]);
   });
 
   it('keeps the props figatellultimate sets on a link: its slot and the current page', () => {
