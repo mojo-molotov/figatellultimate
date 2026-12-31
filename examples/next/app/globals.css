@@ -678,8 +678,25 @@ main:has([data-slot='journey-bar']) {
   width: 0.45rem;
   height: 0.45rem;
   border-radius: 50%;
-  background: #22c55e;
-  box-shadow: 0 0 8px #22c55e;
+  color: #22c55e;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+}
+[data-tape='slowing'] [data-slot='hero-tv-led'] {
+  color: #4c9eff;
+  box-shadow:
+    0 0 4px currentColor,
+    0 0 13px 2px currentColor;
+}
+@keyframes hero-tv-beacon {
+  0%,
+  30% {
+    color: #4c9eff;
+  }
+  70%,
+  100% {
+    color: #ff424b;
+  }
 }
 @media (hover: hover) and (pointer: fine) {
   [data-slot='hero-tv-standby']:hover [data-slot='hero-tv-play-pill'] {
@@ -687,6 +704,9 @@ main:has([data-slot='journey-bar']) {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  [data-tape='slowing'] [data-slot='hero-tv-led'] {
+    animation: hero-tv-beacon 450ms ease-in-out infinite alternate;
+  }
   [data-slot='home-hero-tv'][data-mode='standby'] [data-slot='hero-tv-logo-stage'] {
     animation: hero-tv-logo-glow 2.2s ease-in-out infinite;
   }

@@ -4023,6 +4023,10 @@ scenario('Effects', 'The TV clip cut when it is scrolled away or muted', async (
       if (!tv || !video) return null;
 
       const modes: (string | undefined)[] = [];
+      const led = tv.querySelector('[data-slot="hero-tv-led"]');
+      const light = led && getComputedStyle(led);
+      const green = light?.backgroundColor;
+      const beacon: string[] = [];
       // The snow's sound is in no document: its volume is read as it starts, over the clip then after it.
       const snow: number[] = [];
       const play = HTMLAudioElement.prototype.play;
@@ -4101,6 +4105,17 @@ scenario('Effects', 'The TV clip cut when it is scrolled away or muted', async (
 
         const tape = tv.querySelector<HTMLCanvasElement>('canvas[data-slot="hero-tv-tape"]');
 
+        if (tape && light) {
+          const color = light.backgroundColor;
+
+          if (
+            (color === 'rgb(76, 158, 255)' || color === 'rgb(255, 66, 75)') &&
+            light.boxShadow.includes(color) &&
+            beacon.at(-1) !== color
+          )
+            beacon.push(color);
+        }
+
         if (tape && performance.now() - sampledAt > 300) {
           sampledAt = performance.now();
           pictures.push(tape.toDataURL());
@@ -4137,6 +4152,8 @@ scenario('Effects', 'The TV clip cut when it is scrolled away or muted', async (
         tapeWaited,
         resumed,
         pictures: new Set(pictures).size,
+        beacon,
+        greenAgain: green === 'rgb(34, 197, 94)' && light?.backgroundColor === green && light.boxShadow.includes(green),
         tapeLeft: tv.querySelector('[data-slot="hero-tv-tape"]') !== null,
         sound: toggle?.getAttribute('aria-pressed'),
         slowest,
@@ -4148,6 +4165,10 @@ scenario('Effects', 'The TV clip cut when it is scrolled away or muted', async (
       };
     }, way);
 
+    check(
+      seen?.beacon[0] === 'rgb(76, 158, 255)' && seen.beacon.length >= 4 && seen.greenAgain,
+      `/: the TV light and its glow must alternate blue and red during the ${way} cut and return to green (${JSON.stringify(seen?.beacon)})`,
+    );
     check(
       seen?.modes.join(' ') === 'intro static standby' &&
         seen.slowest < 0.5 &&
