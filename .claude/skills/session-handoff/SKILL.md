@@ -57,6 +57,10 @@ The user leaves, the session goes on: nobody answers a question, a prompt or a r
 5. **`TODO.md` is updated at each step finished**, not at the end: the session may stop at any time.
 6. **At their return, three lists, the first one first**: what waits for them; what was done and seen working, with where; what was done and not tried, and why. A fix that a test covers and nobody opened in a browser belongs to the third.
 
+### Overnight
+
+Work that goes on while the maintainer sleeps follows the [overnight contract](./references/overnight.md): read it whole before the first edit. It holds what goes on, what waits and what never happens (a merge on a red, pending or flaky check first of all), a finish condition that passes or fails, a fresh worktree, a decision log that is only added to, and its audit before the morning.
+
 ## Resuming
 
 1. Read `TODO.md`, then any handoff it names. Take each statement as something to check.
