@@ -34,7 +34,9 @@ export interface GelatineProps {
   /** The box's classes: its size and position, as the element it replaces would have them. */
   readonly className: string;
   readonly children: ReactNode;
-  readonly 'data-slot'?: 'corsicamon-face' | 'home-logo';
+  readonly 'data-slot'?: 'corsicamon-face' | 'home-logo' | 'home-cta-mascot';
+  readonly 'data-corsicamon'?: 'big';
+  readonly 'aria-hidden'?: 'true';
 }
 
 /**
@@ -46,7 +48,12 @@ export interface GelatineProps {
  * @example
  * <Gelatine className="relative block size-[72px]"><Image src="/face.png" alt="" fill /></Gelatine>
  */
-export function Gelatine({ className, children, 'data-slot': slot = 'corsicamon-face' }: GelatineProps): ReactNode {
+export function Gelatine({
+  className,
+  children,
+  'data-slot': slot = 'corsicamon-face',
+  ...attributes
+}: GelatineProps): ReactNode {
   const box = useRef<HTMLSpanElement>(null);
   const wobble = useRef<Animation | null>(null);
   const frame = useRef(0);
@@ -54,7 +61,8 @@ export function Gelatine({ className, children, 'data-slot': slot = 'corsicamon-
   const replay = (): void => {
     const element = box.current;
 
-    if (element === null || !window.matchMedia(WOBBLES).matches) return;
+    // The home page's logo and its mascot have their own dance while the music plays: a wobble on top of it would not be seen.
+    if (element === null || 'dancing' in element.dataset || !window.matchMedia(WOBBLES).matches) return;
 
     wobble.current?.cancel();
     cancelAnimationFrame(frame.current);
@@ -64,7 +72,7 @@ export function Gelatine({ className, children, 'data-slot': slot = 'corsicamon-
   };
 
   return (
-    <span ref={box} data-slot={slot} className={className} onPointerEnter={replay}>
+    <span ref={box} {...attributes} data-slot={slot} className={className} onPointerEnter={replay}>
       {children}
     </span>
   );

@@ -279,7 +279,7 @@
 @media screen and (hover: hover) and (pointer: fine) {
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
     header:has(> [data-slot='navbar']:not([data-compact]):not([data-cramped])) {
-    padding-block-start: var(--fig-navbar-height, 3.75rem);
+    padding-block-start: var(--fig-navbar-height, 3.5625rem);
   }
 
   :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
@@ -291,7 +291,8 @@
     inset-inline-end: 0;
     z-index: 50;
     box-sizing: border-box;
-    min-height: 3.75rem;
+    /* As high as where it stays in the page: its upper border, drawn once it floats, is taken from its padding. */
+    padding-block-start: calc(var(--fig-space) * 1.25 - 1px);
     border: 1px solid transparent;
     border-bottom-color: var(--fig-border);
   }
@@ -358,7 +359,7 @@
       > header > [data-slot='navbar']:not([data-compact]):not([data-cramped]):not([data-scrolled])
     )
     > [data-slot='toc'] {
-    inset-block-start: var(--fig-navbar-height, 3.75rem);
+    inset-block-start: var(--fig-navbar-height, 3.5625rem);
   }
 }
 
@@ -387,7 +388,7 @@
       > header > [data-slot='navbar']:not([data-compact]):not([data-cramped]):not([data-scrolled])
     )
     > [data-slot='toc'] {
-    top: var(--fig-navbar-height, 3.75rem);
+    top: var(--fig-navbar-height, 3.5625rem);
   }
 }
 

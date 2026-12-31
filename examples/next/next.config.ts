@@ -39,12 +39,18 @@ const RESPONSE_HEADERS =
     ? [...SECURITY_HEADERS, { key: 'X-App-Revision', value: APP_REVISION }]
     : SECURITY_HEADERS;
 
+const BUILD_NOW = new Date();
+
 // Every route is prerendered at build time, and an unknown URL is a real 404, rendered on demand in its locale's layout
 // (`app/[locale]/not-found.tsx`), with and without Cache Components: the same route files serve both. The site is
 // published without them; `CACHE_COMPONENTS=1` turns them on, for `example:verify` and `example:browse` to check it in
 // both modes. next-intl routes by locale.
 const nextConfig: NextConfig = {
   cacheComponents: process.env['CACHE_COMPONENTS'] === '1',
+  env: {
+    NEXT_PUBLIC_BUILD_YEAR: String(BUILD_NOW.getUTCFullYear()),
+    NEXT_PUBLIC_BUILD_MONTH: String(BUILD_NOW.getUTCMonth() + 1),
+  },
   headers: () => Promise.resolve([{ source: '/:path*', headers: RESPONSE_HEADERS }]),
   redirects: () => Promise.resolve(toNextRedirects(redirects)),
   images: { ...FIGATELLULTIMATE_IMAGES, imageSizes: [48, 128], deviceSizes: [256, 384, 828, 1200, 1920] },

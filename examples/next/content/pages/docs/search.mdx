@@ -268,6 +268,18 @@ search: {
 },
 ```
 
+Sur un site au blog bien rempli, on cherche souvent la documentation en premier. `initial` coche des filtres d’avance, et peut choisir un autre tri&nbsp;:
+
+```ts
+// lib/site.tsx
+search: {
+  // …
+  initial: { filter: ['docs'], sort: 'relevance' },
+},
+```
+
+La fenêtre repart de ces choix à chaque ouverture, et vos lecteurs les changent librement. Le champ, lui, est toujours vide au départ.
+
 ## Recherche dans votre code
 
 Pour afficher les résultats autrement, par exemple dans une page 404 qui propose des articles proches, interrogez l’index vous-même&nbsp;:

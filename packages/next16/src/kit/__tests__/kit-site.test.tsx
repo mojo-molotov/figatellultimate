@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { THEME_APPEARANCE } from '@figatellultimate/themes';
-import type { CodeGroupProps } from '@figatellultimate/ui';
+import type { CodeGroupProps, NavbarPosition } from '@figatellultimate/ui';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { ThemeProvider } from '@wrksz/themes';
 import type { Metadata } from 'next';
@@ -511,6 +511,9 @@ describe('@figatellultimate/next16/kit: site', () => {
     }: {
       readonly headingLinks?: readonly (2 | 3 | 4)[] | false;
       readonly search?: { readonly collections: () => { readonly pages: string } };
+      readonly header?: {
+        readonly navbar?: NavbarPosition | ((page: { readonly url: string }) => NavbarPosition | undefined) | undefined;
+      };
       readonly head?: { readonly feedSegment: string; readonly feedCollection?: string | undefined };
     } = {}) =>
       createNextSite(
@@ -582,6 +585,34 @@ describe('@figatellultimate/next16/kit: site', () => {
       const { Body } = kitWith({ headingLinks });
 
       expect(linksIn(<Body code="code" />)).toEqual(expected);
+    });
+
+    it.each([
+      ['one position for every page', 'sticky' as const, ['sticky', 'sticky']],
+      [
+        'a function of the page',
+        ({ url }: { url: string }) => (url === '/' ? ('page' as const) : undefined),
+        ['page', null],
+      ],
+      ['nothing', undefined, [null, null]],
+    ])('places the navbar from %s', async (_, navbar, expected) => {
+      const { SiteHeader } = kitWith({ header: { navbar } });
+
+      const positions = await Promise.all(
+        ['/', '/docs'].map(async (url) => {
+          const container = document.createElement('div');
+
+          container.innerHTML = renderToString(
+            <ThemeProvider>
+              <NextUiProvider>{await SiteHeader({ locale: 'en', url })}</NextUiProvider>
+            </ThemeProvider>,
+          );
+
+          return container.querySelector('[data-slot="navbar"]')?.getAttribute('data-position') ?? null;
+        }),
+      );
+
+      expect(positions).toEqual(expected);
     });
 
     it.each([

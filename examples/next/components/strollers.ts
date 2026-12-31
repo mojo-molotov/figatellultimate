@@ -109,11 +109,14 @@ export const STROLLERS = {
   prisuttu: { moods: ['grinning', 'surprised', 'evil'], frame: [374, 383] },
 } as const satisfies Record<CorsicamonName, Stroller>;
 
-/** The home page's parade timings, in milliseconds. */
+/** The faces of a walker held by the reader: those drawn on about its walking frame. */
+export const frightsOf = (who: CorsicamonName): readonly string[] => (who === 'pietra' ? ['shy'] : ['scared', 'shy']);
+
+/** The home page's parade timings, in milliseconds, from the moment its closing band is in view. */
 export const PARADE = {
-  first: [12000, 18000],
+  first: [1000, 2500],
   /** From a group's last start to the next group's first start. */
-  between: [35000, 55000],
+  between: [15000, 24000],
   /** Between successive starts in the same group. */
   stagger: [1200, 2400],
   crossing: [8000, 11000],
@@ -135,6 +138,52 @@ export function paradeGroupSize(random: () => number): number {
  */
 export function drawIn([min, max]: readonly [number, number], random: () => number): number {
   return min + random() * (max - min);
+}
+
+/**
+ * How far along its crossing a walker is when the reader puts it down: it goes on from there, whole inside the screen.
+ *
+ * @param left - Its left edge, in pixels from the screen's.
+ * @param size - Its width and the screen's, in pixels.
+ * @param rightward - The way it goes.
+ * @returns A share of the crossing, between 0 and 1.
+ *
+ * @example
+ * crossingShare(450, { width: 100, screen: 1000 }, true); // 0.5
+ */
+export function crossingShare(
+  left: number,
+  { width, screen }: { readonly width: number; readonly screen: number },
+  rightward: boolean,
+): number {
+  const inside = Math.min(Math.max(0, screen - width), Math.max(0, left));
+  const share = (inside + width) / (screen + width);
+
+  return rightward ? share : 1 - share;
+}
+
+/** How far from the screen's edges a held walker scrolls the page: a share of the screen's height, and a limit. */
+const EDGE = { share: 0.2, most: 140 } as const;
+/** The page's speed with the pointer on the edge, in pixels per second. */
+const EDGE_SPEED = 1100;
+
+/**
+ * How fast the page scrolls under a walker held near the top or the bottom of the screen: gently at first, faster and
+ * faster toward the edge.
+ *
+ * @param y - The pointer's height, in pixels from the screen's top. Past an edge, it counts as on it.
+ * @param screen - The screen's height, in pixels.
+ * @returns Pixels per second: negative upward, 0 away from the edges.
+ *
+ * @example
+ * edgeScrollSpeed(450, 900); // 0
+ * edgeScrollSpeed(900, 900); // 1100
+ */
+export function edgeScrollSpeed(y: number, screen: number): number {
+  const zone = Math.min(EDGE.most, screen * EDGE.share);
+  const depth = (distance: number): number => Math.min(1, Math.max(0, 1 - distance / zone)) ** 2;
+
+  return EDGE_SPEED * (depth(screen - y) - depth(y));
 }
 
 /**

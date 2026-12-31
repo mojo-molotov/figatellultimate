@@ -266,6 +266,18 @@ search: {
 },
 ```
 
+On a site with a long blog, readers often look for the documentation first. `initial` checks filters in advance, and can choose another sort:
+
+```ts
+// lib/site.tsx
+search: {
+  // …
+  initial: { filter: ['docs'], sort: 'relevance' },
+},
+```
+
+The dialog starts from these choices each time it opens, and the reader changes them freely. The field always starts empty.
+
 ## Search in your code
 
 To show the results another way, for example on a 404 page that suggests close posts, query the index yourself:

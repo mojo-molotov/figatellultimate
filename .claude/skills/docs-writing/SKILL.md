@@ -39,6 +39,7 @@ The faults found most often, this project's included. The catalogue, in French a
 
 - **Cut.** The master rule: the fewest words that carry the fact, then cut again.
 - **Front-load.** The first words carry the subject: of a heading (« Clés du contenu », not « À propos des clés »), of a paragraph, of a meta description.
+- **No period at the end of a heading**, h1 to h6, in any language, a sentence included. `?`, `!` and `…` stay.
 - **Verbs in sentences, nouns in headings**: « appliquer le thème », not « l’application du thème ».
 - **Write for the user, not about the architecture**: what they write, run and get, never a "pure core" or its adapters.
 - **Say what a thing does, positively.** A negative is worth writing only where the reader would assume the opposite, once, with its reason.

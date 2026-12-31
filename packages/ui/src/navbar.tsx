@@ -25,6 +25,8 @@
  *     - A bar whose content would not fit its detached look (a theme's narrower `data-scrolled` bar) is marked
  *       `data-cramped`, and the theme leaves it in the page: detaching is a look, never at the cost of its links. Its
  *       detached look is tried at each measurement, on detaching, and once a transition of the bar ends.
+ *     - A page may keep the bar from detaching (`position`): `page` keeps it `data-cramped`, the state every theme
+ *       already leaves in the page; `sticky` never sets `data-scrolled`. Rendered, so the first paint is right.
  *     - A measurement never animates the bar: it settles (`data-settling`) from before `data-measuring` until its
  *       own look is computed again, and a theme leaves its transitions off while it settles. Otherwise the look the
  *       theme gives the measured bar (Scandola's full width, pinned to the top) would start every transition back to
@@ -67,10 +69,21 @@ function publishHeight(element: HTMLElement): void {
 }
 
 /**
+ * Where a page's bar stays: `page` scrolls away with the page, `sticky` stays at the top of the screen, never detached.
+ * Left out, the theme decides.
+ */
+export type NavbarPosition = 'page' | 'sticky';
+
+/**
  * Whether a bar's content overflows its detached look (`data-scrolled`, as a theme draws it), tried at once and put
- * back: the caller holds it settling (`data-settling`), so that the try never shows nor starts a transition.
+ * back: the caller holds it settling (`data-settling`), so that the try never shows nor starts a transition. A bar given
+ * a position has nothing to try: `page` always stays in the page, `sticky` never detaches.
  */
 function crampedWhenDetached(element: HTMLElement): boolean {
+  const position = element.dataset['position'];
+
+  if (position !== undefined) return position === 'page';
+
   const scrolled = element.hasAttribute('data-scrolled');
   const cramped = element.hasAttribute('data-cramped');
 
@@ -266,6 +279,8 @@ export interface NavbarProps<K extends string = string> extends Omit<
    * navigation keeps every level for the breadcrumb.
    */
   readonly menuDepth?: number | undefined;
+  /** Where the bar stays on this page; left out, the theme decides (Scandola's detaches with a mouse). */
+  readonly position?: NavbarPosition | undefined;
   /** Extras after the list (the locale switcher, a search box); the parts are not replaceable here. */
   readonly children?: ReactNode;
   /** Content shown at the bottom of the compact (hamburger) menu only, hidden on wide screens. */
@@ -293,6 +308,7 @@ export function Navbar<K extends string>({
   labels,
   dir,
   menuDepth = Number.POSITIVE_INFINITY,
+  position,
   children,
   menuEnd,
   className,
@@ -389,7 +405,7 @@ export function Navbar<K extends string>({
       observer.disconnect();
       element.removeEventListener('transitionend', settled);
     };
-  }, [items]);
+  }, [items, position]);
 
   // Close the compact disclosure menu on Escape (returning focus to the toggle) or outside pointer press.
   // When a section submenu is open, let Radix close that submenu first instead of collapsing the whole compact menu.
@@ -445,6 +461,12 @@ export function Navbar<K extends string>({
 
     if (element === null) return undefined;
 
+    if (position !== undefined) {
+      element.toggleAttribute('data-scrolled', false);
+
+      return undefined;
+    }
+
     let scrolled = window.scrollY > DETACH_AT;
 
     const update = (): void => {
@@ -467,7 +489,7 @@ export function Navbar<K extends string>({
     return () => {
       window.removeEventListener('scroll', update);
     };
-  }, []);
+  }, [position]);
   // Every section's label, translated here once: the parts below only see strings.
   const translated = new Map<NavigationNode, string>();
 
@@ -595,6 +617,8 @@ export function Navbar<K extends string>({
         ref={bar}
         data-slot="navbar"
         data-state={open ? 'open' : 'closed'}
+        data-position={position}
+        data-cramped={position === 'page' ? '' : undefined}
         className={className}
         onKeyDownCapture={onBarKeyDownCapture}
         suppressHydrationWarning

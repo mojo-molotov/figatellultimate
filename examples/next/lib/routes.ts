@@ -18,6 +18,7 @@ import { compiledFor } from '../i18n/precompiled';
 import { site } from '../site';
 import { agentCatalog } from './agents';
 import { remarkFileTrees } from './file-trees';
+import { remarkPrompts } from './prompts';
 
 /** Pure server core shared by `llms*`, `sitemap`, `robots`, ARD routes and the React UI kits. */
 export const siteCore = createNextSiteCore(siteManifest, {
@@ -27,7 +28,7 @@ export const siteCore = createNextSiteCore(siteManifest, {
     getLocale,
     compileFor: compiledFor,
   },
-  toMarkdown: (body, options) => llmsMarkdownOf(body, { ...options, remarkPlugins: [remarkFileTrees] }),
+  toMarkdown: (body, options) => llmsMarkdownOf(body, { ...options, remarkPlugins: [remarkFileTrees, remarkPrompts] }),
   agents: { catalog: agentCatalog },
 });
 

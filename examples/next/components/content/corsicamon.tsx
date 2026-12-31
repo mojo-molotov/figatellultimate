@@ -65,8 +65,48 @@ export interface CorsicamonProps {
   readonly caption?: string | undefined;
 }
 
+/** The one look of a bubble on the site, wherever something speaks. */
+export const BUBBLE_LOOK = 'rounded-fig border border-border bg-surface text-fg shadow-fig';
+
 /** The bubble's tail: a square turned 45°, two of its sides bordered, over the bubble's own border. */
 const TAIL = 'absolute size-3 rotate-45 border-border bg-surface';
+
+/** Where the tail stands: toward whoever speaks. `answer`: under the bubble on a phone, on its inline start beyond. */
+const TAILS = {
+  start: 'top-1/2 inset-s-[-7px] -mt-1.5 border-b border-l rtl:border-t rtl:border-r rtl:border-b-0 rtl:border-l-0',
+  bottom: 'bottom-[-7px] left-1/2 -ml-1.5 border-r border-b',
+  top: 'top-[-7px] left-[var(--tail,50%)] -ml-1.5 border-t border-l',
+  answer:
+    'border-b max-sm:bottom-[-7px] max-sm:left-1/2 max-sm:-ml-1.5 max-sm:border-r sm:top-1/2 sm:inset-s-[-7px] sm:-mt-1.5 sm:border-l',
+} as const;
+
+/**
+ * What a Corsicamon says: the site's only speech bubble.
+ *
+ * @param props - The side of the tail, the element to render, its layout classes and its words.
+ * @returns The bubble (`data-slot="corsicamon-bubble"`) and its tail.
+ *
+ * @example
+ * <CorsicamonBubble tail="top">Ready!</CorsicamonBubble>
+ */
+export function CorsicamonBubble({
+  tail,
+  as: Element = 'div',
+  className = '',
+  children,
+}: {
+  readonly tail: keyof typeof TAILS;
+  readonly as?: 'div' | 'span' | undefined;
+  readonly className?: string | undefined;
+  readonly children: ReactNode;
+}): ReactNode {
+  return (
+    <Element data-slot="corsicamon-bubble" className={`relative px-4 py-2 [&_p]:m-0 ${BUBBLE_LOOK} ${className}`}>
+      {children}
+      <span aria-hidden="true" className={`${TAIL} ${TAILS[tail]}`} />
+    </Element>
+  );
+}
 
 /** What a `<CorsicamonAsks>` receives. */
 export interface CorsicamonAsksProps {
@@ -109,16 +149,13 @@ export function CorsicamonAsks({
           className="object-contain drop-shadow-[2px_3px_2px_rgb(0_0_0/0.3)] rtl:drop-shadow-[-2px_3px_2px_rgb(0_0_0/0.3)]"
         />
       </Gelatine>
-      <Element
-        data-slot="corsicamon-bubble"
-        className={`relative m-0 block min-w-0 rounded-fig border border-border bg-surface px-4 py-2 wrap-break-word text-fg shadow-fig [&_p]:m-0 ${stretch ? 'max-sm:flex-1' : ''}`}
+      <CorsicamonBubble
+        tail="start"
+        as={Element}
+        className={`m-0 block min-w-0 wrap-break-word ${stretch ? 'max-sm:flex-1' : ''}`}
       >
         {children}
-        <span
-          aria-hidden="true"
-          className={`${TAIL} top-1/2 inset-s-[-7px] -mt-1.5 border-b border-l rtl:border-t rtl:border-r rtl:border-b-0 rtl:border-l-0`}
-        />
-      </Element>
+      </CorsicamonBubble>
     </Element>
   );
 }
@@ -145,13 +182,9 @@ export function Corsicamon({ who, size, mood, children, caption }: CorsicamonPro
         className="relative z-1 mx-auto my-8 flex w-fit max-w-full flex-col items-center gap-4"
       >
         {children === undefined ? null : (
-          <div
-            data-slot="corsicamon-bubble"
-            className="relative max-w-md rounded-fig border border-border bg-surface px-4 py-2 text-center text-fg shadow-fig [&_p]:m-0"
-          >
+          <CorsicamonBubble tail="bottom" className="max-w-md text-center">
             {children}
-            <span aria-hidden="true" className={`${TAIL} bottom-[-7px] left-1/2 -ml-1.5 border-r border-b`} />
-          </div>
+          </CorsicamonBubble>
         )}
         <Gelatine className="relative block h-56 w-fit max-w-full sm:h-72">
           <Image

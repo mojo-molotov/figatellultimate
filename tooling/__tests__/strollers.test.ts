@@ -19,6 +19,9 @@ import {
   PARADE,
   STROLLERS,
   WALKERS,
+  crossingShare,
+  edgeScrollSpeed,
+  frightsOf,
   nextWalker,
   paradeGroupSize,
   resizedOffset,
@@ -37,9 +40,9 @@ const replay = (values: readonly number[]): (() => number) => {
 };
 
 describe("the example's strolling Corsicamons", () => {
-  it('leaves time to start reading and a quiet pause between groups on the home page', () => {
-    expect(PARADE.first[0]).toBeGreaterThanOrEqual(10_000);
-    expect(PARADE.between[0] - PARADE.crossing[1]).toBeGreaterThanOrEqual(20_000);
+  it('comes soon after the closing band of the home page, then pauses between two groups', () => {
+    expect(PARADE.first[1]).toBeLessThanOrEqual(3000);
+    expect(PARADE.between[0] - PARADE.crossing[1]).toBeGreaterThanOrEqual(4000);
   });
 
   it('stages groups of up to three with separate starts and time for their crossings to overlap', () => {
@@ -122,6 +125,39 @@ describe("the example's strolling Corsicamons", () => {
 
   it.each([-160, 900, 2000])('leaves a walker scrolled out of view where it is: %i pixels from the top', (offset) => {
     expect(resizedOffset(offset, 160, 900, 600)).toBeUndefined();
+  });
+
+  it('goes on from where the reader drops it, whole inside the screen, whichever way it walks', () => {
+    const size = { width: 100, screen: 1000 };
+
+    expect(crossingShare(450, size, true)).toBe(0.5);
+    expect(crossingShare(0, size, true)).toBeCloseTo(crossingShare(900, size, false));
+    // Dropped past an edge, it is brought back inside: neither gone nor at its start.
+    expect(crossingShare(5000, size, true)).toBe(crossingShare(900, size, true));
+    expect(crossingShare(-5000, size, true)).toBeGreaterThan(0);
+  });
+
+  it('scrolls the page under a walker held near an edge, faster toward it, and leaves it still elsewhere', () => {
+    expect([200, 450, 700].map((y) => edgeScrollSpeed(y, 900))).toEqual([0, 0, 0]);
+    expect(edgeScrollSpeed(880, 900)).toBeGreaterThan(edgeScrollSpeed(800, 900));
+    expect(edgeScrollSpeed(800, 900)).toBeGreaterThan(0);
+    expect(edgeScrollSpeed(20, 900)).toBeCloseTo(-edgeScrollSpeed(880, 900));
+    // Past the edge, the pointer captured outside the window: no faster than on it.
+    expect(edgeScrollSpeed(5000, 900)).toBe(edgeScrollSpeed(900, 900));
+  });
+
+  it('keeps a still place in the middle of the lowest screens', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 100, max: 3000 }), (screen) => {
+        expect(edgeScrollSpeed(screen / 2, screen)).toBe(0);
+      }),
+    );
+  });
+
+  it.each(WALKERS)('has a frightened face for %s, caught by the reader', (who) => {
+    for (const mood of frightsOf(who)) {
+      expect(existsSync(join(SPRITES, who, 'big', `${mood}.png`)), `${who}/big/${mood}.png`).toBe(true);
+    }
   });
 
   it.each(Object.entries(STROLLERS))('walks %s with moods of its sheet', (who, { moods }) => {

@@ -2,7 +2,7 @@ import { devices, webkit, type Page } from 'playwright';
 
 import type { AcceptanceSuite } from './acceptance.ts';
 import type { RegisterBrowseScenario } from './browse-scenarios.ts';
-import { settled, until } from './browse-waits.ts';
+import { searchEverything, settled, until } from './browse-waits.ts';
 
 /** One page of each kind: their layouts and their client code differ. */
 const KINDS = [
@@ -43,6 +43,7 @@ export function checkReaders(base: string, scenario: RegisterBrowseScenario, che
     }
 
     await page.locator('[data-slot="search-dialog-trigger"]').click();
+    await searchEverything(page);
     await page.getByRole('dialog').locator('input').fill('figatellu');
     await page.getByRole('option').first().waitFor();
 
@@ -251,6 +252,7 @@ export function checkReaders(base: string, scenario: RegisterBrowseScenario, che
 
     const dialog = page.getByRole('dialog');
 
+    await searchEverything(page);
     await dialog.locator('input').pressSequentially('transhumance', { delay: 50 });
     await dialog.getByRole('option').first().waitFor();
 

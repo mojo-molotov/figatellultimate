@@ -320,3 +320,28 @@ body > [data-layout] {
     text-decoration: underline;
   }
 }
+
+/* A page may ask for a navbar that stays at the top (`position="sticky"`), whatever the layout, its links compact or
+   not. Fixed, its room kept by the header: sticky, it would leave with the header, which is as tall as itself. */
+@media screen {
+  header:has(> [data-slot='navbar'][data-position='sticky']) {
+    padding-block-start: var(--fig-navbar-height, 3.75rem);
+  }
+
+  header > [data-slot='navbar'][data-position='sticky'] {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline: 0;
+    z-index: 50;
+  }
+
+  :root:has(header > [data-slot='navbar'][data-position='sticky']) main :is(h2, h3, h4)[id] {
+    scroll-margin-top: calc(var(--fig-navbar-height, 3.75rem) + 1rem);
+  }
+}
+
+@media screen and (min-width: 80rem) {
+  [data-layout='article']:has(> header > [data-slot='navbar'][data-position='sticky']) > [data-slot='toc'] {
+    top: var(--fig-navbar-height, 3.75rem);
+  }
+}

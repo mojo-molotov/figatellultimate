@@ -49,7 +49,7 @@ const RUNNER = 'dev.figatellultimate.reader.runner';
 /** The words of the site the reader taps, in its default language. */
 export const LABELS = {
   site: 'figatellultimate',
-  start: 'Créer mon premier site',
+  start: 'Créer mon site',
   next: 'Suivant',
   previous: 'Précédent',
   home: 'Accueil',

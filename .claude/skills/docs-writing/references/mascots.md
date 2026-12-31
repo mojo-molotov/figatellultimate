@@ -64,7 +64,9 @@ Non. Une page reste publiée dans les langues où elle existe.
 
 ### Frequently asked questions
 
-A list of questions, such as the home page's, is an accordion: each question a mini in a button, its answer unfolding under it, every answer in the page's HTML even while closed (`examples/next/components/content/questions.tsx`). The question is an attribute, the answer the children, under the same rules as above. The answer is Markdown: a blank line after the opening tag and before the closing one, its text unindented (in the snippet, the first line of the answer ends with two spaces, a line break).
+The home page's questions are cards that turn over: on the front, a mini asks, in a button; on the back, alone in sight, the same Corsicamon, whole and in a relieved mood, gives the answer in its bubble. Relieved is a smile, a wink or a smug look, never `tears-of-joy`: a character laughing out loud beside a serious answer mocks the question. One card at a time is open, so each answer is laid out for its own Corsicamon (a wide one under the bubble, a bust on the card's edge) and never aligned with the others. Every answer is in the page's HTML even while hidden (`examples/next/components/content/questions.tsx`). The question is an attribute, the answer the children, under the same rules as above. The answer is Markdown: a blank line after the opening tag and before the closing one, its text unindented (in the snippet, the first line of the answer ends with two spaces, a line break).
+
+A close-up is centered on the face, measured on each picture, never on the picture itself nor once per character: the sprites were not all cut alike, and Castagna's headband or Coppa's raised arm moves the middle (`faces` in `examples/next/components/content/home-dialogue-state.ts`).
 
 ```mdx
 <Questions>
@@ -85,7 +87,7 @@ Les résultats s’affichent pendant qu’ils tapent.
 
 A big Corsicamon takes room: centered, 14 to 18rem high, with an optional line above it. It marks a moment of the page rather than a question: the home page's welcome, the result a tutorial reaches, the reaction to a costly pitfall. One per page at most, and most pages have none. The home page is the exception: it gives life to several, one per section at most (the recap of the reasons, the closing call to action), besides the minis of its reasons and of its FAQ. The recap stands under the button that closes the reasons: its bubble sums them up in a few sentences, and Pietra, who asks none of them, says it.
 
-On the home page only, Corsicamons also stroll across the screen now and then (`<CorsicamonParade />`, `components/corsicamon-parade.tsx`): several may be out at once, never two starting together, never the same one twice on screen, walking different ways; nothing strolls for a reader who asks for less motion. A post may have one Corsicamon of its own strolling (Castagna on its post), shown to every reader.
+On the home page only, and only while its closing band is in view, Corsicamons also stroll across it now and then (`<CorsicamonParade />`, `components/corsicamon-parade.tsx`): several may be out at once, never two starting together, never the same one twice on screen, walking different ways; nothing strolls for a reader who asks for less motion. A post may have one Corsicamon of its own strolling (Castagna on its post), shown to every reader.
 
 ```mdx
 <Corsicamon who="figatellu" size="big" mood="grinning">
@@ -121,6 +123,10 @@ Each Corsicamon embodies one kind of passage, from what it is (worms in a cheese
 | `casu-martzu` | the bug | an error, a diagnostic, a pitfall, troubleshooting |
 
 A question about the content's structure, asked by a newcomer, is the structure's (`coppa`) when it is about the structure, the newcomer's (`donkey-sausage`) when it is about not knowing yet. When two roles fit, the passage's subject wins over the reader's state. A documentation page has one Corsicamon, the role of its subject, for every question and its recap: the reader follows one character through the page. From one page to the next, in reading order, the Corsicamon changes, and the pages are shared out evenly among the eight (three at most each, for twenty pages): the role that fits the subject gives way, when a neighbor already has it, to the next closest one (`figatellu` for writing content, `donkey-sausage` for a first translation). Other pages, such as a blog post, may change Corsicamon where the passage changes subject.
+
+### Skits of the home page
+
+In the step « Donnez votre couleur à votre site », each Corsicamon has one benefit of figatellultimate to itself, read in the documentation, and all of them are about how the site looks. Four lines tell it: the reader's situation, what figatellultimate does, a detail, what the reader gains. General advice that would hold for any site (how to title a page, how to crop a photo) is off the subject. A benefit that the TV, the questions or another Corsicamon already tells is not told again. Figatellu alone shouts, once (checked by `tooling/__tests__/home-dialogue.test.ts`).
 
 ## 5. Moods: which face
 

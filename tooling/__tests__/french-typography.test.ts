@@ -25,6 +25,9 @@
  *     - The apostrophe between two letters only: a quote opening or closing a string (`'archive'`) is code's.
  *     - The messages' strings are read with the compiler, so that the code's own `;` is never mistaken for prose.
  *
+ * One wording is checked with it, in both languages: a link that leads nowhere is « un lien mort », "a broken link",
+ * and it is nobody's: « mes liens morts » says that the reader's site already has some.
+ *
  * The English text (`en` folders, `messages/en.ts`) takes no such space, and is checked for its apostrophes alone: a
  * typographic one between two letters, as the French.
  *
@@ -182,7 +185,33 @@ function stringsOf(file: string): string {
 const findingsIn = (files: readonly string[], read: (file: string) => string[]): string[] =>
   files.flatMap((file) => read(file).map((finding) => `${relative(ROOT, file)}, ${finding}`));
 
+/** How a link that leads nowhere is not named, in either language. */
+const DEAD_LINK = [
+  { pattern: /\bliens?\s+(?:cassé|brisé|rompu)s?(?!\p{L})/giu, fix: '« lien mort »' },
+  {
+    pattern: /\b(?:mon|mes|votre|vos|my|your)\s+(?:liens?\s+morts?|(?:broken|dead)\s+links?)\b/giu,
+    fix: 'no possessive: « des liens morts », "broken links"',
+  },
+] as const;
+
+/** The wrong names of a dead link in a text of either language, in order. */
+const deadLinksOf = (text: string): string[] => report(text, proseOf(text), DEAD_LINK);
+
 describe('the French typography check', () => {
+  it.each(['mes liens cassés', 'un lien brisé', 'vos liens morts', 'my broken links', 'Your dead link'])(
+    'reports the wording %j @allure.label.severity:trivial @allure.label.tag:docs',
+    (text) => {
+      expect(deadLinksOf(text)).toHaveLength(1);
+    },
+  );
+
+  it.each(['des liens morts', 'un lien mort', 'broken links', 'vos liens', 'my links'])(
+    'accepts the wording %j @allure.label.severity:trivial @allure.label.tag:docs',
+    (text) => {
+      expect(deadLinksOf(text)).toEqual([]);
+    },
+  );
+
   it.each([
     ['Bonjour : le monde', 1],
     ['Vraiment ?', 1],
@@ -228,6 +257,18 @@ describe('the French typography check', () => {
 });
 
 describe("the example's French text", () => {
+  it('names dead links properly, and nobody’s, in both languages @allure.label.tag:docs', () => {
+    const content = join(EXAMPLE, 'content');
+    const messages = ['fr.ts', 'en.ts'].map((name) => join(EXAMPLE, 'messages', name));
+
+    expect([
+      ...findingsIn([...frenchContent(content), ...englishContent(content)], (file) =>
+        deadLinksOf(readFileSync(file, 'utf8')),
+      ),
+      ...findingsIn(messages, (file) => deadLinksOf(stringsOf(file))),
+    ]).toEqual([]);
+  });
+
   const files = [...frenchContent(join(EXAMPLE, 'content')), join(EXAMPLE, 'messages', 'fr.ts')];
 
   it('covers the content and the messages @allure.label.severity:trivial @allure.label.tag:docs', () => {
