@@ -72,7 +72,15 @@ const MARGIN = 16;
 const TAKEN_OVER_PX = 120;
 
 /** Ends the move under way, when another card is pressed. */
-let settle = (): void => undefined;
+let scrollFrame: number | undefined;
+
+function settle(): void {
+  if (scrollFrame === undefined) return;
+
+  cancelAnimationFrame(scrollFrame);
+  scrollFrame = undefined;
+  document.documentElement.style.removeProperty('overflow-anchor');
+}
 
 /** Bottom edge of any sticky or fixed top navigation chrome currently visible in the viewport, in pixels. */
 function topChromeHeight(): number {
@@ -118,19 +126,12 @@ function bringIntoView(element: HTMLElement, from: number, height: number, openi
   const target = opening && desktop ? Math.max(minTop, centered) : Math.max(minTop, Math.min(from, maxTop));
   const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : TURN_MS;
   const startedAt = performance.now();
-  let ended = false;
   let scrolled = window.scrollY;
   let byReader = 0;
   /** The card's place once the reader has taken over. */
   let theirs: number | null = null;
 
-  settle = () => {
-    ended = true;
-  };
-
   const follow = (now: number): void => {
-    if (ended) return;
-
     const part = duration === 0 ? 1 : Math.min(1, Math.max(0, now - startedAt) / duration);
     const planned = target + (from - target) * (1 - part) ** 3;
     const moved = window.scrollY - scrolled;
@@ -143,11 +144,11 @@ function bringIntoView(element: HTMLElement, from: number, height: number, openi
     window.scrollBy({ top: placeOf(element) - (theirs ?? planned), behavior: 'instant' });
     scrolled = window.scrollY;
 
-    if (part < 1) requestAnimationFrame(follow);
-    else document.documentElement.style.removeProperty('overflow-anchor');
+    if (part < 1) scrollFrame = requestAnimationFrame(follow);
+    else settle();
   };
 
-  requestAnimationFrame(follow);
+  scrollFrame = requestAnimationFrame(follow);
 }
 
 /** The top of an element in the window, whatever transform plays on it. */
@@ -174,6 +175,9 @@ export interface QuestionsProps {
  */
 export function Questions({ children }: QuestionsProps): ReactNode {
   const [openId, setOpenId] = useState<string | null>(null);
+
+  useLayoutEffect(() => settle, []);
+
   const shared = useMemo(() => ({ openId, setOpenId }), [openId]);
 
   return (
@@ -244,6 +248,11 @@ export function Question({ who, mood, question, children }: QuestionProps): Reac
     const from = lastHeight.current;
 
     if (element === null) return;
+
+    // During the turn both sides are visible. Leave the static HTML readable without scripts.
+    for (const [index, side] of [...element.children].entries()) {
+      if (side instanceof HTMLElement) side.inert = (index === 0) === open;
+    }
 
     lastHeight.current = element.offsetHeight;
 

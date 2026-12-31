@@ -439,10 +439,28 @@ export function HomeDialogue({
     playBubbleSfx();
   };
 
+  const focusCharacter = (index: number): void => {
+    const button = triggerRefs.current[index];
+
+    button?.focus({ preventScroll: true });
+
+    if (desktop || !button) return;
+
+    const row = button.parentElement;
+
+    if (!row) return;
+
+    const rail = row.getBoundingClientRect();
+    const chip = button.getBoundingClientRect();
+
+    // Only the row should move. The page might already be scrolling to the character.
+    row.scrollLeft += Math.min(0, chip.left - rail.left) + Math.max(0, chip.right - rail.right);
+  };
+
   useImperativeHandle(ref, () => ({
     listenTo: (id) => {
       handleSelect(id);
-      triggerRefs.current[DIALOGUE_IDS.indexOf(id)]?.focus({ preventScroll: true });
+      focusCharacter(DIALOGUE_IDS.indexOf(id));
       // In the middle of the screen: at its nearest edge, the character stopped under the bar of the steps.
       stageRef.current?.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
     },
@@ -455,7 +473,7 @@ export function HomeDialogue({
     const delta = event.key === 'ArrowRight' ? 1 : -1;
     const next = (index + delta + DIALOGUE_IDS.length) % DIALOGUE_IDS.length;
 
-    triggerRefs.current[next]?.focus({ preventScroll: true });
+    focusCharacter(next);
   };
 
   // A press on empty space closes the open character. One on a control does not: the lines themselves ask for some.

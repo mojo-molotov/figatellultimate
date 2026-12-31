@@ -375,6 +375,7 @@ export function HomeCards({
     };
   }, []);
 
+  const dealing = useRef<CardId | null>(null);
   const waiting = pending[0];
   const newest = HOME_CARDS.find(({ id }) => id === pending.at(-1));
 
@@ -394,7 +395,10 @@ export function HomeCards({
 
         const rank = HOME_CARDS.findIndex(({ id }) => id === waiting);
 
+        dealing.current = waiting;
         moveTo(targetRef.current + offsetOf(rank, targetRef.current, COUNT), () => {
+          dealing.current = null;
+
           if (reducedMotion) onTurned(waiting);
           else
             // With its preview at hand: a card would else show an empty window as it turns.
@@ -421,6 +425,12 @@ export function HomeCards({
   }, []);
 
   const step = (delta: 1 | -1): void => {
+    // The arrow replaces the slide and cancels its completion callback. Keep the earned card face up.
+    if (dealing.current !== null) {
+      onTurned(dealing.current);
+      dealing.current = null;
+    }
+
     const target = targetRef.current + delta;
     const card = HOME_CARDS[mod(target)];
 

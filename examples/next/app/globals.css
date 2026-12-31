@@ -206,6 +206,43 @@ main:has([data-slot='journey-bar']) {
 [data-slot='journey-bar'] {
   display: none;
 }
+[data-slot='home-bgm-toggle'] {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.25rem;
+  border: 1px solid var(--fig-border);
+  border-radius: var(--fig-radius);
+  padding: 0;
+  background: var(--fig-surface);
+  color: var(--fig-fg);
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.25;
+  cursor: pointer;
+}
+[data-slot='home-bgm-toggle'][aria-pressed='true'] {
+  border-color: var(--fig-accent);
+}
+
+@media screen and (width < 1024px) {
+  [data-slot='journey-bar']:has([data-slot='home-bgm-toggle']) {
+    display: contents;
+  }
+  [data-slot='journey-bar'] > :not([data-slot='home-bgm-toggle']) {
+    display: none;
+  }
+  [data-slot='home-bgm-toggle'] {
+    position: fixed;
+    inset-block-end: 8px;
+    inset-inline-start: 8px;
+    width: 36px;
+    height: 36px;
+    z-index: 45;
+  }
+}
 
 /* One column and one rhythm for every section: --step-pad around it, --step-gap between its blocks. */
 [data-slot='journey-step'] {
@@ -234,7 +271,6 @@ main:has([data-slot='journey-bar']) {
 }
 
 [data-slot='journey-step'] > p {
-  text-wrap: pretty;
   margin-block: 0 1rem;
   text-wrap: pretty;
 }
@@ -766,7 +802,8 @@ main:has([data-slot='journey-bar']) {
   outline: 3px solid currentColor;
   outline-offset: 3px;
 }
-[data-slot='journey-step']:focus-visible {
+[data-slot='journey-step']:focus-visible,
+[data-slot='home-hero-tv'] :is([data-slot='hero-tv-standby'], [data-slot='hero-tv-stage']):focus-visible {
   outline-offset: -4px;
 }
 
@@ -962,26 +999,6 @@ main:has([data-slot='journey-bar']) {
       transition: 220ms ease-out;
       transition-property: opacity, visibility;
     }
-  }
-  [data-slot='home-bgm-toggle'] {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.75rem;
-    height: 2.25rem;
-    border: 1px solid var(--fig-border);
-    border-radius: var(--fig-radius);
-    padding: 0;
-    background: var(--fig-surface);
-    color: var(--fig-fg);
-    font: inherit;
-    font-size: 0.875rem;
-    line-height: 1.25;
-    cursor: pointer;
-  }
-  [data-slot='home-bgm-toggle'][aria-pressed='true'] {
-    border-color: var(--fig-accent);
   }
   [data-slot='journey-bar'] > [data-hidden='true'] {
     opacity: 0;
@@ -2547,8 +2564,8 @@ main:has([data-slot='journey-bar']) {
   align-items: center;
   justify-content: flex-end;
   gap: 0.9rem;
-  margin: 0.75rem;
-  padding: 1.25rem;
+  margin: min(4%, 0.75rem);
+  padding: min(6%, 1.25rem);
   overflow: hidden;
   border: 2px solid color-mix(in srgb, var(--character-ink) 45%, transparent);
   border-radius: 1rem;
@@ -2588,11 +2605,14 @@ main:has([data-slot='journey-bar']) {
 }
 [data-slot='card-listen'] {
   min-height: 2.75rem;
-  padding: 0.4rem 1.1rem;
+  padding: 0.4rem min(6%, 1.1rem);
   border: 0;
-  border-radius: 999px;
+  border-radius: 1.375rem;
   background: var(--character-ink);
-  white-space: nowrap;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  white-space: normal;
   color: color-mix(in srgb, var(--character-accent) 82%, #000000);
   font: inherit;
   font-weight: 700;
@@ -2630,7 +2650,14 @@ main:has([data-slot='journey-bar']) {
   [data-slot='cards-controls'] {
     gap: 0.25rem;
   }
+  [data-slot='cards-arrow'] {
+    flex: none;
+    width: min(2.75rem, 44px);
+  }
   [data-slot='cards-pips'] {
+    flex-wrap: wrap;
+    justify-content: center;
+    min-width: 0;
     gap: 0.25rem;
   }
 }

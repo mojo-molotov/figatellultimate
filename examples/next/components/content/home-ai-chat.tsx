@@ -209,8 +209,8 @@ export function HomeAiChat({ copy }: { readonly copy: HomeAiChatCopy }): ReactNo
   }, [last, reducedMotion, replied]);
 
   return (
-    <div ref={windowRef} data-slot="home-ai-chat" role="img" aria-label={copy.label} lang="en">
-      <div data-slot="ai-chat-thread">
+    <div ref={windowRef} data-slot="home-ai-chat" role="img" aria-label={copy.label}>
+      <div data-slot="ai-chat-thread" lang="en">
         <div ref={listRef} data-slot="ai-chat-list">
           {messages.map((count) => {
             const { text, reply } = promptAt(count);
