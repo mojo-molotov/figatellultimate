@@ -1,0 +1,1 @@
+{"id":"9d95848b49d14ef88bece845a5f75abf.4020e6e002b7ee47dfd1f1296cf6ef41","fullName":"figatellultimate-monorepo:packages/ui/src/__tests__/locale-switcher-unavailable.test.tsx#LocaleSwitcher whose menu fails to load dismisses the list on selection","name":"dismisses the list on selection","status":"passed","testResultsByEnv":{"linux-node-26":"3825ff1f395b356d293cc3562c001672"}}

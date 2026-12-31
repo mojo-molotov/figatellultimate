@@ -1,0 +1,18 @@
+{
+  "family": "browsers",
+  "title": "Real browsers (weekly)",
+  "frequency": "weekly",
+  "published": "2026-12-31T04:56:12.952Z",
+  "counts": {
+    "passed": 1625,
+    "failed": 1
+  },
+  "commit": {
+    "sha": "b8af888",
+    "url": "https://github.com/mojo-molotov/figatellultimate/commit/b8af888a05db65a7e9a20f93fe775bb6823ead28"
+  },
+  "run": {
+    "number": "115",
+    "url": "https://github.com/mojo-molotov/figatellultimate/actions/runs/52904466266"
+  }
+}
