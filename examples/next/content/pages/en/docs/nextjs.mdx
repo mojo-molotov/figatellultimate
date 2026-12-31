@@ -191,10 +191,24 @@ The others each add a part to the site:
 | `mdx`        | How the text renders: `render`, your `components`, heading links (`headingLinks`), image sizes (`imageSizes`).                        |
 | `search`     | The search dialog: the names of the collections (`collections`) and its buttons (`filter`).                                           |
 | `toc`        | The heading levels of the table of contents.                                                                                          |
-| `header`     | An element at the end of the menu (`end`), such as a link to your repository.                                                         |
+| `header`     | An element at the end of the menu (`end`), such as a link to your repository, and where the bar stays (`navbar`).                     |
 | `footer`     | Links in each language (`extraLinks`) and a last element (`end`).                                                                     |
 | `head`       | The RSS feed announced to browsers (`feedSegment`), and the blog whose author and series pages announce their own (`feedCollection`). |
 | `backToTop`  | A button that goes back to the top of the page, with its text: `{ label: (t) => t('ui.backToTop') }`.                                 |
+
+Depending on the layout, the navbar leaves with the page or detaches as you scroll.  
+Choose for yourself with `navbar`: `'page'` lets it leave with the page, `'sticky'` keeps it at the top of the screen, never detached.
+
+To decide page by page, give a function:
+
+```ts
+// lib/site.tsx
+header: {
+  navbar: ({ url }) => (url === '/en' ? 'page' : undefined),
+},
+```
+
+With `undefined`, the page keeps its layout’s own behavior.
 
 ## Layout
 

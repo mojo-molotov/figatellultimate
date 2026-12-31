@@ -12,13 +12,19 @@ Each piece of information has one page, and the home page is not the documentati
 
 | Belongs on the home page | Belongs elsewhere |
 |---|---|
-| what the project is, in the reader's words | the install command: the getting-started page |
+| what the project is, in the reader's words | the full installation procedure on the getting-started page |
 | the problems it settles, as a reader lives them | code, configuration, file trees, APIs: the documentation |
 | who it is for, and who it is not for | options, flags, version numbers: the reference |
 | one call to action toward the getting-started page | the changelog, the roadmap: their own pages |
 | a few questions a newcomer asks, answered simply | troubleshooting: its own page |
 
 The test: could a reader who has never opened a terminal understand every sentence of the page? A word like "MDX" or "Next.js" names the category the reader is choosing in, and stays; a word like `frontmatter`, `Standard Schema` or `generateStaticParams` explains how, and goes to the documentation.
+
+**It looks like a sales page, and sells nothing.** Its readers use open source tools: speak of their taste, their style, their site, never of "your brand" (« votre marque »), customers or an offer.
+
+**An example is never a limit.** A picture shows three palettes or three settings; its text says that there are as many as the reader wants, and that the rest changes too. « Une couleur, une police, un arrondi, et toutes les pages vous ressemblent » read as the whole of what figatellultimate lets them change.
+
+**Samples are real ones.** A preview on this page shows titles, a table and a chart that a professional site publishes, and a picture that says the same as its title. The blog's placeholder posts (« La farine du build ») stay on the blog.
 
 ## Order of the page
 
@@ -30,7 +36,7 @@ The test: could a reader who has never opened a terminal understand every senten
 
 The headline stands alone: the why section follows it directly, and its end holds the first button. A lead under the headline only restates it in vaguer words (« Vous écrivez votre documentation ou votre blog en MDX. figatellultimate en fait un site… »), and a button there pushes the reader before the page has said anything.
 
-No table of contents: a home page is not read as an article. No install command, no code block, no screenshot of configuration.
+Use the step bar to navigate the page. A mock-up can show what a reader will get. Keep commands and code blocks in the examples and copyable prompts that need them. Leave configuration details to the installation guide.
 
 ## One sentence, one idea
 
@@ -86,14 +92,17 @@ The FAQ follows the reader's train of thought: each question is the one the prev
   - Before: "No, except in strict mode."
   - After: "No. A post written only in French is published only in French. […] If you want every post in every language instead, one setting makes it required."
 - **A closed question when the answer is yes or no**, so that the answer can open on it; an open question (« Et si… ? ») only when its answer still opens as an answer does.
-- Five to eight questions, as an accordion: a reader opens the ones they have, and the page stays short. On the example site, `<Questions>` holds one `<Question>` per question, each asked by a Corsicamon in its bubble, the answer unfolding under it (docs-writing's `references/mascots.md`: the role table picks the Corsicamon).
+- Give each distinct question a card that turns over. Readers open only the answers they need. On the example site, `<Questions>` holds one `<Question>` per question, each asked by a Corsicamon in its bubble, the answer on the back, in the bubble of the same Corsicamon, whole (docs-writing's `references/mascots.md`: the role table picks the Corsicamon).
 
 ## Calls to action
 
 - **One button, and nothing beside it**: no second link toward the documentation or the repository, which the navigation already offers. It leads to the getting-started page.
-- **In the reader's voice**, first person, named by what happens: « Créer mon premier site », "Create my first site"; never "Learn more", « En savoir plus », « Découvrir », nor the generic "Get started".
+- Show the arrow on links to the installation page, including the step bar. The call-to-action buttons already have a bulb, so leave the arrow off their labels. `example:browse` checks both cases.
+- **In the reader's voice**, first person, named by what happens: « Créer mon site », "Create my site"; never "Learn more", « En savoir plus », « Découvrir », nor the generic "Get started".
 - **Centered**, set apart from the text: it is the one element of the page that is not read but pressed.
 - At the end of the why section, once the reader knows what the project settles, and once at the bottom. Never under the headline: the project has nothing to sell, and a button before any reason pushes.
+
+- The main calls to action lead to installation. The FAQ can explain hosting choices and costs. Keep deployment instructions in the documentation.
 
 ## Tone
 
@@ -115,7 +124,7 @@ Present the project; do not push it. A reader who leaves because it is not for t
 - [ ] The reasons' headings, read alone, are punchy and clear: none merely describes a feature.
 - [ ] The audience section says who it is not for.
 - [ ] The questions follow one another as a newcomer's thoughts do; each answer opens on « Oui », « Non », "Yes", "No" or their nuances, speaks to the reader, and reassures in a sentence or two with a concrete case.
-- [ ] One centered button, in the first person (« Créer mon premier site »), toward the getting-started page, with no second link beside it.
+- [ ] One centered button, in the first person (« Créer mon site »), toward the getting-started page, with no second link beside it.
 - [ ] Nothing urgent, invented or superlative.
 - [ ] The built page stays within its HTML budget (`HTML gzip of /` in `examples/next/scripts/load-test.ts`): the load test that checks it runs weekly, so measure it before merging a longer text.
 - [ ] The French and English pages say the same things, each in its own idiom.

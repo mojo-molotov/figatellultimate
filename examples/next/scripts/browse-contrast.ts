@@ -138,7 +138,8 @@ export async function contrastsOf(
       await Promise.all(
         [...document.images]
           .filter((image) => {
-            if (image.complete) return false;
+            // A hidden lazy image may never load: nobody sees it, and waiting for it would never end.
+            if (image.complete || !image.checkVisibility({ visibilityProperty: true })) return false;
 
             const { top, bottom, left, right, width, height } = image.getBoundingClientRect();
 
@@ -146,7 +147,16 @@ export async function contrastsOf(
               width > 0 && height > 0 && bottom > 0 && top < window.innerHeight && right > 0 && left < window.innerWidth
             );
           })
-          .map((image) => image.decode().catch(() => undefined)),
+          .map(async (image) =>
+            Promise.race([
+              image.decode().catch(() => undefined),
+              new Promise((_, reject) => {
+                setTimeout(() => {
+                  reject(new Error(`An image in view never loaded: ${image.currentSrc || image.src}`));
+                }, 15_000);
+              }),
+            ]),
+          ),
       );
     });
     await frames(page);

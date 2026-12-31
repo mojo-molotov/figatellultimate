@@ -247,6 +247,14 @@ export interface SearchBoxSort {
   };
 }
 
+/** What a box shows before the reader touches it. The field always starts empty: nothing here fills it. */
+export interface SearchBoxInitial {
+  /** The filter's options checked at first, by value: collections or scopes. One the filter does not offer is ignored. */
+  readonly filter?: readonly string[] | undefined;
+  /** The sort chosen at first, among those offered. Default: the first one. */
+  readonly sort?: SearchSort | undefined;
+}
+
 /** The search box's props: cmdk's root's, plus the search, its labels and its options. */
 export interface SearchBoxProps<C extends string> extends Omit<
   ComponentProps<typeof Command>,
@@ -257,6 +265,8 @@ export interface SearchBoxProps<C extends string> extends Omit<
   readonly filter?: SearchBoxFilter<C> | undefined;
   /** A select of sorts inside the field; none when absent (Pagefind's relevance). */
   readonly sort?: SearchBoxSort | undefined;
+  /** What is checked and sorted when the box mounts, which the reader then changes; each opening of a dialog starts from it. */
+  readonly initial?: SearchBoxInitial | undefined;
   /** The locale dated results show their date in (a long date); no date without it. */
   readonly locale?: string | undefined;
   readonly labels: SearchBoxLabels<C>;
@@ -299,8 +309,8 @@ const NO_SELECTION = '\uE000';
 /**
  * A search box over the headless client.
  *
- * @param props - The search (`createSearch`), the labels, and optionally a collection filter, a sort select, the
- *   locale for results' dates, a trail per result (e.g. its breadcrumb), the page being read (its own result
+ * @param props - The search (`createSearch`), the labels, and optionally a collection filter, a sort select, what
+ *   both start from, the locale for results' dates, a trail per result (e.g. its breadcrumb), the page being read (its own result
  *   dimmed), a controlled term, what opening, opening in a new tab and highlighting a result do, the reading
  *   direction, autofocus, and the parts to compose instead of the default.
  * @returns A combobox whose results are a listbox (cmdk), focus staying in the field; the filter as a toolbar of
@@ -329,6 +339,7 @@ export function SearchBox<C extends string>({
   search,
   filter,
   sort: sortBy,
+  initial,
   locale,
   labels,
   onNavigate,
@@ -348,11 +359,25 @@ export function SearchBox<C extends string>({
 }: SearchBoxProps<C>): ReactNode {
   const [own, setOwn] = useState('');
   const term = controlled ?? own;
-  const [onlyCollections, setOnlyCollections] = useState<readonly C[]>([]);
-  const [onlyScopes, setOnlyScopes] = useState<readonly string[]>([]);
+
+  const [onlyCollections, setOnlyCollections] = useState<readonly C[]>(() =>
+    filter !== undefined && 'collections' in filter
+      ? filter.collections.filter((name) => initial?.filter?.includes(name) === true)
+      : [],
+  );
+
+  const [onlyScopes, setOnlyScopes] = useState<readonly string[]>(() =>
+    filter !== undefined && 'scopes' in filter
+      ? filter.scopes.map(({ value }) => value).filter((name) => initial?.filter?.includes(name) === true)
+      : [],
+  );
+
   const isScopeFilter = filter !== undefined && 'scopes' in filter;
   const desktopFilter = useMedia(DESKTOP_FILTER_MEDIA);
-  const [sort, setSortState] = useState<SearchSort>(sortBy?.sorts[0] ?? 'relevance');
+
+  const [sort, setSortState] = useState<SearchSort>(
+    sortBy?.sorts.find((offered) => offered === initial?.sort) ?? sortBy?.sorts[0] ?? 'relevance',
+  );
 
   const binding = useSearch(search, term, {
     ...(isScopeFilter ? { scopes: onlyScopes } : { collections: onlyCollections }),

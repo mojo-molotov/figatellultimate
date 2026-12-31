@@ -22,7 +22,7 @@ import { checkDiscovery } from './browse-discovery.ts';
 import { checkFooter } from './browse-footer.ts';
 import { checkReaders } from './browse-readers.ts';
 import { createBrowseScenarios } from './browse-scenarios.ts';
-import { frames, settled, until } from './browse-waits.ts';
+import { DEADLINE, frames, searchEverything, settled, until } from './browse-waits.ts';
 
 declare global {
   interface Window {
@@ -1655,6 +1655,7 @@ scenario('Search', 'Date and separator wrapping', async (browser) => {
       );
       await page.goto(`${base}/docs`, { waitUntil: 'networkidle' });
       await page.locator('header [data-slot="search-dialog-trigger"]').click();
+      await searchEverything(page);
       await page.locator('[data-slot="search-box-input"]').fill('décret');
       await page.locator('[data-slot="search-box-result-date"]').first().waitFor();
 
@@ -1981,13 +1982,16 @@ scenario('Effects', 'Lazy confetti and dark-mode sunburst', async (_browser, ope
   const fading = await opacity();
 
   await button.hover();
-  await home.waitForFunction((before) => {
-    const opacity = Number.parseFloat(
-      document.querySelector<HTMLElement>('[data-slot="sunburst"]')?.style.opacity ?? '0',
-    );
+  await home.waitForFunction(
+    ([before, most]) => {
+      const opacity = Number.parseFloat(
+        document.querySelector<HTMLElement>('[data-slot="sunburst"]')?.style.opacity ?? '0',
+      );
 
-    return opacity > before && opacity < 0.04;
-  }, fading);
+      return opacity > before && opacity < most;
+    },
+    [fading, full] as const,
+  );
   await home.mouse.move(0, 0);
 
   for (let index = 0; index < 3; index += 1) {
@@ -2074,6 +2078,35 @@ scenario('Effects', 'Confetti fits both layouts', async (_browser, open) => {
   }
 });
 
+// The full-width layout's navbar was three pixels higher on the pages where it can detach than on the home page.
+scenario('Navigation', 'One navbar height on every page', async (browser) => {
+  await Promise.all(
+    (['maquis', 'scandola'] as const).map(async (layout) => {
+      const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+
+      await context.addInitScript((theme) => {
+        localStorage.setItem('figatellultimate-site-theme', theme);
+      }, layout);
+
+      const page = await context.newPage();
+      const heights: Record<string, number> = {};
+
+      for (const path of ['/', '/docs', '/docs/installation', '/blog']) {
+        await page.goto(`${base}${path}`, { waitUntil: 'networkidle' });
+        heights[path] = await page
+          .locator('[data-slot="navbar"]')
+          .evaluate((navbar) => Math.round(navbar.getBoundingClientRect().height * 10) / 10);
+      }
+
+      check(
+        new Set(Object.values(heights)).size === 1,
+        `${layout}: the navbar's height changes from page to page (${JSON.stringify(heights)})`,
+      );
+      await context.close();
+    }),
+  );
+});
+
 // The home brand leads its body and shares its centered alignment in both layouts. The wide navbar's root link shows
 // the 20px mark without losing its translated name; the compact navbar keeps its original text link.
 scenario('Content', 'Home branding in both layouts', async (browser, open) => {
@@ -2087,21 +2120,16 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       const logo = document.querySelector('[data-slot="home-logo-image"]');
       const title = body?.querySelector('h1');
       const subtitle = body?.querySelector('h2');
-      const main = document.querySelector('main');
-      const logoBox = logo?.getBoundingClientRect();
-      const mainBox = main?.getBoundingClientRect();
 
       return {
-        first: body?.firstElementChild?.getAttribute('data-slot') === 'home-logo',
+        first:
+          body !== null &&
+          body.querySelector(':scope > [data-slot="journey-bar"]:first-child + #intro [data-slot="home-hero-tv"]') !==
+            null,
         alt: logo?.getAttribute('alt'),
         loaded: logo instanceof HTMLImageElement && logo.complete && logo.naturalWidth > 0,
-        centered:
-          logoBox !== undefined && mainBox !== undefined
-            ? Math.abs(logoBox.left + logoBox.width / 2 - mainBox.left - mainBox.width / 2) <= 1
-            : false,
         title: title?.textContent,
-        subtitleCentered: subtitle instanceof HTMLElement && getComputedStyle(subtitle).textAlign === 'center',
-        titleCentered: title === undefined || title === null ? false : getComputedStyle(title).textAlign === 'center',
+        hasSubtitle: subtitle instanceof HTMLElement && (subtitle.textContent?.length ?? 0) > 0,
       };
     });
 
@@ -2109,11 +2137,9 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       branding.first &&
         branding.alt === 'figatellultimate' &&
         branding.loaded &&
-        branding.centered &&
-        branding.title === 'Comme un générateur de sites statiques, mais avec Next.js' &&
-        branding.titleCentered &&
-        branding.subtitleCentered,
-      `/: ${layout}: the home logo, title or subtitle is misplaced (${JSON.stringify(branding)})`,
+        branding.title === 'Retrouvez vos dimanches' &&
+        branding.hasSubtitle,
+      `/: ${layout}: the home hero TV, logo, title or subtitle is misplaced (${JSON.stringify(branding)})`,
     );
 
     const navbar = await home.evaluate(() => {
@@ -2148,32 +2174,646 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       `/: ${layout}: the desktop home logo is wrong, or too heavy (${JSON.stringify(navbar)}, ${String(logoBytes)} bytes)`,
     );
 
+    const desktopAudioRequests: string[] = [];
+
+    home.on('request', (request) => {
+      if (request.url().includes('/audio/')) desktopAudioRequests.push(request.url());
+    });
     await home.goto(`${base}/docs/installation`, { waitUntil: 'networkidle' });
+    check(
+      (await home.locator('[data-slot="home-bgm-toggle"]').count()) === 0,
+      layout + ': home music toggle appeared on a subpage',
+    );
     await home.locator('[data-slot="navbar-link"][data-home]').click();
     await home.waitForURL((url) => url.pathname === '/');
 
-    // The button in the first screen, on two laptops and a phone. Last: the navbar turns compact on the phone.
+    const bar = home.locator('[data-slot="journey-bar"]');
+    const trigger = bar.locator('summary');
+
+    await home.setViewportSize({ width: 1024, height: 768 });
+
+    // The step bar under the navbar at the page's top. The navbar slides away with the page, attached, and the step
+    // bar stays in its place, over all else.
+    const bars = () =>
+      home.evaluate(() => {
+        const navbar = document.querySelector('header > [data-slot="navbar"]');
+        const step = document.querySelector('[data-slot="journey-bar"]');
+
+        return {
+          navbar: (navbar?.getBoundingClientRect().bottom ?? 0) > 0,
+          detached: navbar?.hasAttribute('data-scrolled'),
+          under:
+            Math.abs((navbar?.getBoundingClientRect().bottom ?? 0) - (step?.getBoundingClientRect().top ?? 0)) <= 1,
+          atTop: step?.getBoundingClientRect().top === 0,
+          onTop: step?.contains(document.elementFromPoint(window.innerWidth / 2, 10)),
+        };
+      });
+
+    const top = await bars();
+
+    await home.evaluate(() => window.scrollTo(0, 400));
+    await settled(home, () => bar.boundingBox());
+    const scrolled = await bars();
+
+    check(
+      top.navbar &&
+        top.under &&
+        !scrolled.navbar &&
+        scrolled.detached === false &&
+        scrolled.atTop &&
+        scrolled.onTop === true,
+      `${layout}: the step bar does not sit under the navbar, then replace it (${JSON.stringify({ top, scrolled })})`,
+    );
+    await home.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await home.waitForSelector('[href="#launch"][aria-current="step"]', { state: 'attached' });
+    await home.evaluate(() => window.scrollTo(0, 0));
+
+    await home.waitForSelector('[href="#intro"][aria-current="step"]', { state: 'attached' });
+    await home.evaluate(() => window.scrollTo(0, 400));
+    await trigger.waitFor();
+    await trigger.press('ArrowDown');
+    await home.keyboard.press('End');
+    const reached = await home.evaluate(() => document.activeElement?.getAttribute('href'));
+
+    await home.keyboard.press('Escape');
+    check(
+      reached === '#launch' &&
+        !(await bar.locator('ol').isVisible()) &&
+        (await trigger.evaluate((element) => element === document.activeElement)),
+      `${layout}: the step menu ignores the arrow keys, End or Escape (${String(reached)})`,
+    );
+    await trigger.click();
+    await home.mouse.click(5, 600);
+    check(!(await bar.locator('ol').isVisible()), layout + ': a click outside leaves the step menu open');
+    await trigger.press('Enter');
+
+    // The step bar reads from top to bottom with the navbar: names under the first link, controls under the controls.
+    const columns = await home.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
+      const link = document.querySelector('[data-slot="navbar-item"] > :not([data-home])');
+
+      const words =
+        link === null ? 0 : link.getBoundingClientRect().left + parseFloat(getComputedStyle(link).paddingLeft);
+
+      return {
+        name: (box('[data-slot="journey-bar"] summary > span:last-child')?.left ?? -99) - words,
+        sound:
+          (box('[data-slot="home-bgm-toggle"]')?.left ?? -99) - (box('[data-slot="appearance-trigger"]')?.left ?? 0),
+      };
+    });
+
+    check(
+      Math.abs(columns.name) <= 1 && Math.abs(columns.sound) <= 1,
+      `${layout}: the step bar is off the navbar’s columns (${JSON.stringify(columns)})`,
+    );
+
+    const jump = bar.locator('a[href="#ai"]');
+
+    await jump.press('Enter');
+    await home.waitForSelector('[href="#ai"][aria-current="step"]', { state: 'attached' });
+    check(
+      (await settled(home, () => bar.boundingBox()))?.y === 0,
+      layout + ': the step bar leaves a gap above it once the navbar has scrolled away',
+    );
+    check(
+      home.url().endsWith('#ai') &&
+        (await home.evaluate(() => document.activeElement?.id === 'ai')) &&
+        (await bar.locator('a[href="/docs/installation"]').isVisible()) &&
+        !(await jump.isVisible()),
+      layout + ': keyboard jump lost focus, tracker or action',
+    );
+    await home.evaluate(() => window.scrollTo(0, 0));
+    await home.waitForSelector('[href="#intro"][aria-current="step"]', { state: 'attached' });
+    // It fades out: gone within a second, not at once.
+    await bar.locator('a[href="/docs/installation"]').waitFor({ state: 'hidden', timeout: 1000 });
+
+    const barSearch = bar.locator('[data-slot="journey-search"]');
+
+    check(!(await barSearch.isVisible()), layout + ': the step bar repeats the search under the navbar');
+
+    // They come one at a time: the appearance, the search well after it, then the action.
+    const arrivals = await home.evaluate(async () => {
+      const names = ['appearance', 'search', 'action'];
+      const at: Record<string, number> = {};
+      const shades = new Set<number>();
+
+      for (let scroll = 0; scroll <= 2000 && Object.keys(at).length < names.length; scroll += 20) {
+        window.scrollTo({ top: scroll, behavior: 'instant' });
+
+        for (let frame = 0; frame < 3; frame += 1) await new Promise(requestAnimationFrame);
+
+        for (const name of names) {
+          const button = document.querySelector<HTMLElement>(`[data-slot="journey-${name}"]`);
+
+          if (button?.dataset['hidden'] === 'false') at[name] ??= scroll;
+
+          if (name === 'search') shades.add(Number(button?.style.opacity));
+        }
+      }
+
+      window.scrollTo({ top: (at['action'] ?? 0) - 20, behavior: 'instant' });
+
+      return {
+        shades: shades.size,
+        appearance: at['appearance'] ?? NaN,
+        search: at['search'] ?? NaN,
+        action: at['action'] ?? NaN,
+      };
+    });
+
+    check(
+      arrivals.shades > 5 && arrivals.search - arrivals.appearance >= 100 && arrivals.action - arrivals.search >= 100,
+      `${layout}: the step bar’s buttons do not fade in one after the other (${JSON.stringify(arrivals)})`,
+    );
+    await barSearch.waitFor({ state: 'visible' });
+    // Passed by the measure above, it fades out first.
+    check(
+      await until(home, async () => !(await bar.locator('[data-slot="journey-action"]').isVisible())),
+      layout + ': the step bar action appeared before the hero CTA scrolled out of view',
+    );
+    await barSearch.click();
+    await home.locator('[data-slot="search-box-input"]').waitFor();
+
+    const opened = {
+      filter: await home.locator('[data-slot="search-box-filter-value"]').innerText(),
+      typed: await home.locator('[data-slot="search-box-input"]').inputValue(),
+      sort: await home.locator('[data-slot="search-box-sort"]').innerText(),
+    };
+
+    await home.keyboard.press('Escape');
+    await home.locator('[data-slot="search-dialog-content"]').waitFor({ state: 'detached' });
+    check(
+      opened.filter === 'Documentation' &&
+        opened.typed === '' &&
+        opened.sort.includes('Pertinence') &&
+        (await barSearch.evaluate((button) => button === document.activeElement)),
+      `${layout}: the step bar’s search opens wrong or loses the focus (${JSON.stringify(opened)})`,
+    );
+
+    // Plain links to the installation page carry the arrow; CTA buttons carry the lightbulb badge instead.
+    const bare = await home.evaluate(() =>
+      [
+        ...document.querySelectorAll('main a[href$="/docs/installation"]:not([data-slot="call-to-action-button"])'),
+      ].flatMap((link) => (getComputedStyle(link, '::after').content.includes('↗') ? [] : [link.textContent])),
+    );
+
+    const ctaArrows = await home.evaluate(() =>
+      [
+        ...document.querySelectorAll('main a[data-slot="call-to-action-button"] [data-slot="call-to-action-label"]'),
+      ].flatMap((label) => (getComputedStyle(label, '::after').content.includes('↗') ? [label.textContent] : [])),
+    );
+
+    check(bare.length === 0, `${layout}: links to the installation page without the arrow (${bare.join(' | ')})`);
+    check(
+      ctaArrows.length === 0,
+      `${layout}: CTA button still shows an arrow beside the bulb (${ctaArrows.join(' | ')})`,
+    );
+
+    const bgmToggle = bar.locator('[data-slot="home-bgm-toggle"]');
+
+    await home.evaluate(() => window.scrollTo(0, 400));
+    await bgmToggle.waitFor();
+
+    if (layout === 'maquis') {
+      // Earlier interaction (keyboard jump / search click) starts desktop music automatically unless explicitly muted.
+      await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="true"][data-audio-loaded="true"]');
+      check(
+        (await bgmToggle.getAttribute('aria-label')) === 'Musique' &&
+          (await bgmToggle.textContent()) === '' &&
+          desktopAudioRequests.length === 1,
+        layout + ': home music toggle should start on first desktop interaction without a visible label',
+      );
+      const intro = home.locator('[data-slot="hero-tv-intro"]');
+
+      check(
+        await intro.evaluate((video) => !video.hasAttribute('src')),
+        layout + ': the TV requested video before play',
+      );
+
+      const turnOn = async (draw: number) =>
+        home.locator('[data-slot="hero-tv-standby"]').evaluate((button: HTMLButtonElement, value) => {
+          const random = Math.random;
+
+          try {
+            Math.random = () => value;
+            button.click();
+          } finally {
+            Math.random = random;
+          }
+        }, draw);
+
+      await turnOn(0.1);
+      await home.locator('[data-slot="hero-tv-stage"]').waitFor();
+      check(
+        await intro.evaluate((video) => !video.hasAttribute('src')),
+        layout + ': the ordinary broadcast fetched the rare intro',
+      );
+      await home.locator('[data-slot="hero-tv-close"]').press('Enter');
+      check(
+        await home
+          .locator('[data-slot="hero-tv-standby"]')
+          .evaluate(
+            (button) => document.activeElement === button && parseFloat(getComputedStyle(button).outlineOffset) < 0,
+          ),
+        layout + ': closing the TV did not restore visible keyboard focus',
+      );
+      await turnOn(0.099);
+      await intro.waitFor();
+      check(
+        (await home.locator('[data-slot="hero-tv-live"]').textContent()) === 'Publicité' &&
+          (await home.locator('[data-slot="hero-tv-ticker"] > p').textContent()) ===
+            'Vous ne pouvez pas passer cette publicité',
+        layout + ': the TV does not say that its clip is an advert, which cannot be skipped',
+      );
+      await home.locator('[data-slot="hero-tv-screen"]').click();
+      check(
+        (await intro.evaluate((video: HTMLVideoElement) => !video.controls && !video.muted && video.playsInline)) &&
+          (await home.locator('[data-slot="hero-tv-close"]').count()) === 0,
+        layout + ': TV intro can be skipped or lost its inline audio',
+      );
+      await home.locator('[data-slot="hero-tv-stage"]').waitFor();
+      check(
+        await intro.evaluate((video: HTMLVideoElement) => video.ended),
+        layout + ': TV skipped the end of the clip',
+      );
+      await home.locator('[data-slot="hero-tv-stage"]').click();
+      await home.locator('[data-slot="hero-tv-close"]').click();
+      check(
+        desktopAudioRequests.length === 2 &&
+          desktopAudioRequests[1]?.endsWith('/audio/se/tv-noise.ogg') === true &&
+          desktopAudioRequests[0] ===
+            (await bgmToggle.evaluate((button) => new URL(button.dataset['track'] ?? '', document.baseURI).href)),
+        layout + ': the TV or player fetched extra audio, or the snow has no sound',
+      );
+      await bgmToggle.click();
+      await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="false"]');
+      desktopAudioRequests.length = 0;
+      await home.reload({ waitUntil: 'networkidle' });
+      await home.evaluate(() => window.scrollTo(0, 400));
+      await home.locator('[data-slot="home-bgm-toggle"]').waitFor();
+      await home.locator('h1').click();
+      check(
+        (await home.locator('[data-slot="home-bgm-toggle"]').getAttribute('aria-pressed')) === 'false' &&
+          (await home.locator('[data-slot="home-bgm-toggle"]').getAttribute('data-audio-loaded')) === 'false' &&
+          (await intro.evaluate((video: HTMLVideoElement) => video.muted)) &&
+          desktopAudioRequests.length === 0,
+        layout + ': explicit mute preference did not stay muted after reload and click',
+      );
+      await turnOn(0);
+      await home.locator('[data-slot="hero-tv-stage"]').waitFor();
+      check(
+        (await intro.evaluate((video) => !video.hasAttribute('src'))) && desktopAudioRequests.length === 0,
+        layout + ': the TV played its clip or its noise with the sound off',
+      );
+      await home.locator('[data-slot="hero-tv-close"]').click();
+      await home.locator('[data-slot="home-bgm-toggle"]').click();
+      await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="true"][data-audio-loaded="true"]');
+      await home.locator('[data-slot="home-bgm-toggle"]').click();
+      await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="false"]');
+    }
+
+    // The button in the first screen, at the tracker breakpoint and on laptops and phones.
     for (const [width, height] of [
       [1440, 900],
       [1280, 720],
+      [1024, 768],
       [390, 844],
+      [320, 844],
     ] as const) {
       await home.setViewportSize({ width, height });
 
+      await home.evaluate(() => window.scrollTo(0, 0));
       const bottom = await settled(home, () => home.locator('[data-slot="call-to-action"]').first().boundingBox());
+
+      check(
+        (await home.locator('[data-slot="home-license"]').count()) === 0 &&
+          (await home.locator('main a[href]:not([href^="#"], [href="/docs/installation"])').count()) === 0,
+        layout + ': unexpected license section or link destination at ' + String(width),
+      );
+
+      const aiReady = home.locator('#ai > [data-slot="home-ai-ready"]');
+
+      check(
+        (await aiReady.locator('[data-slot="ai-ready-eyebrow"]').textContent()) === 'Paré pour l’IA' &&
+          (await aiReady
+            .locator(
+              '[data-slot="home-ai-chat"][role="img"][aria-label]:lang(fr) [data-slot="ai-chat-thread"]:lang(en)',
+            )
+            .count()) === 1 &&
+          (await aiReady.locator('input, textarea, [contenteditable]').count()) === 0 &&
+          (await aiReady.locator('[data-slot="ai-ready-slot"]').count()) === 1 &&
+          (await aiReady.locator('#ai-ready-title > .sr-only').textContent()) === 'Swarm-moi ça comme xQc',
+        layout + ': AI-ready headline mode or chat at ' + String(width),
+      );
+
+      const dialogue = home.locator('#customize > [data-slot="home-dialogue"]');
+
+      check(
+        (await dialogue.locator('[data-slot="dialogue-panel"]').count()) === (width >= 1024 ? 8 : 0) &&
+          (await dialogue.locator('[data-slot="dialogue-panel"][data-active="true"]').count()) === 0 &&
+          (await dialogue.locator('[data-slot="dialogue-chip"]').count()) === (width >= 1024 ? 0 : 8),
+        layout + ': Corsicamon dialogue mode at ' + String(width),
+      );
+
+      const promptsSection = home.locator('#ai > [data-slot="home-prompts"]');
+
+      // The line above the text once wrapped for some prompts only: the text jumped from one to the next.
+      const prompts = promptsSection.locator('[data-slot="prompts-option"]');
+      const starts = new Set<number>();
+      const unders = new Set<number>();
+
+      for (const one of await prompts.all()) {
+        await one.click();
+        // Tilted as it is swiped, a block is measured once it is still.
+        await promptsSection.locator('[data-slot="prompts-card"][inert]').waitFor({ state: 'detached' });
+        unders.add(
+          await promptsSection.evaluate((section) => {
+            const bottoms = [
+              ...section.querySelectorAll(
+                '[data-slot="prompts-choice"], [data-slot="prompts-card"] > [data-slot="code-block"]',
+              ),
+            ].map((one) => one.getBoundingClientRect().bottom);
+
+            return Math.round((section.nextElementSibling?.getBoundingClientRect().top ?? NaN) - Math.max(...bottoms));
+          }),
+        );
+        starts.add(
+          await promptsSection
+            .locator('[data-slot="prompts-card"]:not([inert]) > [data-slot="code-block"]')
+            .evaluate((block) =>
+              Math.round(
+                (block.querySelector('pre')?.getBoundingClientRect().top ?? NaN) - block.getBoundingClientRect().top,
+              ),
+            ),
+        );
+      }
+
+      const [spaceAbove = NaN, spaceBelow = NaN] = await promptsSection.evaluate((section) => {
+        const step = section.parentElement?.getBoundingClientRect();
+        const first = section.parentElement?.firstElementChild?.getBoundingClientRect();
+        const last = section.parentElement?.lastElementChild?.getBoundingClientRect();
+
+        return step && first && last ? [first.top - step.top, step.bottom - last.bottom] : [];
+      });
+
+      // Its border, one pixel, is on the lower side.
+      check(
+        Math.abs(spaceAbove - spaceBelow) <= 1,
+        `${layout}: the AI step has ${String(spaceAbove)} px above and ${String(spaceBelow)} px below at ${String(width)}`,
+      );
+
+      // A room kept for the tallest text once left a hole over the call to action with the others.
+      check(
+        unders.size === 1 && unders.has(40),
+        `${layout}: the call to action is ${[...unders].join(', ')} px under the prompts at ${String(width)}`,
+      );
+
+      if (width >= 1024) {
+        const read = async (offset: number) =>
+          promptsSection.evaluate(async (section, y) => {
+            const box = (selector: string) =>
+              document.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
+
+            window.scrollTo({ top: section.getBoundingClientRect().top + window.scrollY + y, behavior: 'instant' });
+            await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+            const choice = box('[data-slot="prompts-choice"]');
+            const block = box('[data-slot="prompts-card"]:not([inert]) > [data-slot="code-block"]');
+
+            return {
+              above: choice.top - box('[data-slot="home-ai-chat"]').bottom,
+              beside: block.left - choice.right,
+              adrift: Math.abs(block.top + block.bottom - choice.top - choice.bottom) / 2,
+            };
+          }, offset);
+
+        // The last text is the shortest, the one before it the tallest.
+        const short = await read(-200);
+
+        await prompts.nth(2).click();
+        await promptsSection.locator('[data-slot="prompts-card"][inert]').waitFor({ state: 'detached' });
+
+        const tall = [await read(-200), await read(20)] as const;
+
+        check(
+          Math.abs(short.above - short.beside) <= 1 &&
+            short.adrift <= 1 &&
+            Math.abs(tall[0].above - short.above) <= 1 &&
+            tall[1].above > tall[0].above + 20,
+          `${layout}: the choices are badly spaced, or do not follow the scroll, at ${String(width)} (${JSON.stringify({ short, tall })})`,
+        );
+      }
+
+      await prompts.first().click();
+
+      check(
+        starts.size === 1 && (await prompts.count()) === 4,
+        `${layout}: the prompts start at ${[...starts].join(', ')} px at ${String(width)}`,
+      );
+
+      check(
+        (await home.locator('[data-slot="home-showcase"]').count()) === 0,
+        layout + ': feature card showcase still present at ' + String(width),
+      );
+
+      if (width < 1024) {
+        const row = home.locator('[data-slot="dialogue-chips"]');
+
+        await row.scrollIntoViewIfNeeded();
+        // The width before left it at its end, where only its last button could still move.
+        await row.evaluate((element) => {
+          element.scrollLeft = 0;
+        });
+
+        // The buttons that move, over two turns: one at a time, the next one peeking in, then the last in view.
+        const moving = async (ms: number): Promise<number[]> =>
+          row.evaluate(
+            async (element, time) =>
+              new Promise<number[]>((resolve) => {
+                const seen = new Set<number>();
+                const started = performance.now();
+
+                const look = (): void => {
+                  const moved = [...element.children].flatMap((button, index) =>
+                    button.getAnimations().length > 0 ? [index] : [],
+                  );
+
+                  // Two at once would be the whole row.
+                  for (const index of moved) seen.add(moved.length === 1 ? index : -1);
+
+                  if (seen.size === 2 || performance.now() - started > time) resolve([...seen].sort((a, b) => a - b));
+                  else requestAnimationFrame(look);
+                };
+
+                look();
+              }),
+            ms,
+          );
+
+        const [last = -1, next = -1] = await moving(9000);
+
+        check(
+          last >= 0 && next === last + 1,
+          `${layout}: the row of Corsicamons does not show that it goes on at ${String(width)} (${String(last)}, ${String(next)})`,
+        );
+        await row.evaluate(async (element) => {
+          await Promise.all([...element.children].flatMap((button) => button.getAnimations().map((a) => a.finished)));
+          element.scrollLeft = element.scrollWidth;
+        });
+
+        const atEnd = await moving(4000);
+
+        check(atEnd.length === 0, `${layout}: at its end, the row of Corsicamons still moves at ${String(width)}`);
+      }
+
+      const tvWidth = (await home.locator('[data-slot="home-hero-tv"]').boundingBox())?.width ?? Infinity;
+
+      check(width >= 1024 || tvWidth <= 544, `${layout}: the TV is ${String(tvWidth)}px wide at ${String(width)}`);
+
+      const finale = home.locator('#launch [data-slot="home-finale"]');
+
+      const finaleColumns = await finale.evaluate(
+        (element) => getComputedStyle(element).gridTemplateColumns.split(' ').length,
+      );
+
+      check(
+        finaleColumns === (width >= 1024 ? 2 : 1) &&
+          (await finale.locator('[data-slot="home-finale-slogan"]').textContent()) === 'Approuvé par Napoléon.' &&
+          (await finale.locator('[data-slot="home-finale-portrait"] img').getAttribute('src'))?.includes(
+            'napoleon-portrait.webp',
+          ) === true,
+        layout + ': closing finale split, slogan or portrait at ' + String(width),
+      );
+
+      const smallPrint = await finale.locator('[data-slot="home-finale-footer"]').evaluate((footer) => {
+        const meta = footer.querySelector('[data-slot="home-finale-meta"]')?.getBoundingClientRect();
+        const slogan = footer.querySelector('[data-slot="home-finale-slogan"]')?.getBoundingClientRect();
+
+        const dangling = [...footer.querySelectorAll('[data-slot="home-finale-dot"]')].filter((dot) => {
+          const before = dot.previousElementSibling?.getBoundingClientRect();
+          const after = dot.nextElementSibling?.getBoundingClientRect();
+
+          return (after?.top ?? 0) >= (before?.bottom ?? 0) && dot.getBoundingClientRect().width > 0.5;
+        });
+
+        return { dangling: dangling.length, ownLine: (slogan?.top ?? 0) >= (meta?.bottom ?? Infinity) };
+      });
+
+      check(
+        smallPrint.dangling === 0 && smallPrint.ownLine,
+        `${layout}: a dot ends a line, or the slogan shares one at ${String(width)} (${JSON.stringify(smallPrint)})`,
+      );
+
+      // At the page's end, Napoleon's portrait fills the black band's full height cleanly with room for the copy.
+      if (width >= 1024 && height >= 700) {
+        await home.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+
+        const end = await settled(home, () =>
+          home.evaluate(() => {
+            const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
+            const launch = box('#launch');
+            const portrait = box('[data-slot="home-finale-portrait"] img');
+
+            return {
+              headGap: Math.abs((portrait?.top ?? 0) - (launch?.top ?? 0)),
+              left: portrait?.left ?? -1,
+              room: (box('[data-slot="home-finale-content"]')?.left ?? 0) - (portrait?.right ?? 0),
+            };
+          }),
+        );
+
+        check(
+          end.headGap <= 2 && end.left >= 0 && end.room >= 0,
+          `${layout}: the closing band portrait does not align cleanly at ${String(width)} (${JSON.stringify(end)})`,
+        );
+      }
+
+      // Desktop pointer keeps the music toggle mounted even when the browser window is resized narrow.
+      check(
+        (await bgmToggle.count()) === 1 &&
+          (await bgmToggle.isVisible()) &&
+          (await home.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)),
+        layout + ': unexpected tracker, sound toggle or overflow at ' + String(width),
+      );
 
       check(
         bottom !== null && bottom.y + bottom.height <= height,
         `/: ${layout}: the button ends at ${String(Math.round((bottom?.y ?? 0) + (bottom?.height ?? 0)))} on a ${String(width)}×${String(height)} screen`,
+      );
+
+      check(
+        (await home.locator('[data-slot="home-cta-mascot"] img').count()) === 1 &&
+          (await home.locator('[data-slot="home-cta-highlights"] li').count()) === 4 &&
+          (width >= 1024 || (await home.locator('[data-slot="home-cta-highlights"]').isHidden())),
+        layout + ': hero CTA mascot or highlights at ' + String(width),
       );
     }
 
     await home.close();
   }
 
-  const compact = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const compact = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
+  const audioRequests: string[] = [];
+
+  compact.on('request', (request) => {
+    if (request.url().includes('/audio/')) audioRequests.push(request.url());
+  });
   await compact.goto(`${base}/`, { waitUntil: 'networkidle' });
+  check(
+    audioRequests.length === 0 && (await compact.locator('[data-slot="home-bgm-toggle"]').count()) === 0,
+    `/: mobile downloaded audio or rendered music toggle (${JSON.stringify(audioRequests)})`,
+  );
+
+  const chip = compact.locator('[data-slot="dialogue-chip"]').first();
+  // Not the page's last bubble: that one belongs to a Corsicamon who walks at its end, out of the screen.
+  const bubble = compact.locator('[data-slot="dialogue-bubble"] [data-slot="corsicamon-bubble"]');
+  const count = compact.locator('[data-slot="dialogue-count"]');
+
+  await chip.press('ArrowLeft');
+  check(
+    await compact
+      .locator('[data-slot="dialogue-chip"]')
+      .last()
+      .evaluate((last) => {
+        const rail = last.parentElement?.getBoundingClientRect();
+        const bounds = last.getBoundingClientRect();
+
+        return (
+          document.activeElement === last &&
+          rail !== undefined &&
+          bounds.left >= rail.left - 1 &&
+          bounds.right <= rail.right + 1
+        );
+      }),
+    '/: wrapping left focuses a character outside the visible row',
+  );
+  await compact.keyboard.press('ArrowRight');
+  await chip.tap();
+  await compact.locator('[data-slot="dialogue-next"]').tap();
+
+  const second = await until(compact, async () => (await count.textContent())?.startsWith('2/') === true);
+
+  // On its picture too, away from the bubble that covers its lower edge.
+  await compact.locator('[data-slot="dialogue-card"] [data-slot="dialogue-frame"]').tap({ position: { x: 60, y: 40 } });
+  check(
+    await until(compact, async () => (await count.textContent())?.startsWith('3/') === true),
+    `/: on a phone, a tap on a Corsicamon does not go to its next line (${String(await count.textContent())})`,
+  );
+
+  const box = await bubble.boundingBox();
+
+  await compact.touchscreen.tap((box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) - 12);
+  await frames(compact);
+  check(second, '/: on a phone, the arrow does not go to a Corsicamon’s next line');
+  check(
+    audioRequests.some((url) => url.includes('bubble')),
+    `/: on a phone, a Corsicamon speaks without its sound (${JSON.stringify(audioRequests)})`,
+  );
+  check((await count.count()) === 1, '/: on a phone, a tap on a Corsicamon’s bubble closes it');
+  await compact.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
   await compact.locator('[data-slot="navbar-toggle"]').click();
 
   const mobile = await compact.evaluate(() => {
@@ -2230,6 +2870,13 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   const moving = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
   await moving.goto(`${base}/`, { waitUntil: 'networkidle' });
+  await moving.waitForSelector('[data-slot="corsicamon-parade"]', { state: 'attached' });
+  await moving.waitForTimeout(4000);
+  check(
+    (await moving.locator('[data-slot="corsicamon-walk"]').count()) === 0,
+    '/: a Corsicamon walks before the closing band is in view',
+  );
+  await moving.locator('#launch').scrollIntoViewIfNeeded();
   await moving.waitForFunction(
     () => document.querySelector('[data-slot="corsicamon-parade"] [data-slot="corsicamon-walk"]') !== null,
   );
@@ -2267,6 +2914,617 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
     (start.right <= 0 && end.left >= screen) || (start.left >= screen && end.right <= 0),
     `/: after a zoom out, a walker crosses from ${JSON.stringify(start)} to ${JSON.stringify(end)} on a ${String(screen)}px screen`,
   );
+  const cta = moving.locator('#intro [data-slot="call-to-action-button"]').first();
+  const mascot = moving.locator('[data-slot="home-cta-mascot"]');
+
+  // Without music, it wobbles under the pointer as the logo does; its top is clear of the button.
+  // Forced: with music it dances, and Playwright would wait for it to stand still.
+  await mascot.hover({ position: { x: 60, y: 40 }, force: true });
+  check(
+    await mascot.evaluate(
+      async (element) =>
+        new Promise<boolean>((resolve) => {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              resolve('dancing' in element.dataset || element.getAnimations().length > 0);
+            });
+          });
+        }),
+    ),
+    '/: the mascot behind the first button does not wobble under the pointer',
+  );
+
+  await moving.emulateMedia({ colorScheme: 'dark' });
+  await cta.hover();
+  await moving.waitForSelector('[data-slot="sunburst"][data-active]', { state: 'attached' });
+  await moving.locator('[data-slot="home-cta-bubble"]').first().waitFor();
+
+  // Sample both rounds on a shared clock, including the wrap where two labels share a corner.
+  const flights = await moving.evaluate(() => {
+    const button = document.querySelector('#intro [data-slot="call-to-action-button"]');
+    const tv = document.querySelector('[data-slot="home-hero-tv"]');
+    const labels = [...document.querySelectorAll('[data-slot="home-cta-bubble"]')];
+
+    if (!button || !tv || labels.length !== 8) return null;
+
+    const middle = button.getBoundingClientRect();
+    const edge = tv.getBoundingClientRect().right;
+    const animations = labels.flatMap((label) => label.getAnimations());
+    const duration = Number(animations[0]?.effect?.getComputedTiming().duration);
+    let gap = Infinity;
+
+    for (const animation of animations) animation.pause();
+
+    for (let frame = 0; frame < 192; frame += 1) {
+      for (const animation of animations) animation.currentTime = duration * (1 + frame / 192);
+
+      const boxes: DOMRect[] = [];
+
+      for (const label of labels) {
+        const box = label.getBoundingClientRect();
+
+        if (Number(getComputedStyle(label).opacity) === 0) continue;
+
+        gap = Math.min(gap, box.left - edge, innerWidth - box.right);
+
+        for (const other of boxes) {
+          gap = Math.min(
+            gap,
+            Math.max(box.left - other.right, other.left - box.right, box.top - other.bottom, other.top - box.bottom),
+          );
+        }
+
+        boxes.push(box);
+      }
+    }
+
+    const routes = labels.map((label) => {
+      const timeline = label.getAnimations();
+      const delay = Number(timeline[0]?.effect?.getComputedTiming().delay);
+
+      const at = (step: number) => {
+        for (const animation of timeline) animation.currentTime = duration + delay + duration * step;
+
+        const box = label.getBoundingClientRect();
+
+        return {
+          x: box.x + box.width / 2 - middle.x - middle.width / 2,
+          y: box.y + box.height / 2 - middle.y - middle.height / 2,
+          opacity: Number(getComputedStyle(label).opacity),
+        };
+      };
+
+      // Sample just inside the new iteration to avoid rounding back to the last frame.
+      const start = at(0.001);
+      const peak = at(0.05);
+      const fading = at(0.17);
+      const overlap = at(0.52);
+      const end = at(0.57);
+      const stops = [start, at(0.1), at(0.22), at(0.4)];
+      const [a = 0, b = 0, c = 0, d = 0] = stops.map(({ x }) => Math.abs(x));
+      const heights = stops.map(({ y }) => Math.abs(y));
+      const across = a - b + (c - b) + (c - d);
+
+      return {
+        delay,
+        quadrant: Math.floor(((Math.atan2(start.y, start.x) + Math.PI) / (Math.PI / 2)) % 4),
+        // An "S" on its side: in, back out, in again, always nearer the button's height, and far wider than high.
+        turns:
+          a > b + 40 &&
+          c > b + 40 &&
+          c > d + 40 &&
+          heights.every((height, i) => i === 0 || height < (heights[i - 1] ?? 0)) &&
+          across > 3 * ((heights[0] ?? 0) - (heights[3] ?? 0)),
+        offsets: stops.map(({ x, y }) => `${String(Math.round(x))}/${String(Math.round(y))}`).join(','),
+        inward: Math.abs(start.x) > 200 && Math.hypot(end.x, end.y) < 32,
+        fades: peak.opacity === 1 && fading.opacity < 0.6 && overlap.opacity > 0 && overlap.opacity < 0.5,
+      };
+    });
+
+    for (const animation of animations) {
+      animation.currentTime = 0;
+      animation.play();
+    }
+
+    return { gap, duration, routes };
+  });
+
+  check(
+    flights !== null &&
+      flights.gap > 0 &&
+      flights.duration / 8 >= 1500 &&
+      new Set(flights.routes.map(({ offsets }) => offsets)).size === 8 &&
+      flights.routes.every(
+        ({ delay, quadrant, turns, inward, fades }, i) =>
+          Math.abs(delay - (i * flights.duration) / 8) < 1 && quadrant === i % 4 && turns && inward && fades,
+      ),
+    `/: CTA labels touch or lose their staggered curves (${JSON.stringify(flights)})`,
+  );
+
+  // Every button of the page swells by itself while nobody uses it.
+  await moving.mouse.move(2, 2);
+
+  const swells = await moving.evaluate(async () => {
+    const buttons = [...document.querySelectorAll('main [data-slot="call-to-action-button"]')];
+    const seen = new Set<Element>();
+    const until = performance.now() + 8000;
+
+    while (seen.size < buttons.length && performance.now() < until) {
+      await new Promise(requestAnimationFrame);
+
+      for (const button of buttons) {
+        if (Number.parseFloat(getComputedStyle(button).scale) > 1.08) seen.add(button);
+      }
+    }
+
+    return `${String(seen.size)}/${String(buttons.length)}`;
+  });
+
+  check(swells === '3/3', `/: ${swells} of the page’s buttons swell at rest`);
+
+  // One sunburst, the button's own: a second one behind the page crossed its rays.
+  const bursts = await moving.evaluate(() =>
+    [...document.querySelectorAll('*')]
+      .filter((element) => getComputedStyle(element).backgroundImage.includes('conic-gradient'))
+      .map((element) => ({
+        slot: element.getAttribute('data-slot'),
+        mask: getComputedStyle(element.parentElement ?? element).maskImage,
+      })),
+  );
+
+  check(
+    bursts.length === 1 && bursts[0]?.slot === 'sunburst' && !bursts[0].mask.includes('napoleon-silhouette.webp'),
+    `/: hero CTA sunburst should not carry Napoleon’s silhouette (${JSON.stringify(bursts)})`,
+  );
+
+  await moving.mouse.move(10, 10);
+  await moving.waitForSelector('[data-slot="home-cta-stage"][data-active="false"]', { state: 'attached' });
+
+  const aiCta = moving.locator('#ai [data-slot="call-to-action-button"]').first();
+
+  await aiCta.scrollIntoViewIfNeeded();
+  await aiCta.hover();
+  await moving.waitForSelector('body[data-sunburst-silhouette="napoleon"]');
+
+  const aiMask = await moving.evaluate(() => {
+    const viewport = document.querySelector('[data-slot="sunburst-viewport"]');
+
+    return viewport ? getComputedStyle(viewport).maskImage : '';
+  });
+
+  check(
+    aiMask.includes('napoleon-silhouette.webp'),
+    `/: AI section CTA sunburst is not cut by Napoleon’s silhouette (${aiMask})`,
+  );
+  await moving.mouse.move(10, 10);
+  const dialogueSection = moving.locator('#customize > [data-slot="home-dialogue"]');
+
+  await dialogueSection.scrollIntoViewIfNeeded();
+  const firstPanel = dialogueSection.locator('[data-slot="dialogue-panel"]').first();
+  const secondPanel = dialogueSection.locator('[data-slot="dialogue-panel"]').nth(1);
+  const line = dialogueSection.locator('[data-slot="dialogue-bubble"] p');
+
+  const faces = async () =>
+    dialogueSection
+      .locator('[data-slot="dialogue-panel"] [data-slot="dialogue-sprite"]:not([data-waiting])')
+      .evaluateAll((sprites) => sprites.map((sprite) => sprite.getAttribute('src')));
+
+  const facesOnArrival = await faces();
+
+  await firstPanel.click();
+  const firstLine = await line.textContent();
+
+  await firstPanel.click();
+  const nextLine = await line.textContent();
+
+  await secondPanel.click();
+  await moving.waitForSelector('[data-slot="dialogue-panel"][data-active="true"]:nth-child(2)');
+
+  // Its lines go round: after the last comes the first.
+  const count = secondPanel.locator('[data-slot="dialogue-count"]');
+  const counts = [await count.textContent()];
+
+  for (let press = 0; press < 4; press += 1) {
+    await secondPanel.click();
+    counts.push(await count.textContent());
+  }
+
+  check(
+    counts.join(' ') === '1/4 2/4 3/4 4/4 1/4',
+    `/: a character’s lines do not go back to the first after the last (${counts.join(' ')})`,
+  );
+
+  // Left alone, it goes on by itself, on the same character, and moves meanwhile.
+  await secondPanel.locator('[data-slot="dialogue-count"]', { hasText: '2/4' }).waitFor();
+
+  const acting = await dialogueSection.evaluate((section) =>
+    ['[data-active="true"] [data-slot="dialogue-sprite"]', '[data-slot="dialogue-bubble-inner"]'].every(
+      (part) => (section.querySelector(part)?.getAnimations().length ?? 0) > 0,
+    ),
+  );
+
+  check(acting, '/: the character speaking, or its bubble, stands still');
+
+  // A character fills its panel, open or not: a short one used to leave the lower half empty.
+  const filled = await dialogueSection.locator('[data-slot="dialogue-frame"]').evaluateAll((frames) =>
+    frames.every((frame) => {
+      const sprite = frame.querySelector('img:not([data-waiting])');
+
+      if (!(sprite instanceof HTMLImageElement)) return false;
+
+      const eyes = Number(getComputedStyle(sprite).getPropertyValue('--eye-y'));
+      const eyeLine = sprite.offsetTop + sprite.offsetHeight * eyes;
+
+      return (
+        Math.abs(eyeLine - frame.clientHeight * 0.38) <= 1 &&
+        sprite.offsetTop <= 0 &&
+        sprite.offsetTop + sprite.offsetHeight >= frame.clientHeight &&
+        sprite.offsetWidth >= frame.clientWidth
+      );
+    }),
+  );
+
+  check(
+    firstLine !== nextLine && filled,
+    `/: the dialogue strip does not move to its next line, or a portrait is misaligned (${String(firstLine)} → ${String(nextLine)}, ${String(filled)})`,
+  );
+
+  // The step's own heading is empty space: a press there closes the open character.
+  const heightOf = async () => dialogueSection.evaluate((section) => section.getBoundingClientRect().height);
+  const openHeight = await heightOf();
+
+  // Its bubble once vanished at once: the page below jumped. Read halfway through, whatever the machine's speed.
+  const halfway = dialogueSection.evaluate(async (section, limit) => {
+    const deadline = performance.now() + limit;
+
+    while (section.querySelector('[data-slot="dialogue-panel"][data-active="true"]') !== null) {
+      if (performance.now() >= deadline) throw new Error('The active character did not close');
+
+      await new Promise(requestAnimationFrame);
+    }
+
+    const bubble = section.querySelector('[data-slot="dialogue-bubble"]');
+
+    for (const motion of bubble?.getAnimations() ?? []) {
+      motion.pause();
+      motion.currentTime = Number(motion.effect?.getComputedTiming().duration) / 2;
+    }
+
+    const { height } = section.getBoundingClientRect();
+
+    const face = section
+      .querySelector('[data-slot="dialogue-panel"]:nth-child(2) [data-slot="dialogue-sprite"]:not([data-waiting])')
+      ?.getAttribute('src');
+
+    for (const motion of bubble?.getAnimations() ?? []) motion.play();
+
+    return { height, face };
+  }, DEADLINE);
+
+  const speakingFace = (await faces())[1];
+
+  await moving.locator('#customize h2').click();
+  const { height: closing, face: closingFace } = await halfway;
+
+  check(
+    closingFace === speakingFace && speakingFace !== facesOnArrival[1],
+    `/: a character changes face before its panel is closed (${String(speakingFace)} → ${String(closingFace)})`,
+  );
+
+  await dialogueSection.locator('[data-slot="dialogue-bubble"]').waitFor({ state: 'detached' });
+  const closedHeight = await heightOf();
+
+  check(
+    closing < openHeight && closing > closedHeight,
+    `/: closing a character makes the page jump (${[openHeight, closing, closedHeight].map(Math.round).join(' → ')})`,
+  );
+  check(
+    (await dialogueSection.locator('[data-slot="dialogue-panel"][data-active="true"]').count()) === 0,
+    '/: a press outside the characters leaves one open',
+  );
+
+  // Closed, every character is as on arrival, whatever it said; opened again, the last one goes on from its line.
+  const facesOnceClosed = await faces();
+
+  await secondPanel.click();
+  const resumed = await count.textContent();
+
+  await moving.locator('#customize h2').click();
+  await dialogueSection.locator('[data-slot="dialogue-bubble"]').waitFor({ state: 'detached' });
+  check(
+    facesOnArrival.length === 8 && facesOnceClosed.join(' ') === facesOnArrival.join(' ') && resumed !== '1/4',
+    `/: a closed character keeps the face of its last line, or starts over (${String(resumed)}, ${facesOnceClosed.join(' ')})`,
+  );
+
+  // Casu Martzu's third line has the picture of its first. Closed there, it once jumped sideways after its panel had
+  // closed: the picture has to slide as the panel shrinks, for as long.
+  const fourthPanel = dialogueSection.locator('[data-slot="dialogue-panel"]').nth(3);
+
+  for (let press = 0; press < 3; press += 1) await fourthPanel.click();
+
+  const thirdLine = await fourthPanel.locator('[data-slot="dialogue-count"]').textContent();
+
+  const sliding = fourthPanel.evaluate(async (panel, limit) => {
+    const deadline = performance.now() + limit;
+
+    while (panel.getAttribute('data-active') === 'true') {
+      if (performance.now() >= deadline) throw new Error('The fourth character did not close');
+
+      await new Promise(requestAnimationFrame);
+    }
+
+    const lasting = (element: Element | null, property: string) =>
+      element
+        ?.getAnimations()
+        .find(
+          ({ effect }) => effect instanceof KeyframeEffect && effect.getKeyframes().some((frame) => property in frame),
+        )
+        ?.effect?.getComputedTiming().duration;
+
+    return {
+      // Its own share of the width stays: the others take theirs back.
+      panel: lasting(panel.nextElementSibling, 'flexGrow'),
+      picture: lasting(panel.querySelector('[data-slot="dialogue-sprite"]:not([data-waiting])'), 'transform'),
+    };
+  }, DEADLINE);
+
+  await moving.locator('#customize h2').click();
+  const slide = await sliding;
+
+  await dialogueSection.locator('[data-slot="dialogue-bubble"]').waitFor({ state: 'detached' });
+  check(
+    thirdLine === '3/4' && slide.panel !== undefined && slide.picture === slide.panel,
+    `/: a character closed on its first picture jumps to its place after its panel (${String(thirdLine)}, ${JSON.stringify(slide)})`,
+  );
+
+  const promptsSection = moving.locator('#ai > [data-slot="home-prompts"]');
+
+  const promptText = promptsSection.locator(
+    '[data-slot="prompts-card"]:not([inert]) > [data-slot="code-block"] > [data-slot="code-block-pre"]',
+  );
+
+  await promptsSection.scrollIntoViewIfNeeded();
+  const unnamedPrompt = await promptText.textContent();
+
+  await promptsSection.getByLabel('Le nom de votre site').fill('Cœur Été');
+  const namedPrompt = await promptText.textContent();
+
+  // One block leaves on a side as the other comes from the other, and the buttons stay under the pointer.
+  const swipe = await promptsSection.evaluate(async (section) => {
+    const stage = section.querySelector('[data-slot="prompts-stage"]');
+    const choice = section.querySelector('[data-slot="prompts-choice"]');
+
+    // The one that comes, or stays, first.
+    const blocks = () =>
+      [...(stage?.querySelectorAll<HTMLElement>('[data-slot="prompts-card"]') ?? [])].sort(
+        (one, other) => Number(one.inert) - Number(other.inert),
+      );
+
+    const boxOf = (element?: Element | null) => element?.getBoundingClientRect() ?? new DOMRect(NaN, NaN, NaN, NaN);
+    const middle = (element?: Element | null) => boxOf(element).top + boxOf(element).height / 2;
+    const page = () => [window.scrollY, boxOf(choice).top].join();
+    const [read] = blocks();
+    // The card is as high as the choices: its block has the size that is seen.
+    const heightOf = (card?: HTMLElement) => card?.querySelector<HTMLElement>('[data-slot="code-block"]')?.offsetHeight;
+    const before = heightOf(read);
+    const placed = page();
+
+    section.querySelector<HTMLElement>('[data-slot="prompts-option"]:last-child')?.click();
+    await new Promise(requestAnimationFrame);
+
+    const motions = stage?.getAnimations({ subtree: true }) ?? [];
+
+    // Halfway through, whatever the machine's speed.
+    for (const motion of motions) {
+      motion.pause();
+      motion.currentTime = Number(motion.effect?.getComputedTiming().duration) / 2;
+    }
+
+    const [comes, leaves] = blocks();
+    const passing = leaves !== undefined && boxOf(leaves).right < boxOf(comes).left;
+    // Once cut at the sides of its cell, it goes behind the choices.
+    const cut = [stage, section].some((one) => one !== null && getComputedStyle(one).overflowX !== 'visible');
+
+    // It melts away there: what is masked ends within the choices, never past them, and before the screen's edge.
+    const melts =
+      stage !== null &&
+      getComputedStyle(stage).maskImage.includes('gradient') &&
+      boxOf(stage).left > boxOf(choice).left + 40 &&
+      boxOf(stage).left < boxOf(choice).right - 40 &&
+      boxOf(stage).right <= document.documentElement.clientWidth;
+
+    const under = section.querySelector('[data-slot="prompts-option"]')?.getBoundingClientRect();
+
+    const over =
+      under !== undefined &&
+      document.elementFromPoint(under.right - 8, under.top + under.height / 2)?.closest('[data-slot="prompts-option"]');
+
+    const behind = !cut && melts && under !== undefined && boxOf(leaves).left < under.right && Boolean(over);
+
+    // Tilted the way each goes, as a card is.
+    const tilts = [leaves, comes].map((card) => {
+      const { a, b } = new DOMMatrix(card ? getComputedStyle(card).transform : 'none');
+
+      return Math.round((Math.atan2(b, a) * 180) / Math.PI);
+    });
+
+    const sizes = [before, heightOf(leaves), heightOf(comes)].map((size) => size ?? NaN);
+    const still = page() === placed;
+
+    for (const motion of motions) motion.finish();
+
+    // Out, it once flashed back in its place before it was removed.
+    const gone = leaves === undefined || Number(getComputedStyle(leaves).opacity) === 0;
+    const deadline = performance.now() + 2000;
+
+    while (blocks().length > 1 && performance.now() < deadline) await new Promise(requestAnimationFrame);
+
+    return {
+      passing,
+      still: still && page() === placed,
+      gone,
+      behind,
+      tilts,
+      same: read === leaves,
+      sizes: [...sizes, heightOf(blocks()[0]) ?? NaN],
+      left: blocks().length,
+      offCenter: Math.round(Math.abs(middle(blocks()[0]) - middle(choice))),
+    };
+  });
+
+  check(
+    swipe.passing &&
+      swipe.gone &&
+      swipe.behind &&
+      swipe.same &&
+      (swipe.tilts[0] ?? 0) < 0 &&
+      (swipe.tilts[1] ?? 0) > 0 &&
+      swipe.left === 1 &&
+      swipe.sizes[0] === swipe.sizes[1] &&
+      swipe.sizes[2] === swipe.sizes[3] &&
+      (swipe.sizes[3] ?? NaN) < (swipe.sizes[0] ?? NaN),
+    `/: a prompt does not swipe to the next, each at its size (${JSON.stringify(swipe)})`,
+  );
+  check(swipe.still, '/: choosing another prompt moves its button, or scrolls the page');
+  check(swipe.offCenter <= 1, `/: the shortest prompt is ${String(swipe.offCenter)}px off the middle of the choices`);
+
+  // The scroll once locked meanwhile snapped the page back: it stays the reader's, even from one choice to the next.
+  await moving.mouse.move(700, 400);
+
+  const scrolled = promptsSection.evaluate(async (section) => {
+    const options = section.querySelectorAll<HTMLElement>('[data-slot="prompts-option"]');
+    const start = window.scrollY;
+    const from = performance.now();
+    let last = start;
+    let sentBack = 0;
+
+    options[0]?.click();
+
+    for (let again = false; performance.now() - from < 1500; last = window.scrollY) {
+      if (!again && performance.now() - from > 300) {
+        again = true;
+        options[options.length - 1]?.click();
+      }
+
+      await new Promise(requestAnimationFrame);
+      sentBack = Math.max(sentBack, last - window.scrollY);
+    }
+
+    return { moved: last - start, sentBack };
+  });
+
+  for (let turn = 0; turn < 6; turn += 1) {
+    await moving.mouse.wheel(0, 20);
+    await moving.waitForTimeout(80);
+  }
+
+  const { moved, sentBack } = await scrolled;
+
+  check(
+    moved === 120 && sentBack === 0,
+    `/: choosing prompts holds the page's scroll or sends it back (${String(moved)}, ${String(sentBack)})`,
+  );
+
+  await moving.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
+  await promptsSection.getByRole('button', { name: 'Copier le texte' }).click();
+  await promptsSection.locator('[data-slot="code-block-copy"][data-state="copied"]').waitFor();
+  const copied = await moving.evaluate(async () => navigator.clipboard.readText());
+
+  check(
+    unnamedPrompt?.includes('@latest votre-site -- ') === true &&
+      namedPrompt?.includes('«\u00a0Cœur Été\u00a0»') === true &&
+      copied === 'npm create -y figatellultimate@latest coeur-ete -- --locales fr --yes',
+    `/: the prompts do not take the site’s name, or the copied command is wrong (${String(namedPrompt)}, ${copied})`,
+  );
+
+  await moving.locator('#ai > [data-slot="home-ai-ready"]').scrollIntoViewIfNeeded();
+
+  const initialVerb = await moving.locator('[data-slot="ai-ready-verb"][data-state="active"]').textContent();
+
+  // The streamer's face, round in the chat's corner, opens into the whole picture and goes back.
+  const camera = moving.locator('[data-slot="ai-ready-camera"]');
+  const picture = moving.locator('[data-slot="ai-ready-picture"]');
+  const widthOf = async () => Math.round((await settled(moving, () => picture.boundingBox()))?.width ?? 0);
+  const small = await widthOf();
+
+  await camera.hover();
+  const whole = await widthOf();
+
+  await moving.mouse.move(0, 0);
+  const back = await widthOf();
+  const words = await moving.locator('[data-slot="ai-chat-box"]').boundingBox();
+  const face = await camera.boundingBox();
+
+  check(
+    whole > small * 1.4 && back === small && (face?.y ?? 0) + (face?.height ?? 0) < (words?.y ?? 0),
+    `/: the face in the chat does not open, close, or hides the box (${JSON.stringify({ small, whole, back })})`,
+  );
+
+  const slotBefore = await moving.locator('[data-slot="ai-ready-slot"]').boundingBox();
+
+  await moving.waitForFunction((verb) => {
+    const active = document.querySelector('[data-slot="ai-ready-verb"][data-state="active"]')?.textContent;
+
+    return active !== undefined && active !== verb;
+  }, initialVerb);
+  const slotAfter = await moving.locator('[data-slot="ai-ready-slot"]').boundingBox();
+
+  check(
+    slotBefore !== null &&
+      slotAfter !== null &&
+      Math.abs(slotBefore.width - slotAfter.width) <= 0.5 &&
+      Math.abs(slotBefore.height - slotAfter.height) <= 0.5,
+    `/: AI-ready verb slot shifted size during rotation (${JSON.stringify(slotBefore)} → ${JSON.stringify(slotAfter)})`,
+  );
+  // The pretend chat types, sends and answers, always as tall, and goes on under the pointer.
+  const chat = moving.locator('[data-slot="home-ai-chat"]');
+
+  await chat.scrollIntoViewIfNeeded();
+  const chatHeight = (await chat.boundingBox())?.height;
+
+  await chat.locator('[data-slot="ai-chat-send"][data-ready="true"]').waitFor();
+  await chat.locator('[data-slot="ai-chat-box"]').hover();
+  const typed = await chat.textContent();
+
+  const goesOn = await until(moving, async () => (await chat.textContent()) !== typed);
+
+  await moving.mouse.move(0, 0);
+  await chat.locator('[data-slot="ai-chat-line"][data-live="true"]').first().waitFor();
+
+  const margins = await chat.evaluate((box) => {
+    const thread = box.querySelector('[data-slot="ai-chat-list"]')?.getBoundingClientRect();
+    const { left, right } = box.getBoundingClientRect();
+
+    return [Math.round((thread?.left ?? 0) - left), Math.round(right - (thread?.right ?? 0))];
+  });
+
+  check(margins[0] === margins[1], `/: the pretend chat’s messages are not centered (${margins.join(' and ')} px)`);
+  check(
+    goesOn && (await chat.boundingBox())?.height === chatHeight,
+    '/: the pretend chat stops under the pointer, or changes height',
+  );
+  await chat.locator('[data-slot="ai-chat-exchange"][data-last="true"] [data-slot="ai-word"]').first().hover();
+  check(
+    await chat.locator('[data-slot="ai-word"]:hover [data-slot="ai-critter"]').first().isVisible(),
+    '/: a loud word of the pretend chat has no effect under the pointer',
+  );
+  await moving.mouse.move(0, 0);
+  await moving.waitForTimeout(100);
+  check(
+    await chat
+      .locator('[data-slot="ai-word-effect"]')
+      .evaluateAll((effects) => effects.some((effect) => getComputedStyle(effect).visibility === 'visible')),
+    '/: a loud word’s effect is cut short when the pointer leaves',
+  );
+
+  await moving.locator('#launch [data-slot="home-finale"]').scrollIntoViewIfNeeded();
+  await moving.waitForSelector('#launch [data-slot="home-finale"][data-confetti-fired="true"]');
+  await moving.waitForSelector('[data-slot="confetti"]', { state: 'attached' });
+  await moving.waitForFunction(() => {
+    const img = document.querySelector('#launch [data-slot="home-finale-portrait"] img');
+
+    return img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0;
+  });
   await moving.close();
 
   const still = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
@@ -2275,11 +3533,825 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   await still.waitForFunction(
     () => document.querySelector('[data-slot="corsicamon-parade"]')?.getAttribute('data-motion') === 'reduce',
   );
+  await still.locator('#launch [data-slot="home-finale"]').scrollIntoViewIfNeeded();
   check(
-    (await still.locator('[data-slot="corsicamon-walk"]').count()) === 0,
-    '/: a Corsicamon walks for a reader who asks for less motion',
+    (await still.locator('[data-slot="corsicamon-walk"]').count()) === 0 &&
+      (await still.locator('[data-slot="ai-ready-slot"]').count()) === 0 &&
+      (await still.locator('#ai-ready-title').textContent()) === 'Swarm-moi ça comme xQc' &&
+      (await still.locator('#launch [data-slot="home-finale"]').getAttribute('data-confetti-fired')) === 'false' &&
+      (await still.locator('[data-slot="sunburst"]').count()) === 0 &&
+      (await still.locator('[data-slot="home-cta-highlights"] li').count()) === 4,
+    '/: a Corsicamon walks, AI-ready verbs rotate, closing confetti fired or hero sunburst renders for a reader who asks for less motion',
   );
   await still.close();
+});
+
+// On a large screen, the closing band once stopped short: the questions still showed above it at the end of the page.
+scenario('Content', 'The closing band fills the end of the page', async (browser) => {
+  const page = await browser.newPage();
+
+  for (const [width, height] of [
+    [1440, 900],
+    [1920, 1080],
+    [2560, 1440],
+    [3440, 1440],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+
+    const top = async () =>
+      page.evaluate(() => {
+        window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+
+        return Math.round(document.querySelector('#launch')?.getBoundingClientRect().top ?? NaN);
+      });
+
+    // The step bar, 54 pixels high, covers what is left.
+    check(
+      await until(page, async () => (await top()) <= 54),
+      `/: at the end of the page, ${String(await top())}px show above the closing band at ${String(width)} × ${String(height)}`,
+    );
+  }
+
+  await page.close();
+});
+
+// The button that slides under a still pointer once loaded and played its full-screen confetti in the middle of the scroll.
+scenario('Effects', 'Scrolling past the call to action starts no confetti', async (browser) => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+
+  await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+
+  const button = page.locator('#ai [data-slot="call-to-action-button"]');
+  const confetti = page.locator('[data-slot="confetti-viewport"]');
+
+  await button.evaluate((one) => {
+    window.scrollTo({ top: one.getBoundingClientRect().top + window.scrollY - 850, behavior: 'instant' });
+    one.addEventListener('pointerenter', () => {
+      one.setAttribute('data-entered', '');
+    });
+  });
+  await page.mouse.move(720, 450);
+
+  for (let turn = 0; turn < 40; turn += 1) {
+    await page.mouse.wheel(0, 20);
+    await page.waitForTimeout(16);
+  }
+
+  const entered = await button.evaluate((one) => one.hasAttribute('data-entered'));
+  const onTheWay = await confetti.count();
+
+  await button.hover();
+
+  const asked = await until(page, async () => (await confetti.count()) > 0);
+
+  check(
+    entered && onTheWay === 0 && asked,
+    `/: the confetti plays as the page scrolls, or not on a real hover (${JSON.stringify({ entered, onTheWay, asked })})`,
+  );
+  await page.close();
+});
+
+// The chat's lines slide up as others come. The browser once followed one of them, and the page went up by itself.
+scenario('Effects', 'The pretend chat leaves the page where it is', async (browser) => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+
+  await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+
+  const seen = await page.evaluate(async () => {
+    const list = document.querySelector('[data-slot="ai-chat-list"]');
+    const prompts = document.querySelector('[data-slot="home-prompts"]');
+
+    if (!list || !prompts) return null;
+
+    // The end of the chat above, what follows it below.
+    window.scrollTo({ top: window.scrollY + prompts.getBoundingClientRect().top - 300, behavior: 'instant' });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    const start = window.scrollY;
+    const deadline = performance.now() + 20_000;
+    const heights = new Set<number>();
+    let moved = 0;
+
+    // Long enough for several lines to come.
+    while (heights.size < 6 && performance.now() < deadline) {
+      await new Promise(requestAnimationFrame);
+      heights.add(Math.round(list.getBoundingClientRect().height));
+      moved = Math.max(moved, Math.abs(window.scrollY - start));
+    }
+
+    return { heights: heights.size, moved };
+  });
+
+  check(
+    seen !== null && seen.heights >= 6 && seen.moved < 1,
+    `/: the pretend chat scrolls the page (${JSON.stringify(seen)})`,
+  );
+  await page.close();
+});
+
+// The TV's clip, playing as the reader goes to another page, was cut dead too: its tape gives up in about a second.
+scenario('Effects', 'The TV clip dies away over the next page', async (browser) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+
+  await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+
+  const seen = await page.evaluate(async () => {
+    const tv = document.querySelector('[data-slot="home-hero-tv"]');
+    const video = tv?.querySelector('video');
+    const random = Math.random;
+    const deadline = performance.now() + 20_000;
+    const next = async () => new Promise(requestAnimationFrame);
+
+    if (!tv || !video) return null;
+
+    Math.random = () => 0;
+    tv.querySelector<HTMLElement>('[data-slot="hero-tv-standby"]')?.click();
+    Math.random = random;
+
+    while (video.currentTime < 0.4 && performance.now() < deadline) await next();
+
+    document.querySelector<HTMLElement>('[data-slot="call-to-action-button"]')?.click();
+
+    while (video.isConnected && performance.now() < deadline) await next();
+
+    const left = performance.now();
+    let slowest = 1;
+    let heardUntil = 0;
+
+    while (performance.now() - left < 3000) {
+      if (!video.paused && !video.muted) {
+        heardUntil = performance.now() - left;
+        slowest = Math.min(slowest, video.playbackRate);
+      }
+
+      await next();
+    }
+
+    return { heardUntil: Math.round(heardUntil), slowest, paused: video.paused, path: window.location.pathname };
+  });
+
+  check(
+    seen !== null &&
+      seen.path === '/docs/installation' &&
+      seen.heardUntil > 600 &&
+      seen.heardUntil < 2500 &&
+      seen.slowest < 0.5 &&
+      seen.paused,
+    `/: the TV clip is cut by a change of page, or outlives it (${JSON.stringify(seen)})`,
+  );
+  await page.close();
+});
+
+scenario('Effects', 'Card labels and a reveal interrupted by the reader', async (browser) => {
+  const page = await browser.newPage({ viewport: { width: 320, height: 844 } });
+
+  await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+  const deck = page.locator('[data-slot="home-cards"]');
+
+  for (const size of ['100%', '200%']) {
+    await page.evaluate((value) => {
+      document.documentElement.style.fontSize = value;
+    }, size);
+
+    const labels = await deck.locator('[data-slot="card-listen"]').evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const back = button.parentElement;
+
+        return (
+          button instanceof HTMLButtonElement &&
+          back !== null &&
+          button.offsetWidth <= back.clientWidth &&
+          button.scrollWidth <= button.clientWidth + 1 &&
+          button.scrollHeight <= button.clientHeight + 1 &&
+          button.offsetTop + button.offsetHeight <= back.clientHeight + 1
+        );
+      }),
+    );
+
+    check(labels.length === 16 && labels.every(Boolean), `/: clipped card label at 320px with ${size} text`);
+    const arrows = deck.locator('[data-slot="cards-arrow"]');
+
+    await arrows.last().click();
+    check(
+      await deck
+        .locator('[data-slot="cards-item"]')
+        .nth(1)
+        .evaluate((item) => !item.hasAttribute('inert')),
+      `/: next card unreachable at 320px with ${size} text`,
+    );
+    await arrows.first().click();
+  }
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.evaluate(() => localStorage.setItem('figatellultimate-home-cards', 'figatellu'));
+  await page.reload({ waitUntil: 'networkidle' });
+  const revealed = deck.locator('[data-face="front"]');
+
+  check((await revealed.count()) === 1, '/: the initial card was not restored');
+  await page.evaluate(() => {
+    const save = Storage.prototype.setItem;
+
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'figatellultimate-home-cards') throw new DOMException('Full', 'QuotaExceededError');
+
+      save.call(this, key, value);
+    };
+  });
+
+  const speaker = page.locator('[data-slot="dialogue-panel"]').nth(6);
+
+  for (let line = 0; line < 3; line += 1)
+    await speaker.evaluate((panel: HTMLElement) => {
+      panel.click();
+    });
+
+  await deck.locator('[data-slot="cards-deck"]').scrollIntoViewIfNeeded();
+  check(await until(page, async () => (await revealed.count()) === 2), '/: a full store hides a newly earned bonus');
+
+  // Interrupt the next slide at the exact frame the destination becomes interactive.
+  await deck.evaluate((section) => {
+    const observer = new MutationObserver(() => {
+      observer.disconnect();
+      section.querySelectorAll<HTMLButtonElement>('[data-slot="cards-arrow"]')[1]?.click();
+    });
+
+    observer.observe(section, { subtree: true, attributes: true, attributeFilter: ['inert'] });
+  });
+  await speaker.evaluate((panel: HTMLElement) => {
+    panel.click();
+  });
+  check(await until(page, async () => (await revealed.count()) === 3), '/: an arrow cancels an earned card');
+  check(
+    await deck
+      .locator('[data-slot="cards-item"]')
+      .nth(13)
+      .evaluate((item) => !item.hasAttribute('inert')),
+    '/: the interrupted slide ignored the arrow',
+  );
+  await page.close();
+});
+
+// Under the open character, a laptop shows the deck's title and little of its cards: the card waits to be seen.
+scenario('Effects', 'A Corsicamon gives its card', async (browser) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+
+  await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+
+  const deck = page.locator('[data-slot="home-cards"]');
+  const front = deck.locator('[data-slot="cards-item"]:not([inert])');
+  const status = deck.getByRole('status');
+  const placed = async () => deck.evaluate((section) => [window.scrollY, section.clientHeight].join());
+
+  const shows = async (title: string) =>
+    until(
+      page,
+      async () =>
+        (await front.locator('[data-face="front"]:not([data-turning]) h4').allTextContents()).join() === title,
+    );
+
+  await page.locator('#customize > h2').evaluate((heading) => {
+    heading.scrollIntoView({ block: 'start' });
+  });
+
+  const before = await placed();
+
+  // Pressed by script: when a click is tried again, Playwright scrolls, and the page seems moved by the card.
+  const hear = async (rank: number, lines: number): Promise<void> => {
+    for (let line = 0; line < lines; line += 1)
+      await page
+        .locator('[data-slot="dialogue-panel"]')
+        .nth(rank)
+        .evaluate((panel: HTMLElement) => {
+          panel.click();
+        });
+  };
+
+  await hear(6, 2);
+  check((await status.textContent()) === '', '/: a Corsicamon gives a card before its last line but one');
+  await hear(6, 1);
+  check(
+    await until(
+      page,
+      async () => (await status.textContent()) === 'Fiadone vous donne une carte bonus\u00a0: llms.txt',
+    ),
+    '/: a Corsicamon does not give its bonus with its last line but one, or gives its card too soon',
+  );
+  await hear(6, 1);
+  check(
+    await until(page, async () => (await status.textContent()) === 'Fiadone vous donne sa carte\u00a0: React'),
+    '/: an unlocked card is not announced to a screen reader',
+  );
+  check((await placed()) === before, `/: an unlocked card moves the page (${before} → ${await placed()})`);
+  await deck.locator('[data-slot="cards-deck"]').scrollIntoViewIfNeeded();
+  check(await shows('llms.txt'), '/: the bonus of an opened Corsicamon does not turn over');
+  check(await shows('React'), '/: the card of an opened Corsicamon does not turn over after its bonus');
+
+  await front.getByRole('button', { name: 'Et le week-end' }).click();
+  check(
+    (await front.locator('[data-slot="visits"] li b').allTextContents()).join() === '1,6,5,4,3',
+    '/: the component on the React card does not answer',
+  );
+
+  await hear(1, 4);
+  await deck.locator('[data-slot="cards-deck"]').scrollIntoViewIfNeeded();
+  check(await shows('À votre goût'), '/: the card of a second Corsicamon does not turn over');
+
+  // The names of the settings once trembled as the font changed: each keeps its place in all three styles.
+  const labels = async (): Promise<string> =>
+    front.locator('[data-slot="brand-sheet"]').evaluate((sheet) => {
+      const card = sheet.getBoundingClientRect();
+
+      return [...sheet.querySelectorAll('dt, dd, dd > *')]
+        .map((node) => node.getBoundingClientRect())
+        .map(({ x, y, height }) => [x - card.x, y - card.y, height].map((side) => side.toFixed(1)).join(' '))
+        .join();
+    });
+
+  const places = new Set<string>();
+
+  for (const name of ['Framboise', 'Encre', 'Sapin']) {
+    await front.getByRole('button', { name }).click();
+    places.add(await labels());
+  }
+
+  check(places.size === 1, `/: the settings move when the style changes (${[...places].join(' | ')})`);
+
+  for (let card = 0; card < 3; card += 1) await deck.getByRole('button', { name: 'Carte précédente' }).click();
+
+  await front.getByRole('button', { name: 'Écouter Prisuttu' }).click();
+  check(
+    (await page.evaluate(() => document.activeElement?.textContent ?? '')).startsWith('Prisuttu'),
+    '/: a secret card does not lead to its Corsicamon',
+  );
+
+  // Its top once stopped at the screen's own, under the bar of the steps.
+  const isClear = async (): Promise<boolean> =>
+    page.locator('[data-slot="home-dialogue"]').evaluate((section) => {
+      const { top, bottom } = section.getBoundingClientRect();
+
+      return top >= 80 && bottom <= window.innerHeight;
+    });
+
+  check(await until(page, isClear), '/: a secret card scrolls to a Corsicamon stuck to the top of the screen');
+  await hear(7, 3);
+  await deck.locator('[data-slot="cards-deck"]').scrollIntoViewIfNeeded();
+  check(await shows('Open Graph'), '/: a secret card does not turn over once its Corsicamon talks');
+
+  const box = await front.boundingBox();
+  const [x, y] = [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + 120];
+
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 150, y, { steps: 5 });
+  await page.mouse.move(x + 320, y, { steps: 5 });
+  await page.mouse.up();
+  check(await shows('llms.txt'), '/: a swipe to the right does not bring the previous card back');
+
+  await page.reload({ waitUntil: 'networkidle' });
+  check(
+    await until(page, async () => (await deck.locator('[data-face="front"]').count()) === 6),
+    '/: the unlocked cards are lost on the next visit',
+  );
+  await page.close();
+});
+
+// The music was once cut dead by a change of page. Its last beat is repeated over the next one, then the player closes.
+scenario('Effects', 'The music fades out over the next page', async (browser) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+
+  await page.addInitScript(() => {
+    const start = AudioBufferSourceNode.prototype.start;
+
+    AudioBufferSourceNode.prototype.start = function (...when) {
+      const kind = this.loop ? '__loops' : '__scratches';
+
+      Reflect.set(window, kind, [...(Reflect.get(window, kind) ?? []), this]);
+
+      start.apply(this, when);
+    };
+  });
+
+  const heard = async () =>
+    page.evaluate(() => {
+      const loops = (Reflect.get(window, '__loops') ?? []) as AudioBufferSourceNode[];
+
+      return { count: loops.length, beat: loops[1]?.buffer?.duration ?? null, state: loops[0]?.context.state ?? null };
+    });
+
+  await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+  await page.locator('h1').click();
+  await page.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="true"][data-audio-loaded="true"]');
+  // Read by the page itself: a new document would have lost it.
+  await page.locator('[data-slot="call-to-action-button"]').first().click();
+  await page.waitForURL('**/docs/installation');
+  await until(page, async () => (await heard()).count === 2);
+
+  const leaving = await heard();
+
+  check(
+    leaving.count === 2 && (leaving.beat ?? 1) < 0.4 && leaving.state === 'running',
+    `/: the music is cut by a change of page (${JSON.stringify(leaving)})`,
+  );
+  check(
+    await until(page, async () => (await heard()).state === 'closed'),
+    '/: the music never ends after a change of page',
+  );
+
+  // Back in the middle of it, a scratch, then the very recording that was fading, without a click nor a scroll.
+  const back = async () =>
+    page.evaluate(() => {
+      const loops = (Reflect.get(window, '__loops') ?? []) as AudioBufferSourceNode[];
+      const scratches = (Reflect.get(window, '__scratches') ?? []) as AudioBufferSourceNode[];
+
+      return {
+        loops: loops.length,
+        scratches: scratches.length,
+        same: loops[2]?.buffer !== null && loops[2]?.buffer === loops[4]?.buffer,
+        state: loops[4]?.context.state ?? null,
+        on: document.querySelector('[data-slot="home-bgm-toggle"]')?.getAttribute('aria-pressed') ?? null,
+      };
+    });
+
+  const lastTrack = async () => page.evaluate(() => localStorage.getItem('figatellultimate-home-track'));
+  const before = await lastTrack();
+
+  await page.goBack();
+  check(
+    await until(page, async () => (await back()).loops === 3 && (await back()).on === 'true'),
+    '/: the music waits for a click when the visitor comes back from another page',
+  );
+
+  const after = await lastTrack();
+
+  check(
+    before !== null && after !== null && before !== after,
+    `/: the same track is drawn twice in a row (${String(before)}, ${String(after)})`,
+  );
+  await page.locator('[data-slot="call-to-action-button"]').first().click();
+  await page.waitForURL('**/docs/installation');
+  await until(page, async () => (await back()).loops === 4);
+
+  const calm = (await back()).scratches;
+
+  await page.goBack();
+  await until(page, async () => (await back()).on === 'true' && (await back()).loops === 5);
+
+  const returned = await back();
+
+  check(
+    calm === 0 && returned.scratches === 1 && returned.same && returned.state === 'running' && returned.on === 'true',
+    `/: coming back while the music fades does not scratch it back in (${JSON.stringify({ calm, ...returned })})`,
+  );
+  await page.close();
+});
+
+// The clip once played to its end however far the reader had scrolled. It is slowed down like a tape, its pitch falling,
+// then snow, much softer from further away, then the TV as it was, ready for another go. Coming back to it stops nothing.
+// Muted, it ends the same way, heard to the end.
+scenario('Effects', 'The TV clip cut when it is scrolled away or muted', async (browser) => {
+  for (const way of ['scroll', 'mute'] as const) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+
+    await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+
+    const seen = await page.evaluate(async (cut) => {
+      const tv = document.querySelector<HTMLElement>('[data-slot="home-hero-tv"]');
+      const video = tv?.querySelector('video');
+      const random = Math.random;
+
+      if (!tv || !video) return null;
+
+      const modes: (string | undefined)[] = [];
+      // The snow's sound is in no document: its volume is read as it starts, over the clip then after it.
+      const snow: number[] = [];
+      const play = HTMLAudioElement.prototype.play;
+
+      HTMLAudioElement.prototype.play = async function () {
+        if (this.src.endsWith('tv-noise.ogg')) snow.push(this.volume);
+
+        return play.call(this);
+      };
+
+      new MutationObserver(() => {
+        if (modes.at(-1) !== tv.dataset['mode']) modes.push(tv.dataset['mode']);
+      }).observe(tv, { attributes: true });
+
+      Math.random = () => 0;
+      tv.querySelector<HTMLElement>('[data-slot="hero-tv-standby"]')?.click();
+      Math.random = random;
+
+      const deadline = performance.now() + 30_000;
+      const next = async () => new Promise(requestAnimationFrame);
+
+      while (video.currentTime < 0.3 && performance.now() < deadline) await next();
+
+      // The tab is left for a moment, then found again: the clip waits.
+      const leave = (hidden: boolean): void => {
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+        document.dispatchEvent(new Event('visibilitychange'));
+      };
+
+      leave(true);
+
+      const leftAt = video.currentTime;
+
+      await new Promise((resolve) => setTimeout(resolve, 400));
+
+      const waited = video.paused && Math.abs(video.currentTime - leftAt) < 0.1;
+
+      leave(false);
+
+      while (video.currentTime < leftAt + 0.2 && performance.now() < deadline) await next();
+
+      const resumed = !video.paused;
+      const toggle = document.querySelector<HTMLElement>('[data-slot="home-bgm-toggle"]');
+
+      if (cut === 'scroll') window.scrollTo({ top: document.documentElement.scrollHeight / 2, behavior: 'instant' });
+      else {
+        // The music may not have started: the sound is turned on, then off.
+        if (toggle?.getAttribute('aria-pressed') === 'false') toggle.click();
+
+        await next();
+        toggle?.click();
+        await next();
+      }
+
+      const left = performance.now();
+      let back = false;
+      let slowest = 1;
+      let silenced = false;
+      let tapeWaited = false;
+      // The picture, sampled over time: it moves, and it is stuck now and then.
+      const pictures: string[] = [];
+      let sampledAt = 0;
+      let keepsPitch = true;
+      // The texts break down with the picture: those of the page give way to those drawn into it.
+      let captioned = false;
+
+      while (tv.dataset['mode'] !== 'standby' && performance.now() < deadline) {
+        slowest = Math.min(slowest, video.playbackRate);
+        silenced ||= tv.dataset['mode'] === 'intro' && video.muted;
+
+        if (video.playbackRate < 0.9) keepsPitch = video.preservesPitch;
+
+        captioned ||=
+          tv.dataset['captions'] === 'painted' &&
+          getComputedStyle(tv.querySelector('[data-slot="hero-tv-ticker"]') ?? tv).opacity === '0';
+
+        const tape = tv.querySelector<HTMLCanvasElement>('canvas[data-slot="hero-tv-tape"]');
+
+        if (tape && performance.now() - sampledAt > 300) {
+          sampledAt = performance.now();
+          pictures.push(tape.toDataURL());
+        }
+
+        if (!back && performance.now() - left > 1500) {
+          back = true;
+
+          // Left in the middle of the tape too: neither its sound nor its slowing goes on meanwhile.
+          leave(true);
+          await next();
+
+          const { currentTime, playbackRate } = video;
+
+          await new Promise((resolve) => setTimeout(resolve, 600));
+          tapeWaited =
+            video.paused && Math.abs(video.currentTime - currentTime) < 0.1 && video.playbackRate === playbackRate;
+          leave(false);
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+
+        await next();
+      }
+
+      const lasted = performance.now() - left;
+
+      return {
+        modes,
+        snow,
+        lasted,
+        back,
+        silenced,
+        waited,
+        tapeWaited,
+        resumed,
+        pictures: new Set(pictures).size,
+        tapeLeft: tv.querySelector('[data-slot="hero-tv-tape"]') !== null,
+        sound: toggle?.getAttribute('aria-pressed'),
+        slowest,
+        keepsPitch,
+        captioned,
+        paused: video.paused,
+        ended: video.ended,
+        rate: video.playbackRate,
+      };
+    }, way);
+
+    check(
+      seen?.modes.join(' ') === 'intro static standby' &&
+        seen.slowest < 0.5 &&
+        seen.snow.length === 2 &&
+        Math.abs((seen.snow[0] ?? 0) / 4 - (seen.snow[1] ?? 0)) < 0.01 &&
+        seen.back &&
+        !seen.silenced &&
+        seen.waited &&
+        seen.tapeWaited &&
+        seen.resumed &&
+        seen.pictures > 5 &&
+        !seen.tapeLeft &&
+        (way === 'scroll' || seen.sound === 'false') &&
+        seen.lasted > 5100 &&
+        !seen.keepsPitch &&
+        seen.captioned &&
+        seen.paused &&
+        !seen.ended &&
+        seen.rate === 1,
+      `/: the TV clip is not cut like a tape by a ${way} (${JSON.stringify(seen)})`,
+    );
+    await page.close();
+  }
+});
+
+// A walker of the parade is caught, carried and dropped: it follows the pointer, frightened, its shadow below it, falls
+// onto that shadow and goes on. Held at an edge of the screen, it scrolls the page. A plain click still reaches what it walks over.
+scenario('Effects', 'A walker caught and dropped elsewhere', async (browser) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+
+  // What loops, on which clock: the music, then the sound of the one held, 4.6 seconds long.
+  await page.addInitScript(() => {
+    const start = AudioBufferSourceNode.prototype.start;
+
+    AudioBufferSourceNode.prototype.start = function (...when) {
+      if (this.loop && (this.buffer?.duration ?? 0) < 5) Reflect.set(window, '__held', this.context);
+
+      start.apply(this, when);
+    };
+  });
+
+  const heldSound = async (state: string) =>
+    until(page, async () =>
+      page.evaluate((wanted) => {
+        const context: unknown = Reflect.get(window, '__held');
+
+        return context instanceof AudioContext && context.state === wanted;
+      }, state),
+    );
+
+  await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+  await page.locator('#launch').scrollIntoViewIfNeeded();
+
+  const figure = page.locator('[data-slot="corsicamon-parade"] [data-slot="corsicamon-walk-body"]').first();
+
+  await figure.waitFor({ state: 'attached' });
+
+  // In front of a link, in full view: the browser once dragged that link instead, and the walker was let go at once.
+  const walk = await figure.evaluateHandle((element) => element.closest('[data-slot="corsicamon-walk"]'));
+
+  const read = async () =>
+    walk.evaluate((strip) => {
+      const walker = strip?.firstElementChild;
+      const body = strip?.querySelector('[data-slot="corsicamon-walk-body"]')?.getBoundingClientRect();
+      const crossing = walker?.getAnimations()[0];
+
+      return {
+        x: (body?.left ?? 0) + (body?.width ?? 0) / 2,
+        y: (body?.top ?? 0) + (body?.height ?? 0) / 2,
+        height: body?.height ?? 0,
+        gap: (strip?.getBoundingClientRect().bottom ?? 0) - (body?.bottom ?? 0),
+        ground: strip?.getBoundingClientRect().bottom ?? 0,
+        state: crossing?.playState,
+        face: strip?.querySelector('[data-shown="true"]')?.getAttribute('src') ?? '',
+      };
+    });
+
+  const overLink = await walk.evaluate((strip) => {
+    const crossing = strip?.firstElementChild?.getAnimations()[0];
+    const body = strip?.querySelector('[data-slot="corsicamon-walk-body"]');
+    const link = document.querySelector('#launch a[href]');
+
+    if (!(strip instanceof HTMLElement) || !crossing || !body || !link) return false;
+
+    link.scrollIntoView({ block: 'center', behavior: 'instant' });
+    crossing.pause();
+
+    const duration = Number(crossing.effect?.getComputedTiming().duration);
+
+    const centerAt = (share: number): number => {
+      crossing.currentTime = duration * share;
+
+      const { left, width } = body.getBoundingClientRect();
+
+      return left + width / 2;
+    };
+
+    const target = link.getBoundingClientRect();
+    const [early, late] = [centerAt(0.25), centerAt(0.75)];
+    const x = target.left + target.width / 2;
+
+    centerAt(0.25 + (0.5 * (x - early)) / (late - early));
+
+    const box = body.getBoundingClientRect();
+    const y = target.top + target.height / 2;
+
+    strip.style.top = `${String(strip.offsetTop + y - (box.top + box.height / 2))}px`;
+
+    return document.elementsFromPoint(x, y).some((one) => link.contains(one) || one === link);
+  });
+
+  check(overLink, '/: no link behind the walker to catch it in front of');
+
+  const at = await read();
+
+  const scrolled = async () => page.evaluate(() => window.scrollY);
+
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+
+  // Over its trembling, one start; none is played as it is dropped.
+  const starts = async () =>
+    walk.evaluate(
+      (strip) =>
+        (strip?.querySelector('[data-slot="corsicamon-walk-body"]')?.getAnimations() ?? []).filter(
+          ({ effect }) => effect instanceof KeyframeEffect && effect.getKeyframes().some((step) => 'transform' in step),
+        ).length,
+    );
+
+  check((await starts()) === 1, '/: a caught walker does not start');
+
+  // Held at the top of the screen, it scrolls the page up; brought back from the edge, it leaves it still.
+  const arrival = await scrolled();
+
+  await page.mouse.move(300, 4, { steps: 6 });
+  await page.waitForFunction((from) => window.scrollY < from - 300, arrival);
+  await page.mouse.move(300, 300, { steps: 6 });
+  await frames(page, 2);
+
+  const stopped = await scrolled();
+
+  await frames(page, 12);
+
+  const held = await read();
+  const rested = await scrolled();
+
+  check(
+    rested === stopped,
+    `/: a walker held away from the edges scrolls the page (${String(stopped)} to ${String(rested)})`,
+  );
+
+  check(await heldSound('running'), '/: a caught walker makes no sound');
+
+  await page.mouse.up();
+  check((await starts()) === 0, '/: a dropped walker starts again');
+  check(await heldSound('suspended'), '/: a dropped walker is still heard');
+  await page.waitForFunction((strip) => strip?.firstElementChild?.getAnimations()[0]?.playState === 'running', walk);
+
+  const landed = await read();
+
+  check(
+    held.state === 'paused' &&
+      /scared|shy/.test(held.face) &&
+      Math.abs(held.x - 300) < held.height &&
+      Math.abs(held.y - 300) < held.height &&
+      held.gap > 20,
+    `/: a caught walker does not follow the pointer above its shadow (${JSON.stringify(held)})`,
+  );
+  check(
+    Math.abs(landed.ground - held.ground) < 2 && !/scared/.test(landed.face),
+    `/: a dropped walker does not land on its shadow (${JSON.stringify({ held, landed })})`,
+  );
+
+  // In front of the navbar in its place at the page's top, behind the bar that follows the scroll after it.
+  const layers = await walk.evaluate(async (strip) => {
+    const body = strip?.querySelector('[data-slot="corsicamon-walk-body"]');
+    const crossing = strip?.firstElementChild?.getAnimations()[0];
+
+    if (!(strip instanceof HTMLElement) || !body || !crossing) return null;
+
+    crossing.pause();
+    crossing.currentTime = Number(crossing.effect?.getComputedTiming().duration) / 2;
+
+    const inFront = async (y: number) => {
+      window.scrollTo({ top: y, behavior: 'instant' });
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      strip.style.top = `${String(y - 60)}px`;
+
+      const box = body.getBoundingClientRect();
+      const stack = document.elementsFromPoint(box.left + box.width / 2, 30);
+      const bar = stack.findIndex((one) => one.closest('[data-slot="navbar"], [data-slot="journey-bar"]') !== null);
+      const walker = stack.indexOf(body);
+
+      return bar === -1 || walker === -1 ? null : walker < bar;
+    };
+
+    return { top: await inFront(0), scrolled: await inFront(600), again: await inFront(0) };
+  });
+
+  check(
+    layers?.top === true && layers.scrolled === false && layers.again === true,
+    `/: a walker is not in front of the bars at the page's top only (${JSON.stringify(layers)})`,
+  );
+  await page.close();
 });
 
 // The window's edge dragged left and right while they walk, then its height: where a walker is drawn, not only where its
@@ -2293,9 +4365,16 @@ scenario('Effects', 'Walkers stay in view while the window changes size', async 
       const walker = page.locator('[data-slot="corsicamon-walk"] > div').first();
 
       await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
-      await page.evaluate((share) => {
-        window.scrollTo(0, (document.documentElement.scrollHeight - window.innerHeight) * share);
-      }, part);
+      // On the home page, they only walk in the closing band.
+      await page.evaluate(
+        (share) => {
+          window.scrollTo({
+            top: (document.documentElement.scrollHeight - window.innerHeight) * share,
+            behavior: 'instant',
+          });
+        },
+        url === '/' ? 1 - part / 50 : part,
+      );
       await walker.waitFor({ state: 'attached' });
       await page.addStyleTag({
         content: `body * { visibility: hidden !important; }
@@ -2354,19 +4433,23 @@ scenario('Effects', 'Walkers stay in view while the window changes size', async 
       // The reader scrolling on, the layout settled: the walker stays in the page, as its text does.
       const before = await settled(page, () => walker.evaluate((element) => element.getBoundingClientRect().top));
 
-      const moved = await page.evaluate(() => {
-        const from = window.scrollY;
+      // Up from the bottom of the home page, whose height decides what is left under it.
+      const moved = await page.evaluate(
+        (distance) => {
+          const from = window.scrollY;
 
-        window.scrollBy(0, 300);
+          window.scrollBy(0, distance);
 
-        return window.scrollY - from;
-      });
+          return window.scrollY - from;
+        },
+        url === '/' ? -300 : 300,
+      );
 
       await frames(page);
       const after = await walker.evaluate((element) => element.getBoundingClientRect().top);
 
       check(
-        moved > 100 && Math.abs(before - moved - after) < 2,
+        Math.abs(moved) > 100 && Math.abs(before - moved - after) < 2,
         `${url} (scrolled by ${String(part)}): a walker followed the reader instead of the page (${String(moved)} pixels)`,
       );
       await page.close();
@@ -2375,9 +4458,9 @@ scenario('Effects', 'Walkers stay in view while the window changes size', async 
   }
 });
 
-// What a press folds and unfolds, where nobody can press: the accordion needs scripts, and paper has neither.
+// What a press folds and unfolds, where nobody can press: the questions need scripts, and paper has neither.
 scenario('Content', 'Folded text without scripts and on paper', async (browser) => {
-  const answers = '[data-slot="accordion-fold"]';
+  const answers = '[data-slot="question-back"]';
   const callout = 'details[data-slot="callout"]:not([open]) [data-slot="callout-content"]';
 
   for (const [reader, path, folded, options] of [
@@ -2419,12 +4502,12 @@ scenario('Effects', 'Castagna follows the motion preference', async (browser) =>
 
 // The Corsicamons (`components/content/corsicamon.tsx`, `questions.tsx`): a mini stands above its answer, both starting
 // at the text's edge, its face 72 pixels, never less, before its bubble, at every width; the home page's questions
-// open as an accordion, every answer in the page and hidden until its question is pressed, unfolding and folding back
-// as an animation, the question with no tap highlight and each face on its own layer (iOS flashes them otherwise);
+// turn over, every answer in the page and hidden until its question is pressed, then alone in sight until the card is
+// turned back, the question with no tap highlight and each face on its own layer (iOS flashes them otherwise);
 // on a phone, every question's bubble is as wide as the others. A documentation page ends on its recap, a big one
 // centered under its bubble, its caption under it, the pager after it. Every sprite loads, resized by next/image, and
 // on a computer each pointer entry replays a face's wobble from its start.
-scenario('Content', 'Corsicamon layout and questions accordion', async (browser) => {
+scenario('Content', 'Corsicamon layout and questions that turn over', async (browser) => {
   const misplaced: string[] = [];
 
   const facesLoaded = async (page: Page): Promise<void> => {
@@ -2435,9 +4518,11 @@ scenario('Content', 'Corsicamon layout and questions accordion', async (browser)
         await new Promise((resolve) => setTimeout(resolve, 100));
       }
     });
+    // Those of the answers load as their card turns.
     await page.waitForFunction(() =>
       [...document.querySelectorAll('[data-slot="corsicamon-sprite"]')].every(
-        (sprite) => sprite instanceof HTMLImageElement && sprite.complete,
+        (sprite) =>
+          (sprite instanceof HTMLImageElement && sprite.complete) || getComputedStyle(sprite).visibility === 'hidden',
       ),
     );
   };
@@ -2445,6 +4530,8 @@ scenario('Content', 'Corsicamon layout and questions accordion', async (browser)
   const facesOf = async (page: Page): Promise<string[]> =>
     page.evaluate(() =>
       [...document.querySelectorAll('[data-slot="corsicamon-sprite"]')].flatMap((sprite, index) => {
+        if (getComputedStyle(sprite).visibility === 'hidden') return [];
+
         const { width, height } = sprite.getBoundingClientRect();
         const size = `${String(Math.round(width))}x${String(Math.round(height))}`;
 
@@ -2541,12 +4628,12 @@ scenario('Content', 'Corsicamon layout and questions accordion', async (browser)
 
     await page.goto(`${base}/`, { waitUntil: 'networkidle' });
     await facesLoaded(page);
-    const question = page.locator('[data-slot="accordion-trigger"]').first();
-    const answer = page.locator('[data-slot="accordion-content"]').first();
+    const question = page.locator('[data-slot="question-front"] > button').first();
+    const answer = page.locator('[data-slot="question-back"]').first();
 
     const before = await page.evaluate(() =>
-      [...document.querySelectorAll('[data-slot="accordion-content"]')].map((element) => ({
-        hidden: element.getBoundingClientRect().height === 0,
+      [...document.querySelectorAll('[data-slot="question-back"]')].map((element) => ({
+        hidden: getComputedStyle(element).visibility === 'hidden',
         words: (element.textContent ?? '').trim().length > 0,
       })),
     );
@@ -2557,32 +4644,27 @@ scenario('Content', 'Corsicamon layout and questions accordion', async (browser)
       misplaced.push(`/ ${device}: an answer shown before its question is pressed, or missing from the page`);
 
     const settled = async (): Promise<void> => {
-      await answer.evaluate(async (element) => {
-        await Promise.all(element.getAnimations({ subtree: true }).map(async (animation) => animation.finished));
+      await answer.evaluate(async ({ parentElement: card }) => {
+        const turning = [card, ...(card?.children ?? [])].flatMap((element) => element?.getAnimations() ?? []);
+
+        await Promise.all(turning.map(async (animation) => animation.finished));
       });
     };
 
     const looks = await page.evaluate(() => {
-      const content = document.querySelector('[data-slot="accordion-fold"]');
-      const trigger = document.querySelector('[data-slot="accordion-trigger"]');
+      const trigger = document.querySelector('[data-slot="question-front"] > button');
       const face = trigger?.querySelector('[data-slot="corsicamon-face"]');
 
-      const bubbles = [...document.querySelectorAll('[data-slot="accordion-trigger"] [data-slot="corsicamon-bubble"]')];
+      const bubbles = [...document.querySelectorAll('[data-slot="question-front"] [data-slot="corsicamon-bubble"]')];
 
       const widths = new Set(bubbles.map((bubble) => Math.round(bubble.getBoundingClientRect().width)));
 
       return {
-        animated:
-          content !== null &&
-          getComputedStyle(content).transitionProperty.includes('grid-template-rows') &&
-          Number.parseFloat(getComputedStyle(content).transitionDuration) > 0,
         highlight: trigger === null ? '' : getComputedStyle(trigger).getPropertyValue('-webkit-tap-highlight-color'),
         layer: face === null || face === undefined ? '' : getComputedStyle(face).willChange,
         widths: widths.size,
       };
     });
-
-    if (!looks.animated) misplaced.push(`/ ${device}: an answer does not unfold as an animation`);
 
     if (looks.highlight !== 'rgba(0, 0, 0, 0)')
       misplaced.push(`/ ${device}: a question has a tap highlight (${looks.highlight})`);
@@ -2593,33 +4675,73 @@ scenario('Content', 'Corsicamon layout and questions accordion', async (browser)
       misplaced.push(`/ phone: the questions' bubbles have ${String(looks.widths)} widths, expected one`);
 
     await question.click();
-    await settled();
 
-    if ((await question.getAttribute('aria-expanded')) !== 'true' || !(await answer.isVisible()))
-      misplaced.push(`/ ${device}: pressing a question does not open its answer`);
-
-    const edges = await page.evaluate(() => {
-      const trigger = document.querySelector('[data-slot="accordion-trigger"]')?.getBoundingClientRect();
-      const opened = document.querySelector('[data-slot="accordion-content"] p')?.getBoundingClientRect();
-
-      return Math.abs((trigger?.left ?? Infinity) - (opened?.left ?? -Infinity));
-    });
-
-    if (edges > 1) misplaced.push(`/ ${device}: an opened answer not aligned with its question`);
-
-    // Folding back: still shown while it folds, then hidden, of no height.
-    await question.click();
-    const folding = await answer.isVisible();
-
-    await settled();
-
-    const folded = await answer.evaluate(
-      (element) =>
-        element.getBoundingClientRect().height === 0 &&
-        getComputedStyle(element.querySelector('[data-slot="accordion-fold"]') ?? element).visibility === 'hidden',
+    const turns = await answer.evaluate(({ parentElement: card }) =>
+      (card?.getAnimations() ?? []).some(({ effect }) =>
+        (effect instanceof KeyframeEffect ? effect.getKeyframes() : []).some((frame) =>
+          String(frame['transform']).includes('rotateX'),
+        ),
+      ),
     );
 
-    if (!folding || !folded) misplaced.push(`/ ${device}: a closed answer does not fold back, then hide`);
+    if (await question.evaluate((button) => button.closest('[inert]') === null))
+      misplaced.push(`/ ${device}: the departing question can take focus during a turn`);
+
+    if (!turns) misplaced.push(`/ ${device}: a card does not turn over as an animation`);
+
+    await settled();
+
+    if (
+      (await answer.locator(':scope > button').getAttribute('aria-expanded')) !== 'true' ||
+      !(await answer.isVisible()) ||
+      (await question.isVisible())
+    )
+      misplaced.push(`/ ${device}: pressing a question does not leave its answer alone in sight`);
+
+    const given = await page.evaluate(() => {
+      const box = (slot: string) =>
+        document.querySelector(`[data-slot="question-back"] ${slot}`)?.getBoundingClientRect();
+
+      const whole = box('[data-slot="corsicamon-sprite"]');
+      const bubble = box('[data-slot="question-words"] [data-slot="corsicamon-bubble"]');
+
+      if (whole === undefined || bubble === undefined) return 'missing';
+
+      return bubble.left >= whole.right ? 'beside' : bubble.bottom <= whole.top ? 'above' : 'overlapping';
+    });
+
+    if (given !== (device === 'phone' ? 'above' : 'beside'))
+      misplaced.push(`/ ${device}: an opened answer ${given}, not in the bubble of its whole Corsicamon`);
+
+    // Opening another card turns this one back, and the page goes to the one pressed, whole in the window, even when a
+    // trackpad still sends a little scrolling after the press.
+    const second = page.locator('[data-slot="question-front"] > button').nth(1);
+
+    await second.click();
+
+    if (device === 'desktop') await page.mouse.wheel(0, 3);
+
+    await page.waitForTimeout(1000);
+    const opened = page.locator('[data-slot="question"][data-open="true"]');
+    const place = await opened.first().boundingBox();
+    const below = (page.viewportSize()?.height ?? 0) - (place?.y ?? 0) - (place?.height ?? 0);
+
+    if ((await opened.count()) !== 1 || (await answer.isVisible()) || (place?.y ?? -1) < 0 || below < 0)
+      misplaced.push(`/ ${device}: two cards open at once, or the one pressed out of sight (${JSON.stringify(place)})`);
+
+    await question.click();
+    await settled();
+
+    // Turned back with the keyboard: the focus is already on the button that does it, then again on the question's.
+    await page.keyboard.press('Enter');
+    await settled();
+
+    if (
+      (await question.getAttribute('aria-expanded')) !== 'false' ||
+      (await answer.isVisible()) ||
+      !(await question.evaluate((element) => element === document.activeElement))
+    )
+      misplaced.push(`/ ${device}: a card does not turn back on its question`);
 
     await question.click();
     await settled();
@@ -3874,6 +5996,7 @@ scenario('Search', 'Search accessible label and input', async (browser) => {
 
   // On a desktop, the field and every result span the dialog's whole width with equal padding on both sides, while the
   // floating close button stays anchored on the outer top-right corner even while scrolling.
+  await searchEverything(dialog);
   await field.fill('figatellu');
   await dialog.locator('[data-slot="search-box-result"]').first().waitFor();
 
@@ -4140,6 +6263,7 @@ scenario('Search', 'Search accessible label and input', async (browser) => {
   const scandolaInput = dialog.getByRole('combobox', { name: 'Termes de recherche' });
 
   await scandolaInput.waitFor();
+  await searchEverything(dialog);
   await scandolaInput.fill('figatellu');
   await dialog.locator('[data-slot="search-box-result"][aria-selected="true"]').first().waitFor();
 
@@ -4289,6 +6413,9 @@ scenario('Accessibility', 'Full pages pass axe', async (browser) => {
 
     check(passed > 0, `${url}, ${site} ${scheme}: axe checked nothing`);
     check(violations.length === 0, `${url}, ${site} ${scheme}: ${violations.join('; ')}`);
+
+    // Old messages of the pretend chat rest under the streamer's face: without it, they are measured too.
+    await page.addStyleTag({ content: '[data-slot="ai-ready-camera"] { visibility: hidden !important; }' });
 
     const { measured, unseen } = await contrastsOf(page);
     const faint = measured.filter(({ ratio, needed }) => ratio < needed);
@@ -4579,6 +6706,7 @@ scenario('Footer', 'Desktop Reveal and responsive controls', async (browser) => 
         .first()
         .tap();
       // Once the dialog's field is there: a keystroke before it would be lost.
+      await searchEverything(phone);
       await phone.locator('[data-slot="search-box-input"]').fill('figatellu');
       await phone.locator('[data-slot="search-box-result"]').first().waitFor();
 
@@ -5423,7 +7551,7 @@ scenario('Accessibility', 'Navbar keyboard navigation', async (browser, open) =>
   );
   await wide.close();
 
-  const compact = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const compact = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   await compact.goto(`${base}/`, { waitUntil: 'networkidle' });
   await compact.locator('[data-slot="navbar-toggle"]').click();

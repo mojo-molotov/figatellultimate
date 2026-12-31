@@ -12,7 +12,7 @@ import { urlOf } from '#figatellultimate/urls';
 
 import { CallToAction } from '../components/content/call-to-action';
 import { Corsicamon } from '../components/content/corsicamon';
-import { HomeLogo } from '../components/content/home-logo';
+import { HomeJourney } from '../components/content/home-journey';
 import { StylingReference } from '../components/content/styling-reference';
 import { TailwindDemo } from '../components/content/tailwind-demo';
 import { GitHubIcon } from '../components/layout/github-icon';
@@ -29,7 +29,7 @@ export const siteKit = createNextSite(siteCore, {
   },
   mdx: {
     render: (code, components) => <MDXContent code={code} components={components} />,
-    components: { CallToAction, Corsicamon, HomeLogo, StylingReference, TailwindDemo },
+    components: { CallToAction, Corsicamon, HomeJourney, StylingReference, TailwindDemo },
     lazyComponents: lazyMdxComponents,
   },
   search: {
@@ -41,9 +41,12 @@ export const siteKit = createNextSite(siteCore, {
         { value: 'blog', label: t('ui.collections.blog') },
       ],
     },
+    initial: { filter: ['docs'] },
   },
   head: { feedSegment: 'feed.xml', feedCollection: 'blog' },
   header: {
+    // The home page's step bar takes the navbar's place once it has scrolled away.
+    navbar: ({ locale, url }) => (url === urlOf(locale, []) ? 'page' : undefined),
     end: (
       <a data-slot="navbar-link" href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer">
         <GitHubIcon size={18} />

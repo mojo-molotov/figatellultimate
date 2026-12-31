@@ -28,6 +28,7 @@ import {
   searchLabelsFrom,
   type SearchBoxFilter,
   type SearchBoxFilterOption,
+  type SearchBoxInitial,
   type SearchCompiledLoader,
   type SearchStaticLabelKey,
 } from '@figatellultimate/search/react';
@@ -51,6 +52,7 @@ import {
   type BaseMdxComponents,
   type CalloutLabelKey,
   type MdxHeadingLevel,
+  type NavbarPosition,
 } from '@figatellultimate/ui';
 import type { SiteAppearance } from '@figatellultimate/ui/scripts';
 import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
@@ -165,10 +167,21 @@ export interface CreateNextSiteOptions<L extends string, T> {
     readonly collections: (t: T) => Readonly<Partial<Record<string, string>>>;
     /** Optional filter toggles inside the search dialog (omitted by default). */
     readonly filter?: NextSiteSearchFilter<T> | undefined;
+    /**
+     * What the dialog checks and sorts by on each opening, e.g. `{ filter: ['docs'] }` for one scope of `filter`. The
+     * reader changes it freely. The field always starts empty: no option fills it.
+     */
+    readonly initial?: SearchBoxInitial | undefined;
   };
   readonly header?: {
     /** Trailing element inside the navbar menu (e.g. a GitHub link). */
     readonly end?: ReactNode;
+    /**
+     * Where the navbar stays: `'page'` scrolls away with the page, `'sticky'` stays at the top, never detached. A
+     * function decides page by page, e.g. `({ url }) => (url === '/' ? 'page' : undefined)`. Default: the theme's own.
+     */
+    readonly navbar?:
+      NavbarPosition | ((page: { readonly locale: L; readonly url: string }) => NavbarPosition | undefined) | undefined;
   };
   readonly footer?: {
     /** Trailing element inside the site footer. */
@@ -446,12 +459,14 @@ export function createNextSite<
         appearance={appearance}
         searchable={searchable}
         searchFilter={searchFilter}
+        searchInitial={search?.initial}
         segment={urls.pageSegment}
         title={title}
         parent={parent}
         crumbs={crumbs}
         listing={listing}
         breadcrumb={breadcrumb}
+        navbarPosition={typeof header?.navbar === 'function' ? header.navbar({ locale, url }) : header?.navbar}
         menuEnd={header?.end}
       />
     );

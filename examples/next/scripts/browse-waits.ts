@@ -14,7 +14,7 @@
 import type { Page } from 'playwright';
 
 /** The longest wait, as Playwright's own (milliseconds). */
-const DEADLINE = 30_000;
+export const DEADLINE = 30_000;
 
 /** Frames in a row reading the same value for it to count as settled: a few layouts and paints. */
 const STEADY = 10;
@@ -82,4 +82,31 @@ export async function until(page: Page, holds: () => boolean | Promise<boolean>)
   }
 
   return true;
+}
+
+/**
+ * Unchecks "Documentation", checked each time the search dialog opens: the blog's posts are then found too.
+ *
+ * @param page - A page whose search dialog is opening.
+ *
+ * @example
+ * await searchEverything(page);
+ */
+export async function searchEverything(page: Page): Promise<void> {
+  const menu = page.locator('[data-slot="search-box-filter"]');
+  const toggle = page.locator('[data-slot="search-box-collection"][data-state="on"]');
+
+  await menu.or(toggle).first().waitFor();
+
+  if ((await menu.count()) === 0) {
+    await toggle.click();
+
+    return;
+  }
+
+  await menu.click();
+  await page.locator('[data-slot="search-box-filter-item"][data-state="checked"]').click();
+  await page.keyboard.press('Escape');
+  // Once closed, the menu gives the focus back to its button: typing before that would lose it.
+  await page.locator('[data-slot="search-box-filter"]:focus').waitFor();
 }

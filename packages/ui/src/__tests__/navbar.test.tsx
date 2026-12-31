@@ -569,6 +569,23 @@ describe('Navbar', () => {
     expect(found.filter((text) => !/^«[^«»]*»$/.test(text))).toEqual([]);
   });
 
+  it.each([
+    ['page', true],
+    ['sticky', false],
+  ] as const)('never detaches at the position %s', (position, inPage) => {
+    const bar = <Navbar items={[]} t={String} labels={{ nav: 'Navigation', menu: 'Menu' }} position={position} />;
+
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+    const { container } = render(bar);
+    const navbar = container.querySelector('[data-slot="navbar"]');
+
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 400 });
+    window.dispatchEvent(new Event('scroll'));
+    expect(navbar?.getAttribute('data-position')).toBe(position);
+    expect([navbar?.hasAttribute('data-scrolled'), navbar?.hasAttribute('data-cramped')]).toEqual([false, inPage]);
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+  });
+
   it('marks data-scrolled once the page scrolls past the threshold and clears it back near the top @allure.label.tag:navigation', () => {
     Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
     renderNavbar();

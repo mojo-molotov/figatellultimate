@@ -1,4 +1,5 @@
 // The English messages, written against the schema.
+import { migrationPrompt } from '../prompts/migration.en.ts';
 import type { AppMessages } from './schema.ts';
 
 const SHARED = { blog: 'Blog' } as const;
@@ -398,3 +399,378 @@ const codeGroups = {
 const en = { nav, content, taxonomies, codeGroups, ui } as const satisfies AppMessages;
 
 export default en;
+
+/** Home page copy in reading order. */
+export const journey = {
+  menu: 'Jump to a step',
+  action: 'Create my site',
+  search: 'Search',
+  appearance: 'Appearance',
+  hint: 'One command.\nRuns locally in minutes.',
+  music: {
+    label: 'Music',
+    enable: 'Enable music',
+    mute: 'Mute music',
+  },
+  intro: {
+    label: 'A site you enjoy building',
+    title: 'Get your weekends back',
+    promise: 'Your blog or docs, on Next.js',
+    bubbles: ['Write in plain files', 'Every link checked', 'Translate at your pace', 'Free, no subscription'],
+    tv: {
+      playLabel: 'CLICK!',
+      channel: 'Live',
+      advert: 'Ad',
+      advertNote: 'You can’t skip this ad',
+      nextHint: 'Click for the next line',
+      closeLabel: 'Back to logo',
+      lines: [
+        {
+          mood: 'surprised',
+          text: 'Breaking news! A statement from Napoleon.',
+        },
+        {
+          mood: 'grinning',
+          text: 'In a distant land, the Emperor has discovered a tool, which he named figatellultimate.',
+        },
+        {
+          mood: 'smug',
+          text: 'These days, he gives his AI agents their orders, and they build his websites.',
+        },
+        {
+          mood: 'winking',
+          text: 'Your turn. Tell your agents what you want to publish. They write it in plain text files.',
+        },
+        {
+          mood: 'grinning',
+          text: 'Everything gets checked before you publish, down to the last image and every missing word in a translation.',
+        },
+        {
+          mood: 'surprised',
+          text: 'It’s all yours. No stupid subscription holding your work hostage.',
+        },
+        {
+          mood: 'smug',
+          text: 'As for the Emperor, he’s won back his weekends without fighting a single battle.',
+        },
+      ],
+    },
+  },
+  customize: {
+    label: 'A look that feels like you',
+    title: 'Make your site unmistakably yours',
+  },
+  dialogue: {
+    title: 'The maquis crew has plenty to say',
+    lead: 'Click any Corsicamon to open their frame, then click again to cycle through their lines.',
+    next: 'Next',
+    cast: {
+      figatellu: {
+        name: 'Figatellu',
+        lines: [
+          {
+            mood: 'grinning',
+            text: 'Click the little fan at the top right. On a computer, it’s just left of the sound button.',
+          },
+          {
+            mood: 'smug',
+            text: 'Under Colors, click Maquis, then Scandola.',
+          },
+          {
+            mood: 'winking',
+            text: 'I tried building my own website once, piecing together a whole bunch of parts myself…',
+          },
+          {
+            mood: 'furious',
+            text: 'AND IT NEVER FUCKING WORKED!',
+          },
+        ],
+      },
+      'donkey-sausage': {
+        name: 'Donkey Sausage',
+        lines: [
+          {
+            mood: 'smiling',
+            text: 'Got a favorite color? You write it in one place.',
+          },
+          {
+            mood: 'winking',
+            text: 'Links and buttons pick it up on every page.',
+          },
+          {
+            mood: 'thinking',
+            text: 'What about the font? Or how round the cards are? Same place.',
+          },
+          {
+            mood: 'grinning',
+            text: 'The day you change your mind, the whole site changes with you.',
+          },
+        ],
+      },
+      castagna: {
+        name: 'Castagna',
+        lines: [
+          {
+            mood: 'smiling',
+            text: 'Open this site on your phone. The menu tucks itself into a button.',
+          },
+          {
+            mood: 'surprised',
+            text: 'With long titles, it does the same on a big screen, as soon as the line is full!',
+          },
+          {
+            mood: 'winking',
+            text: 'A table that’s too wide? It scrolls inside its own frame, and the page stays put.',
+          },
+          {
+            mood: 'grinning',
+            text: 'You pick the colors. The layout takes care of the screens.',
+          },
+        ],
+      },
+      'casu-martzu': {
+        name: 'Casu Martzu',
+        lines: [
+          {
+            mood: 'suspicious',
+            text: 'A bright white site at two in the morning? That stings my eyes.',
+          },
+          {
+            mood: 'mocking',
+            text: 'Here, every palette comes with its own dark version. You don’t have to design it.',
+          },
+          {
+            mood: 'suspicious',
+            text: 'And the reader who wants it light, even in the dead of night?',
+          },
+          {
+            mood: 'smug',
+            text: 'They choose once. Their browser remembers it on every page.',
+          },
+        ],
+      },
+      pietra: {
+        name: 'Pietra',
+        lines: [
+          {
+            mood: 'thinking',
+            text: 'Do you write long pieces, or do you show big photos?',
+          },
+          {
+            mood: 'smiling',
+            text: 'Click the little fan at the top right, then Centered. The text sits in a column that’s easy to read.',
+          },
+          {
+            mood: 'winking',
+            text: 'With Full, your lists of posts take the whole width of the screen.',
+          },
+          {
+            mood: 'grinning',
+            text: 'Pick a layout, then the colors. They all go together.',
+          },
+        ],
+      },
+      coppa: {
+        name: 'Coppa',
+        lines: [
+          {
+            mood: 'smug',
+            text: 'A theme you can’t alter is a rented suit.',
+          },
+          {
+            mood: 'smiling',
+            text: 'Here, you change the footer, and the rest of the page stays as it was.',
+          },
+          {
+            mood: 'mocking',
+            text: 'Your styles always win over the theme’s. No need to fight it.',
+          },
+          {
+            mood: 'winking',
+            text: 'Really don’t like one of the parts? Put your own component in its place.',
+          },
+        ],
+      },
+      fiadone: {
+        name: 'Fiadone',
+        lines: [
+          {
+            mood: 'smiling',
+            text: 'Some things are easier to show than to tell.',
+          },
+          {
+            mood: 'surprised',
+            text: 'A chart, a quiz, a demo… Your React components fit between two paragraphs!',
+          },
+          {
+            mood: 'winking',
+            text: 'Only the pages that use them load them. The others stay light.',
+          },
+          {
+            mood: 'grinning',
+            text: 'Give them the theme’s colors, and they look like they were always there.',
+          },
+        ],
+      },
+      prisuttu: {
+        name: 'Prisuttu',
+        lines: [
+          {
+            mood: 'grinning',
+            text: 'Sharing a post on LinkedIn? It shows up with its photo, title and summary.',
+          },
+          {
+            mood: 'smug',
+            text: 'You write them once, at the top of your file.',
+          },
+          {
+            mood: 'winking',
+            text: 'Your menu keeps a short title, and Google can show a more telling one.',
+          },
+          {
+            mood: 'grinning',
+            text: 'Your site looks good before anyone even clicks.',
+          },
+        ],
+      },
+    },
+  },
+  cards: {
+    title: 'Sixteen ideas to steal for your site',
+    secret: 'Secret card',
+    bonus: 'Bonus card',
+    listen: 'Hear {name} out',
+    previous: 'Previous card',
+    next: 'Next card',
+    position: 'Card {rank} of {count}: {title}',
+    unlocked: '{name} gives you a card: {title}',
+    unlockedBonus: '{name} gives you a bonus card: {title}',
+    items: {
+      figatellu: {
+        title: 'Themes',
+        text: 'Three palettes as an example. Add your own, as many as you want.',
+      },
+      'figatellu-bonus': {
+        title: 'Search',
+        text: 'It runs in your readers’ browser. No server, no subscription.',
+      },
+      'donkey-sausage': {
+        title: 'To your taste',
+        text: 'Colors, fonts, layout, components: change any of it, nothing is forced on you.',
+      },
+      'donkey-sausage-bonus': {
+        title: 'Code blocks',
+        text: 'The filename on top, and the line that matters in color.',
+      },
+      castagna: {
+        title: 'Just as good on mobile',
+        text: 'The menu fits in a button, and the wide table scrolls inside its frame.',
+      },
+      'castagna-bonus': {
+        title: 'RSS feed',
+        text: 'Subscribers get every post in their feed reader.',
+      },
+      'casu-martzu': {
+        title: 'Dark mode',
+        text: 'The same page, by day and by night. The dark colors are already picked.',
+      },
+      'casu-martzu-bonus': {
+        title: 'Dead links',
+        text: 'Moved a page? The build shows you the links to fix.',
+      },
+      pietra: {
+        title: 'Layouts',
+        text: 'Centered to read one post, Full to browse a hundred.',
+      },
+      'pietra-bonus': {
+        title: 'Sitemap',
+        text: 'Your pages and their translations, declared to search engines at every build.',
+      },
+      coppa: {
+        title: 'Your components',
+        text: 'Your footer takes the place of the theme’s.',
+      },
+      'coppa-bonus': {
+        title: 'Checked content',
+        text: 'Forgot a title? The build stops, and the live version stays up.',
+      },
+      fiadone: {
+        title: 'React',
+        text: 'Your readers play with your numbers instead of skimming past them.',
+      },
+      'fiadone-bonus': {
+        title: 'llms.txt',
+        text: 'AI assistants read your pages in Markdown, without menus or decoration.',
+      },
+      prisuttu: {
+        title: 'Open Graph',
+        text: 'Paste a link, and the post’s picture and title come with it.',
+      },
+      'prisuttu-bonus': {
+        title: 'SEO',
+        text: 'A short title for the menu, a clearer one for search engines.',
+      },
+    },
+  },
+  prompts: {
+    title: 'Hand the rest to your AI assistant',
+    siteNameLabel: 'Your site’s name',
+    siteNamePlaceholder: migrationPrompt.siteName,
+    items: [
+      {
+        label: 'Create the site',
+        hint: 'Paste it into your assistant',
+        text: `Create my site with figatellultimate. Run this command exactly as written. It asks no questions:
+
+{command}
+
+Then, in the {folder} folder:
+1. Set "{name}" as the site’s name in site.ts.
+2. Start the site with npm run dev and check that the home page opens.
+3. Give me the address to open and the file to edit to change that page.`,
+      },
+      {
+        label: 'Create the site and write its first page',
+        hint: 'Paste it into your assistant',
+        text: `Create my site with figatellultimate, then write its home page with me. First run this command exactly as written. It asks no questions:
+
+{command}
+
+Then, in the {folder} folder:
+1. Set "{name}" as the site’s name in site.ts.
+2. Ask me, in three questions at most, what the site is about and who it is for.
+3. Write the home page from my answers, without making anything up.
+4. Run npm run build, fix what it reports and show me the page.`,
+      },
+      {
+        label: 'Bring my existing posts',
+        hint: 'Paste it into your assistant',
+        text: migrationPrompt.text,
+      },
+      {
+        label: 'No assistant, just the command',
+        hint: 'Paste it into your terminal',
+        text: '{command}',
+      },
+    ],
+    copy: 'Copy the text',
+    copied: 'Text copied',
+  },
+  aiReady: {
+    eyebrow: 'AI-ready',
+    verbs: ['Swarm it', 'Zerg it', 'Megacook it'],
+    suffix: 'as xQc',
+    picture: 'xQc raises a hand to the camera: “Be quiet, let Claude cook”.',
+    chat: {
+      label: 'A chat with an AI assistant: “Okay, Claude, MEGACOOK my blog”.',
+      placeholder: 'Ask anything',
+    },
+  },
+  faq: { label: 'Your last doubts', title: 'What’s still holding you back?' },
+  launch: {
+    label: 'Over to you',
+    lead: 'Ready to launch your site in {year}?',
+    slogan: 'Approved by Napoleon.',
+    copyright: '© {year} figatellultimate · MIT License · Respect the Empire and the Empire will respect you',
+  },
+} as const;
