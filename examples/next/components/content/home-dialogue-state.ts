@@ -254,7 +254,7 @@ export function initialDialogueState(): DialogueState {
  * @returns Next `DialogueState`.
  *
  * @example
- * selectOrAdvanceDialogue(initialDialogueState(), 'figatellu', counts).lineIndex.figatellu; // 1
+ * selectOrAdvanceDialogue(initialDialogueState(), 'figatellu', counts).lineIndex.figatellu; // 0
  */
 export function selectOrAdvanceDialogue(
   state: DialogueState,

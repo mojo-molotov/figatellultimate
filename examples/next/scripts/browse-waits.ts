@@ -14,7 +14,7 @@
 import type { Page } from 'playwright';
 
 /** The longest wait, as Playwright's own (milliseconds). */
-const DEADLINE = 30_000;
+export const DEADLINE = 30_000;
 
 /** Frames in a row reading the same value for it to count as settled: a few layouts and paints. */
 const STEADY = 10;

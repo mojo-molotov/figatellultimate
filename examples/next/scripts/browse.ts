@@ -22,7 +22,7 @@ import { checkDiscovery } from './browse-discovery.ts';
 import { checkFooter } from './browse-footer.ts';
 import { checkReaders } from './browse-readers.ts';
 import { createBrowseScenarios } from './browse-scenarios.ts';
-import { frames, searchEverything, settled, until } from './browse-waits.ts';
+import { DEADLINE, frames, searchEverything, settled, until } from './browse-waits.ts';
 
 declare global {
   interface Window {
@@ -2408,7 +2408,15 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
         await intro.evaluate((video) => !video.hasAttribute('src')),
         layout + ': the ordinary broadcast fetched the rare intro',
       );
-      await home.locator('[data-slot="hero-tv-close"]').click();
+      await home.locator('[data-slot="hero-tv-close"]').press('Enter');
+      check(
+        await home
+          .locator('[data-slot="hero-tv-standby"]')
+          .evaluate(
+            (button) => document.activeElement === button && parseFloat(getComputedStyle(button).outlineOffset) < 0,
+          ),
+        layout + ': closing the TV did not restore visible keyboard focus',
+      );
       await turnOn(0.099);
       await intro.waitFor();
       check(
@@ -2487,7 +2495,11 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
 
       check(
         (await aiReady.locator('[data-slot="ai-ready-eyebrow"]').textContent()) === 'Paré pour l’IA' &&
-          (await aiReady.locator('[data-slot="home-ai-chat"][role="img"][aria-label]').count()) === 1 &&
+          (await aiReady
+            .locator(
+              '[data-slot="home-ai-chat"][role="img"][aria-label]:lang(fr) [data-slot="ai-chat-thread"]:lang(en)',
+            )
+            .count()) === 1 &&
           (await aiReady.locator('input, textarea, [contenteditable]').count()) === 0 &&
           (await aiReady.locator('[data-slot="ai-ready-slot"]').count()) === 1 &&
           (await aiReady.locator('#ai-ready-title > .sr-only').textContent()) === 'Swarm-moi ça comme xQc',
@@ -2718,7 +2730,8 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
 
       // Desktop pointer keeps the music toggle mounted even when the browser window is resized narrow.
       check(
-        (await bar.locator('[data-slot="home-bgm-toggle"]').count()) === 1 &&
+        (await bgmToggle.count()) === 1 &&
+          (await bgmToggle.isVisible()) &&
           (await home.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)),
         layout + ': unexpected tracker, sound toggle or overflow at ' + String(width),
       );
@@ -2757,6 +2770,25 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
   const bubble = compact.locator('[data-slot="dialogue-bubble"] [data-slot="corsicamon-bubble"]');
   const count = compact.locator('[data-slot="dialogue-count"]');
 
+  await chip.press('ArrowLeft');
+  check(
+    await compact
+      .locator('[data-slot="dialogue-chip"]')
+      .last()
+      .evaluate((last) => {
+        const rail = last.parentElement?.getBoundingClientRect();
+        const bounds = last.getBoundingClientRect();
+
+        return (
+          document.activeElement === last &&
+          rail !== undefined &&
+          bounds.left >= rail.left - 1 &&
+          bounds.right <= rail.right + 1
+        );
+      }),
+    '/: wrapping left focuses a character outside the visible row',
+  );
+  await compact.keyboard.press('ArrowRight');
   await chip.tap();
   await compact.locator('[data-slot="dialogue-next"]').tap();
 
@@ -3142,9 +3174,14 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   const openHeight = await heightOf();
 
   // Its bubble once vanished at once: the page below jumped. Read halfway through, whatever the machine's speed.
-  const halfway = dialogueSection.evaluate(async (section) => {
-    while (section.querySelector('[data-slot="dialogue-panel"][data-active="true"]') !== null)
+  const halfway = dialogueSection.evaluate(async (section, limit) => {
+    const deadline = performance.now() + limit;
+
+    while (section.querySelector('[data-slot="dialogue-panel"][data-active="true"]') !== null) {
+      if (performance.now() >= deadline) throw new Error('The active character did not close');
+
       await new Promise(requestAnimationFrame);
+    }
 
     const bubble = section.querySelector('[data-slot="dialogue-bubble"]');
 
@@ -3162,7 +3199,7 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
     for (const motion of bubble?.getAnimations() ?? []) motion.play();
 
     return { height, face };
-  });
+  }, DEADLINE);
 
   const speakingFace = (await faces())[1];
 
@@ -3207,8 +3244,14 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
 
   const thirdLine = await fourthPanel.locator('[data-slot="dialogue-count"]').textContent();
 
-  const sliding = fourthPanel.evaluate(async (panel) => {
-    while (panel.getAttribute('data-active') === 'true') await new Promise(requestAnimationFrame);
+  const sliding = fourthPanel.evaluate(async (panel, limit) => {
+    const deadline = performance.now() + limit;
+
+    while (panel.getAttribute('data-active') === 'true') {
+      if (performance.now() >= deadline) throw new Error('The fourth character did not close');
+
+      await new Promise(requestAnimationFrame);
+    }
 
     const lasting = (element: Element | null, property: string) =>
       element
@@ -3223,7 +3266,7 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
       panel: lasting(panel.nextElementSibling, 'flexGrow'),
       picture: lasting(panel.querySelector('[data-slot="dialogue-sprite"]:not([data-waiting])'), 'transform'),
     };
-  });
+  }, DEADLINE);
 
   await moving.locator('#customize h2').click();
   const slide = await sliding;
@@ -3656,6 +3699,95 @@ scenario('Effects', 'The TV clip dies away over the next page', async (browser) 
       seen.slowest < 0.5 &&
       seen.paused,
     `/: the TV clip is cut by a change of page, or outlives it (${JSON.stringify(seen)})`,
+  );
+  await page.close();
+});
+
+scenario('Effects', 'Card labels and a reveal interrupted by the reader', async (browser) => {
+  const page = await browser.newPage({ viewport: { width: 320, height: 844 } });
+
+  await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+  const deck = page.locator('[data-slot="home-cards"]');
+
+  for (const size of ['100%', '200%']) {
+    await page.evaluate((value) => {
+      document.documentElement.style.fontSize = value;
+    }, size);
+
+    const labels = await deck.locator('[data-slot="card-listen"]').evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const back = button.parentElement;
+
+        return (
+          button instanceof HTMLButtonElement &&
+          back !== null &&
+          button.offsetWidth <= back.clientWidth &&
+          button.scrollWidth <= button.clientWidth + 1 &&
+          button.scrollHeight <= button.clientHeight + 1 &&
+          button.offsetTop + button.offsetHeight <= back.clientHeight + 1
+        );
+      }),
+    );
+
+    check(labels.length === 16 && labels.every(Boolean), `/: clipped card label at 320px with ${size} text`);
+    const arrows = deck.locator('[data-slot="cards-arrow"]');
+
+    await arrows.last().click();
+    check(
+      await deck
+        .locator('[data-slot="cards-item"]')
+        .nth(1)
+        .evaluate((item) => !item.hasAttribute('inert')),
+      `/: next card unreachable at 320px with ${size} text`,
+    );
+    await arrows.first().click();
+  }
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.evaluate(() => localStorage.setItem('figatellultimate-home-cards', 'figatellu'));
+  await page.reload({ waitUntil: 'networkidle' });
+  const revealed = deck.locator('[data-face="front"]');
+
+  check((await revealed.count()) === 1, '/: the initial card was not restored');
+  await page.evaluate(() => {
+    const save = Storage.prototype.setItem;
+
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'figatellultimate-home-cards') throw new DOMException('Full', 'QuotaExceededError');
+
+      save.call(this, key, value);
+    };
+  });
+
+  const speaker = page.locator('[data-slot="dialogue-panel"]').nth(6);
+
+  for (let line = 0; line < 3; line += 1)
+    await speaker.evaluate((panel: HTMLElement) => {
+      panel.click();
+    });
+
+  await deck.locator('[data-slot="cards-deck"]').scrollIntoViewIfNeeded();
+  check(await until(page, async () => (await revealed.count()) === 2), '/: a full store hides a newly earned bonus');
+
+  // Interrupt the next slide at the exact frame the destination becomes interactive.
+  await deck.evaluate((section) => {
+    const observer = new MutationObserver(() => {
+      observer.disconnect();
+      section.querySelectorAll<HTMLButtonElement>('[data-slot="cards-arrow"]')[1]?.click();
+    });
+
+    observer.observe(section, { subtree: true, attributes: true, attributeFilter: ['inert'] });
+  });
+  await speaker.evaluate((panel: HTMLElement) => {
+    panel.click();
+  });
+  check(await until(page, async () => (await revealed.count()) === 3), '/: an arrow cancels an earned card');
+  check(
+    await deck
+      .locator('[data-slot="cards-item"]')
+      .nth(13)
+      .evaluate((item) => !item.hasAttribute('inert')),
+    '/: the interrupted slide ignored the arrow',
   );
   await page.close();
 });
@@ -4552,11 +4684,18 @@ scenario('Content', 'Corsicamon layout and questions that turn over', async (bro
       ),
     );
 
+    if (await question.evaluate((button) => button.closest('[inert]') === null))
+      misplaced.push(`/ ${device}: the departing question can take focus during a turn`);
+
     if (!turns) misplaced.push(`/ ${device}: a card does not turn over as an animation`);
 
     await settled();
 
-    if (!(await answer.isVisible()) || (await question.isVisible()))
+    if (
+      (await answer.locator(':scope > button').getAttribute('aria-expanded')) !== 'true' ||
+      !(await answer.isVisible()) ||
+      (await question.isVisible())
+    )
       misplaced.push(`/ ${device}: pressing a question does not leave its answer alone in sight`);
 
     const given = await page.evaluate(() => {
@@ -4597,7 +4736,11 @@ scenario('Content', 'Corsicamon layout and questions that turn over', async (bro
     await page.keyboard.press('Enter');
     await settled();
 
-    if ((await answer.isVisible()) || !(await question.evaluate((element) => element === document.activeElement)))
+    if (
+      (await question.getAttribute('aria-expanded')) !== 'false' ||
+      (await answer.isVisible()) ||
+      !(await question.evaluate((element) => element === document.activeElement))
+    )
       misplaced.push(`/ ${device}: a card does not turn back on its question`);
 
     await question.click();

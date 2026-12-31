@@ -611,7 +611,15 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
                   <span data-slot="hero-tv-counter">
                     {lineIndex + 1}/{copy.lines.length}
                   </span>
-                  <button type="button" data-slot="hero-tv-close" aria-label={copy.closeLabel} onClick={resetTv}>
+                  <button
+                    type="button"
+                    data-slot="hero-tv-close"
+                    aria-label={copy.closeLabel}
+                    onClick={() => {
+                      resetTv();
+                      standbyRef.current?.focus({ preventScroll: true });
+                    }}
+                  >
                     ✕
                   </button>
                 </span>

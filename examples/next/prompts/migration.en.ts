@@ -44,8 +44,8 @@ Use my answers to choose the next ones, until you can write the whole plan:
 
 {command}
 
-- Set the name I chose in {folder}/site.ts.
-- Start with one page of each kind, one of them translated. Run the checks of step 6 on them and show me the result before you move the others.
+- For a new site, set the name I chose in {folder}/site.ts. For an existing Next.js project, use its own site configuration.
+- Start with one page of each kind. If the site has several languages, include an existing translation when available. Run the checks of step 6 on them and show me the result before you move the others.
 - Move the others with a script I can run again. Copy my texts word for word: no rewriting, no summary, no translation.
 - Remove the example pages and texts a new site comes with.
 - When a description, a date or an author is missing, do not make one up: add it to a list for me.

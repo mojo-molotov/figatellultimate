@@ -43,8 +43,8 @@ Trois questions à la fois au maximum, chacune avec la réponse que tu recommand
 
 {command}
 
-- Mets le nom choisi dans {folder}/site.ts.
-- Commence par une page de chaque sorte, dont une traduite. Passe-les aux vérifications de l’étape 6 et montre-moi le résultat avant de déplacer les autres.
+- Pour un nouveau site, mets le nom choisi dans {folder}/site.ts. Pour un projet Next.js existant, utilise sa propre configuration.
+- Commence par une page de chaque sorte. Si le site a plusieurs langues, inclus une traduction existante quand il y en a une. Passe-les aux vérifications de l’étape 6 et montre-moi le résultat avant de déplacer les autres.
 - Déplace les autres avec un script que je peux relancer. Recopie mes textes mot pour mot\u00a0: ni réécriture, ni résumé, ni traduction.
 - Retire les pages et les textes d’exemple livrés avec un nouveau site.
 - S’il manque une description, une date ou un auteur, n’invente rien\u00a0: ajoute-le à une liste pour moi.

@@ -12,7 +12,9 @@ let unsaved = '';
 
 function read(): string {
   try {
-    return window.localStorage.getItem(HOME_CARDS_STORAGE_KEY) ?? unsaved;
+    const stored = window.localStorage.getItem(HOME_CARDS_STORAGE_KEY) ?? '';
+
+    return unsaved === '' ? stored : parseUnlocked(`${stored} ${unsaved}`).join(' ');
   } catch {
     return unsaved;
   }
@@ -38,6 +40,7 @@ export function unlockCard(id: CardId): void {
 
   try {
     window.localStorage.setItem(HOME_CARDS_STORAGE_KEY, unsaved);
+    unsaved = '';
   } catch {
     // The cards then last as long as the page.
   }
