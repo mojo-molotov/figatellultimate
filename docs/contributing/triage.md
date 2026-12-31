@@ -61,6 +61,8 @@ gh api repos/{owner}/{repo}/issues/312 | node tooling/issue-readiness.ts
 
 An issue ready to start has a title, a concrete **Scope**, testable **Done when** bullets, a milestone, exactly one `effort:*` label, no open blocker, and neither `state:blocked` nor `needs-triage`. For a tracking issue, pick a child. The forms ask for no effort: a maintainer sets the label during triage.
 
+An issue taken from an outside lead stands alone. Scope, evidence, constraints, declined items, and what was not checked are in the issue. The picker starts from that text and does not reopen the sources. A body that still sends the picker back to a post, a 403, or "read the originals" is not ready, even when `issue-readiness.ts` exits 0.
+
 ## Say no
 
 A request holds a need and a solution. Often only the solution is wrong, so look for the need first, and refuse only what is left. This applies to issues, to pull requests and to an agent's own ideas.
