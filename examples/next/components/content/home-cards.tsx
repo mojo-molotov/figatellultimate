@@ -453,6 +453,10 @@ export function HomeCards({
       window.cancelAnimationFrame(frameRef.current);
       currentTarget.setPointerCapture(pointerId);
       swipedRef.current = true;
+
+      // The reader takes over. A late preview must not bring the earned card back.
+      if (pending !== null) onTurned(pending);
+
       setDragging(true);
       dragRef.current = { ...drag, x: clientX, from: placeRef.current, swiping: true, lastX: clientX };
 
