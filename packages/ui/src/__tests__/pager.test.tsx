@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import '../styles.css';
+
 import { cleanup, render, screen, within } from '@testing-library/react';
 import axe from 'axe-core';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -39,6 +41,56 @@ describe('Pager', () => {
       '«suivant»Configuration',
     ]);
   });
+
+  it.skipIf(navigator.userAgent.includes('HappyDOM'))(
+    'keeps equal columns for documentation and series links, even at either end @allure.label.tag:layout',
+    async () => {
+      const { page } = await import('vitest/browser');
+      const short = { url: '/blog', title: 'Blog' };
+
+      try {
+        for (const width of [320, 1280]) {
+          await page.viewport(width, 800);
+
+          for (const [labels, title] of [
+            [{ nav: 'Pages', previous: 'Précédent', next: 'Suivant', progress: '2 / 12' }, 'Rédaction du contenu'],
+            [{ nav: 'Series', previous: 'Previous', next: 'Next' }, 'TypeScriptConfiguration'],
+          ] as const) {
+            const long = { url: '/guide', title };
+            const { rerender, unmount } = render(<Pager previous={long} next={short} labels={labels} />);
+            const nav = screen.getByRole('navigation');
+            const links = within(nav).getAllByRole('link');
+
+            expect(links).toHaveLength(2);
+
+            const left = within(nav)
+              .getByRole('link', { name: labels.previous + ' ' + title })
+              .getBoundingClientRect();
+
+            const right = within(nav)
+              .getByRole('link', { name: labels.next + ' Blog' })
+              .getBoundingClientRect();
+
+            expect(left.width).toBeGreaterThan(0);
+            expect(left.width).toBeCloseTo(right.width, 0);
+            expect(left.height).toBe(right.height);
+            expect(left.right).toBeLessThan(right.left);
+            expect(nav.scrollWidth).toBeLessThanOrEqual(nav.clientWidth);
+
+            for (const link of links) expect(link.scrollWidth).toBeLessThanOrEqual(link.clientWidth);
+
+            rerender(<Pager next={long} labels={labels} />);
+            expect(within(nav).getByRole('link').getBoundingClientRect().left).toBeCloseTo(right.left, 0);
+            rerender(<Pager previous={short} labels={labels} />);
+            expect(within(nav).getByRole('link').getBoundingClientRect().width).toBeCloseTo(left.width, 0);
+            unmount();
+          }
+        }
+      } finally {
+        await page.viewport(1280, 800);
+      }
+    },
+  );
 
   it('shows only the side that exists, and nothing without a page on either side @allure.label.tag:navigation', () => {
     const { rerender, container } = render(<Pager next={CONFIGURATION} labels={LABELS} />);
