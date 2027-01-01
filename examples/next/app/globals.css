@@ -2639,6 +2639,10 @@ main:has([data-slot='journey-bar']) {
   /* Half the title and the button below it: the `?` sits at the card's middle, and the drawing goes behind them. */
   translate: 0 3.1rem;
 }
+/* The moved drawing paints over what is not positioned: the title and the button stay in front of it. */
+[data-slot='card-back'] > :is(h4, button) {
+  position: relative;
+}
 [data-slot='card-shadow'] > * {
   grid-area: 1 / 1;
 }
