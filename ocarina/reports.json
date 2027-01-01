@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "latest": "run-223",
+  "runs": [
+    {
+      "run_id": "run-223",
+      "started_at": "2027-01-01T12:21:36.169Z",
+      "duration_s": 361.982,
+      "summary": {
+        "total": 132,
+        "passed": 122,
+        "failed": 10,
+        "skipped": 0,
+        "flaky": 0,
+        "crashed": 0,
+        "warned": 0
+      },
+      "page": "runs/run-223/index.html",
+      "data": "runs/run-223/data.json"
+    },
+    {
+      "run_id": "run-219",
+      "started_at": "2027-01-01T02:19:02.315Z",
+      "duration_s": 141.116,
+      "summary": {
+        "total": 132,
+        "passed": 132,
+        "failed": 0,
+        "skipped": 0,
+        "flaky": 0,
+        "crashed": 0,
+        "warned": 0
+      },
+      "page": "runs/run-219/index.html",
+      "data": "runs/run-219/data.json"
+    }
+  ]
+}
