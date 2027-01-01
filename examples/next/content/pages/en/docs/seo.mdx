@@ -290,6 +290,34 @@ export default function robots() {
 
 Leave `noindex` pages out of it: a robot that cannot read the page does not see that instruction.
 
+### Keep search open while refusing training
+
+[OpenAI](https://developers.openai.com/api/docs/bots) and [Anthropic](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler) use separate robots for search and training.
+
+Keep the general rule for `OAI-SearchBot` and `Claude-SearchBot` and add a separate rule for the training robots:
+
+```ts
+// app/robots.ts
+import { toNextRobots } from '@figatellultimate/next16';
+
+import { site } from '@/site';
+
+export default function robots() {
+  const { rules, sitemap } = toNextRobots(site, { disallow: ['/api/'] });
+
+  return {
+    rules: [...[rules].flat(), { userAgent: ['GPTBot', 'ClaudeBot'], disallow: '/' }],
+    sitemap,
+  };
+}
+```
+
+`robots.txt` asks robots to respect your choices.
+
+When a reader asks ChatGPT to open a page, [ChatGPT-User](https://developers.openai.com/api/docs/bots) may visit it regardless of those rules.
+
+Blocking [Google-Extended](https://developers.google.com/search/docs/fundamentals/gen-ai-controls) limits training and the use of your pages as sources in some Google AI products. It leaves Google Search unchanged. To exclude your site from AI Overviews and AI Mode, use the [generative AI control in Search Console](https://developers.google.com/search/docs/fundamentals/gen-ai-controls).
+
 ## Structured data
 
 <Corsicamon who="pietra" size="mini" mood="in-love">
