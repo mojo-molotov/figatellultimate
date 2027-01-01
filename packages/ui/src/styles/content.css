@@ -136,6 +136,7 @@
 [data-slot='pager-link'] {
   display: grid;
   align-content: center;
+  overflow-wrap: anywhere;
   gap: calc(var(--fig-space) * 0.5);
   min-width: 0;
   padding: calc(var(--fig-space) * 1.5) calc(var(--fig-space) * 2);
@@ -153,12 +154,10 @@
 
 [data-slot='pager-link'][data-direction='previous'] {
   grid-column: 1;
-  justify-self: start;
 }
 
 [data-slot='pager-link'][data-direction='next'] {
   grid-column: 3;
-  justify-self: end;
   text-align: end;
 }
 
