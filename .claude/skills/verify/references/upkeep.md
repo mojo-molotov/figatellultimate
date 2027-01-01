@@ -10,6 +10,8 @@ Work from the repository root at a known revision. Keep a scratch record outside
 
 ## During each drive
 
+The automated `example:browse` suite starts its own server and checks its home page. Its result supplements the live pass. For the live recipes, start the server in the map’s Launch section and use that same host and port for Doctor and every action. A probe on one instance says nothing about another.
+
 - Run the map’s Doctor probe against the exact server before driving it and again after any failed drive. Reset a stuck UI or relaunch the instance and probe it again.
 - Save evidence outside cleanup paths as you go. After each cleanup confirm the files still open at the recorded locations.
 - Track processes and temporary state you create. Tear them down even on failure, clear residue before retrying and repeat teardown after the last live confirmation.
