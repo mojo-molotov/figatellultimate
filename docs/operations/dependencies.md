@@ -6,6 +6,12 @@ How dependencies and GitHub Actions are kept up to date, tested, and merged in f
 
 - **Schedule:** weekly Dependabot checks targeting `dev`.
 - **Cooldown:** new npm package releases wait **7 days** before being proposed so compromised releases are usually caught first.
+- **Grouping:**
+  - Root npm `dev-updates`: development `minor` and `patch` updates share one PR, excluding `playwright` (kept aligned with `examples/next/ocarina` and workflow CI images).
+  - Root npm `prod-patch`: production `patch` updates share one PR; production `minor` updates and all `major` updates stay individual.
+  - GitHub Actions `actions`: `minor` and `patch` updates share one PR; `major` updates stay individual because they can break workflows.
+  - `wait-pages-artifact`, `uv` (`examples/next/ocarina`), and `docker` updates stay ungrouped.
+  - Security updates remain outside version-update groups and bypass the 7-day cooldown.
 - **Scopes & commit prefixes:**
   - Root npm packages: `build(<scope>)`
   - Action helper packages (`.github/actions/wait-pages-artifact`): `ci(<scope>)`

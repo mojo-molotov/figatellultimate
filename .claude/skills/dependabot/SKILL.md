@@ -6,7 +6,7 @@ description: Use this skill whenever auditing or merging Dependabot PRs on `trai
 
 # Merging Dependabot pull requests
 
-Dependabot opens one pull request per update, weekly, for the npm packages (through the root lockfile) and the GitHub Actions (pinned by SHA). Merging them is routine, and asked for once and for all: it needs no separate confirmation. What needs care is that an update can be green and still wrong, and that each merge leaves a branch on GitHub unless it is deleted.
+Dependabot checks weekly for the npm packages (through the root lockfile), `examples/next/ocarina` (`uv`), the GitHub Actions (pinned by SHA), and the Docker images (pinned by digest). It groups npm development `minor`/`patch` updates (excluding `playwright`), npm production `patch` updates, and `minor`/`patch` GitHub Actions; runtime `minor` updates, `major` updates, `playwright`, `docker`, `uv`, and security updates stay in individual pull requests. Merging them is routine, and asked for once and for all: it needs no separate confirmation. What needs care is that an update can be green and still wrong, and that each merge leaves a branch on GitHub unless it is deleted.
 
 ## Method
 
@@ -77,6 +77,7 @@ Stop there and hand back to the user. Name the pull request, say why, and say wh
 
 - a failing check: the job and its first error, and whether the fix belongs in the code (adapt to the new version) or in the update (pin or skip it);
 - an update the repository should never take: close it and add an `ignore` entry to `.github/dependabot.yml` with its reason;
+- one update of a group: name it and its first error, and propose to add it to that group's `exclude-patterns` with its reason. Once that reaches `dev`, comment `@dependabot recreate`: the others board, and the excluded one gets its own pull request;
 - a major version: migrate on its own branch first, or postpone it with an `ignore` limited to `version-update:semver-major`.
 
 Close no pull request, change no Dependabot config and migrate no code without their answer.
