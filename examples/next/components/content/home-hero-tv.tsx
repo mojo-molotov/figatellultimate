@@ -71,6 +71,18 @@ const FIGATELLU_FACES: Readonly<Record<string, readonly [number, number]>> = {
   surprised: [50, 36],
 };
 
+/** The modern encodes first (AV1 Main, level 0, 8-bit + Opus); the H.264/AAC ones play almost everywhere. */
+const CLIP_FORMATS = [
+  { suffix: '-av1', type: 'video/mp4; codecs="av01.0.00M.08, opus"' },
+  { suffix: '', type: 'video/mp4; codecs="avc1.4D400D, mp4a.40.2"' },
+] as const;
+
+function clipSource(video: HTMLVideoElement, clip: HomeHeroTvCopy['clip']): string {
+  const format = CLIP_FORMATS.find((candidate) => video.canPlayType(candidate.type) !== '') ?? CLIP_FORMATS[1];
+
+  return `/video/${clip}${format.suffix}.mp4`;
+}
+
 type TvMode = 'standby' | 'intro' | 'static' | 'playing';
 
 /** Localized copy rendered by `<HomeHeroTv>`. */
@@ -81,6 +93,8 @@ export interface HomeHeroTvCopy {
   readonly advert: string;
   /** At the bottom of the clip, which has no button to skip it. */
   readonly advertNote: string;
+  /** Which ad runs, by file name in `public/video` (without extension): one per language. */
+  readonly clip: 'morsay' | 'billy-mays';
   readonly nextHint: string;
   readonly closeLabel: string;
   readonly lines: readonly [DialogueBeat, ...DialogueBeat[]];
@@ -265,7 +279,7 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
     setMode('intro');
 
     // Keep audible playback in the click gesture, including on iOS. Never fetch the clip on page load.
-    video.src = '/video/morsay.mp4';
+    video.src = clipSource(video, copy.clip);
     void video.play().catch(() => {
       // Paused by a hidden tab before it started: it plays on return.
       if (!document.hidden) finishIntro();

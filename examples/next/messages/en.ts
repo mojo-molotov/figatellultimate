@@ -422,6 +422,7 @@ export const journey = {
       channel: 'Live',
       advert: 'Ad',
       advertNote: 'You can’t skip this ad',
+      clip: 'billy-mays',
       nextHint: 'Click for the next line',
       closeLabel: 'Back to logo',
       lines: [

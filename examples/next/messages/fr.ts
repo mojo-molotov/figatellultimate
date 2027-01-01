@@ -419,6 +419,7 @@ export const journey = {
       channel: 'En direct',
       advert: 'Publicité',
       advertNote: 'Vous ne pouvez pas passer cette publicité',
+      clip: 'morsay',
       nextHint: 'Cliquez pour la réplique suivante',
       closeLabel: 'Revenir au logo',
       lines: [
