@@ -71,17 +71,11 @@ const FIGATELLU_FACES: Readonly<Record<string, readonly [number, number]>> = {
   surprised: [50, 36],
 };
 
-/** The modern encodes first (AV1 Main, level 0, 8-bit + Opus); the H.264/AAC ones play almost everywhere. */
-const CLIP_FORMATS = [
+/** The browser plays the first `<source>` it supports: the modern encode (AV1 + Opus) first, then H.264 + AAC. */
+const CLIP_SOURCES = [
   { suffix: '-av1', type: 'video/mp4; codecs="av01.0.00M.08, opus"' },
   { suffix: '', type: 'video/mp4; codecs="avc1.4D400D, mp4a.40.2"' },
 ] as const;
-
-function clipSource(video: HTMLVideoElement, clip: HomeHeroTvCopy['clip']): string {
-  const format = CLIP_FORMATS.find((candidate) => video.canPlayType(candidate.type) !== '') ?? CLIP_FORMATS[1];
-
-  return `/video/${clip}${format.suffix}.mp4`;
-}
 
 type TvMode = 'standby' | 'intro' | 'static' | 'playing';
 
@@ -279,7 +273,6 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
     setMode('intro');
 
     // Keep audible playback in the click gesture, including on iOS. Never fetch the clip on page load.
-    video.src = clipSource(video, copy.clip);
     void video.play().catch(() => {
       // Paused by a hidden tab before it started: it plays on return.
       if (!document.hidden) finishIntro();
@@ -607,8 +600,17 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
             disableRemotePlayback
             tabIndex={-1}
             onEnded={finishIntro}
-            onError={finishIntro}
-          />
+          >
+            {/* `error` does not bubble from a `<source>`, and only the last one failing means no clip can play. */}
+            {CLIP_SOURCES.map(({ suffix, type }, index) => (
+              <source
+                key={suffix}
+                src={`/video/${copy.clip}${suffix}.mp4`}
+                type={type}
+                onError={index === CLIP_SOURCES.length - 1 ? finishIntro : undefined}
+              />
+            ))}
+          </video>
           {slowing && !reducedMotion ? <canvas ref={tapeRef} data-slot="hero-tv-tape" aria-hidden="true" /> : null}
           {!reducedMotion && (mode === 'intro' || mode === 'static') ? <TvStaticSnow /> : null}
 
