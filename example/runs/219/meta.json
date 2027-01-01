@@ -1,0 +1,18 @@
+{
+  "family": "example",
+  "title": "Example app",
+  "frequency": "weekly",
+  "published": "2027-01-01T02:22:24.192Z",
+  "counts": {
+    "passed": 13,
+    "failed": 3
+  },
+  "commit": {
+    "sha": "a9ef75e",
+    "url": "https://github.com/mojo-molotov/figatellultimate/commit/a9ef75e26c775de47457ff9718e729ed9423a464"
+  },
+  "run": {
+    "number": "219",
+    "url": "https://github.com/mojo-molotov/figatellultimate/actions/runs/53073212233"
+  }
+}
