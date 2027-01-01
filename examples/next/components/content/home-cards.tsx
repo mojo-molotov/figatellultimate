@@ -404,6 +404,9 @@ export function HomeCards({
     const target = targetRef.current + delta;
     const card = HOME_CARDS[mod(target)];
 
+    // The new position must be announced even if the earned preview is still loading.
+    if (pending !== null) onTurned(pending);
+
     moveTo(target);
 
     if (card)
