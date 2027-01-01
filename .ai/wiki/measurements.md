@@ -110,3 +110,7 @@ Sizes are gzip, in kB, of a production build of `examples/next`. Compare only fi
 - evidence: run 46 and the reports index at 390 px in Chromium, Firefox and WebKit. After pause and reload, the sampled loop on each page reported paused at time zero. The train scene and workshop windows had opacity zero. Reversing during slowdown returned to unit speed.
 - redo: sample infinite animations with document.getAnimations during pause, reversal and reload. Check the first currentTime and the computed scenery opacity separately.
 - stale when: motion initialization, loop timing or scroll easing changes.
+
+## Ocarina’s Playwright entered source checks
+- date: 2027-01-01
+- evidence: `pnpm check` after `example:ocarina` found 61 format errors and 3 cycles in `examples/next/ocarina/.venv`.

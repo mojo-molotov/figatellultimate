@@ -82,6 +82,7 @@ import {
   missingDashboard,
   nextBenchmarkHistory,
   nextPackageHistory,
+  TOOL_DASHBOARDS,
 } from './dashboards/index.ts';
 import { DATA_FILE, dashboardData, GAUGE_COLORS, gaugeTone, hoverOnly, runDate } from './dashboards/kit.ts';
 import { graphArchive } from './dashboards/graph-snapshots.ts';
@@ -1389,7 +1390,8 @@ function reportsList(site: string, reports: readonly ReportMeta[]): string {
   const list = [...new Set([...known.keys(), ...DASHBOARD_FAMILIES])].sort().map((family) => ({
     ...(known.get(family) ?? { family }),
     page: `${family}/`,
-    data: existsSync(join(site, family, DATA_FILE)) ? `${family}/${DATA_FILE}` : undefined,
+    // A tool's dashboard lists its runs, each with its data, in a file of its own.
+    data: [DATA_FILE, REPORTS_FILE].map((file) => `${family}/${file}`).find((file) => existsSync(join(site, file))),
   }));
 
   return `${JSON.stringify({ reports: list }, null, 2)}\n`;
@@ -1397,7 +1399,7 @@ function reportsList(site: string, reports: readonly ReportMeta[]): string {
 
 /** A page for each dashboard the site has none of, never over a published one. */
 function fillMissingDashboards(site: string): void {
-  for (const [family, workflow] of Object.entries(DASHBOARD_WORKFLOWS)) {
+  for (const [family, workflow] of Object.entries({ ...DASHBOARD_WORKFLOWS, ...TOOL_DASHBOARDS })) {
     const page = join(site, family, 'index.html');
 
     if (existsSync(page)) continue;

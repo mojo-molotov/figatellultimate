@@ -64,6 +64,7 @@ export const TOOLING_SUITES: Readonly<Record<string, readonly string[]>> = {
     'tooling/__tests__/macos-local-proof.test.ts',
     'tooling/__tests__/missing-translations.test.ts',
     'tooling/__tests__/nothing-read.test.ts',
+    'tooling/__tests__/ocarina-run.test.ts',
     'tooling/__tests__/package-report.test.ts',
     'tooling/__tests__/pr-trust.test.ts',
     'tooling/__tests__/project-audit.test.ts',
