@@ -7,20 +7,20 @@ Contents: 1. Pack like the release · 2. Static checks · 3. Clean install from 
 Pack with the same package manager the release uses, into a folder outside the repo:
 
 - pnpm: `pnpm -r --filter './packages/*' exec pnpm pack --pack-destination <dir>` (rewrites `workspace:` ranges to versions and applies `publishConfig`; private packages are skipped by publish but not by `exec`, so filter them out: `--filter '!<private-pkg>'`). pnpm also copies the **workspace root's LICENSE** into a package that has none.
-- npm workspaces: `npm pack --workspaces --pack-destination <dir>`. npm does **not** take a LICENSE from the root, and does **not** exclude `.env` by default — check.
+- npm workspaces: `npm pack --workspaces --pack-destination <dir>`. npm does **not** take a LICENSE from the root, and does **not** exclude `.env` by default: check.
 - changesets CLI 3: `changeset publish-plan -o plan.json` then `changeset pack --from-publish-plan plan.json --out-dir <dir>` produces exactly what `changeset publish --from-pack-dir <dir>` will publish (this is what changesets/action's `pack` job runs).
 
 ## 2. Static checks
 
-- `node tooling/release/check-tarballs.mts <dir>` — local ranges left, `private`, missing entry targets (`exports`, `main`, `types`, `bin`), secrets, a repository other than the other packages', LICENSE/README, shipped sources/tests, orphan source maps, size. Exit 1 on errors.
-- `publint <tgz>` and `attw <tgz>` (`@arethetypeswrong/cli`; `--profile esm-only` for ESM-only packages, `--profile node16` to ignore the old `node10` resolution) accept a tarball directly — run them on the packed file rather than the folder so they see what npm will.
+- `node tooling/release/check-tarballs.mts <dir>`: local ranges left, `private`, missing entry targets (`exports`, `main`, `types`, `bin`), secrets, a repository other than the other packages', LICENSE/README, shipped sources/tests, orphan source maps, size. Exit 1 on errors.
+- `publint <tgz>` and `attw <tgz>` (`@arethetypeswrong/cli`; `--profile esm-only` for ESM-only packages, `--profile node16` to ignore the old `node10` resolution) accept a tarball directly: run them on the packed file rather than the folder so they see what npm will.
 - Size budgets if the project cares: `size-limit` or a simple threshold on the checker's `--json` output.
 
 ## 3. Clean install from a local registry
 
 Installing tarballs with `npm install ./a.tgz ./b.tgz` is not faithful: a dependency of `b` on `a@1.2.0` is looked up on the real registry (404 for an unreleased package) unless npm happens to dedupe it, and pnpm won't. A throwaway registry resolves them like npm will after the release.
 
-`node tooling/release/local-registry.mts <dir> [--port 4873] [-- <command>]` starts Verdaccio (`npx verdaccio@7`, Node ≥ 24) with a temporary storage, publishes every tarball found in `<dir>` (recursively) with a throwaway user, and proxies all other packages from npmjs.org. With a command after `--`, it runs it with `npm_config_registry` set, then stops and exits with the command's code — the form for scripts and CI:
+`node tooling/release/local-registry.mts <dir> [--port 4873] [-- <command>]` starts Verdaccio (`npx verdaccio@7`, Node ≥ 24) with a temporary storage, publishes every tarball found in `<dir>` (recursively) with a throwaway user, and proxies all other packages from npmjs.org. With a command after `--`, it runs it with `npm_config_registry` set, then stops and exits with the command's code, the form for scripts and CI:
 
 ```bash
 node tooling/release/local-registry.mts <dir> -- node tooling/release/smoke-consumer.mts <dir> --bins --build-site
@@ -48,7 +48,7 @@ Without Verdaccio: `smoke-consumer.mts <dir> --tarballs` installs the tarball fi
 - **Runtime**: `node --input-type=module -e "await import('<pkg>'); await import('<pkg>/<subpath>')"` for every public entry (list them from each `exports`). For React/browser entries, import them in a bundler build instead (the example app's build).
 - **Types**: a `check.ts` importing every entry, compiled with `tsc --noEmit` under `moduleResolution: "bundler"` and again under `"node16"` (and `strict`, `verbatimModuleSyntax`), with `skipLibCheck: false` so the shipped `.d.ts` files are checked.
 - **CLI**: run each `bin` (`npx <bin> --help`) from the consumer.
-- **Framework apps**: building the project's example app against the installed packages (outside the monorepo) is the strongest single check — it exercises every entry point, the CSS exports, client/server boundaries (`'use client'` directives surviving the bundle), and the CLI if the build uses it.
+- **Framework apps**: building the project's example app against the installed packages (outside the monorepo) is the strongest single check: it exercises every entry point, the CSS exports, client/server boundaries (`'use client'` directives surviving the bundle), and the CLI if the build uses it.
 
 Make this a script plus a CI job (on the release path before publish, on demand, or weekly), not a manual ritual.
 

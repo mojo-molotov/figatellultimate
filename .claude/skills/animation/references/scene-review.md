@@ -33,7 +33,7 @@ Write down the intended destination first. A normal article link may start at th
 
 - Initialize lazily pooled meshes hidden (`visible = false`) and only attach sub-meshes used by their role, so first-activation frames cannot flash default unit geometry at `z = 0`.
 - When coplanar or near-coplanar layers converge in Z at transition start or end, assign a strict monotonic `polygonOffset` hierarchy across every layer from front to back rather than offsetting only one layer.
-- Verify real-GPU captures on first-activation frames, final settling frames, and 1:1 seam crops in both light and dark themes — mid-motion stills alone miss 1–2 frame flashes.
+- Verify real-GPU captures on first-activation frames, final settling frames, and 1:1 seam crops in both light and dark themes: mid-motion stills alone miss 1–2 frame flashes.
 
 ## A useful handoff
 

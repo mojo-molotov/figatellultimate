@@ -12,7 +12,7 @@ The goal of a release is that what users install is exactly what was built and v
 2. **Tokenless, least-privilege publishing**: npm trusted publishing (OIDC) from a cloud-hosted CI runner; only the publish job may mint the OIDC token; no long-lived npm token anywhere.
 3. **A human gate**: a version PR reviewed before release, and optionally a GitHub environment with required reviewers or npm staged publishing (2FA approval) before a version goes live.
 
-Facts in this skill are dated **December 2026**. The npm registry changes its rules often (2025–2026 brought trusted publishing, staged publishing, stage-only tokens, the end of 2FA-bypass tokens for publishing). Before configuring anything version-sensitive, re-check the official pages listed in `references/sources.md`; if they disagree with this skill, they win — and say so to the user.
+Facts in this skill are dated **December 2026**. The npm registry changes its rules often (2025–2026 brought trusted publishing, staged publishing, stage-only tokens, the end of 2FA-bypass tokens for publishing). Before configuring anything version-sensitive, re-check the official pages listed in `references/sources.md`; if they disagree with this skill, they win, and say so to the user.
 
 ## figatellultimate's own path
 
@@ -38,7 +38,7 @@ Releases are outward-facing and hard to reverse (a published version can only be
 - **Prefer the project's existing tools** (its package manager, its release tool, its CI conventions such as SHA-pinned actions) over introducing new ones. Bring in a new tool only when it closes a real gap, and say why.
 - **Explain registry-side steps you cannot do** (npmjs.com settings, 2FA approvals) as a precise checklist for the user.
 
-## Step 1 — Inventory
+## Step 1: Inventory
 
 Establish, and report in a short table:
 
@@ -55,14 +55,14 @@ Establish, and report in a short table:
 
 Then pick the path: **monorepo → changesets** (the de facto standard; `references/ci-workflows.md` has the v2 multi-job workflow); **single package →** keep the project's tool if it has one, otherwise changesets works for one package too. Don't migrate a working release tool just because another exists.
 
-## Step 2 — Package hygiene (per public package)
+## Step 2: Package hygiene (per public package)
 
 Check, and fix with the user's agreement:
 
 - `name`, `version`, `description`, `license`, `repository` (with `directory` in a monorepo), `homepage`, `bugs`, `keywords`, `engines`.
 - `exports` as the single source of entry points (with `types` conditions first in each entry), `type: "module"` for ESM, `sideEffects` when true.
 - `files` (an allowlist, usually `["dist"]`). npm always adds `package.json`, `README*`, `LICENSE*` from the package's own folder. In a monorepo, **pnpm** copies the workspace root's LICENSE into a package that has none; **npm and Yarn don't**, so a root-only LICENSE ships in no tarball there, which breaks the MIT/Apache requirement to include the notice. Check the packed tarball rather than assuming.
-- A README per package: what it does, install, one example — it is the npm page. Its shape and checks are in `.claude/skills/docs-writing/references/readme-writing.md` (Step 4).
+- A README per package: what it does, install, one example. It is the npm page. Its shape and checks are in `.claude/skills/docs-writing/references/readme-writing.md` (Step 4).
 - Workspace-only conditions (e.g. a `source` export condition) must be replaced at pack time (`publishConfig.exports` with pnpm) or removed.
 - No dependency on a private workspace package (pnpm refuses: `ERR_PNPM_PRIVATE_WORKSPACE_DEPENDENCY`); bundle it or publish it.
 
@@ -70,7 +70,7 @@ Read `pnpm package:report` first, on built packages: what changed since the vers
 
 Run the static checkers on each package: `publint`, `attw --pack .` (or `--profile esm-only` for ESM-only packages), and knip for unlisted dependencies. Wire them into CI if they aren't.
 
-## Step 3 — Dependabot pull requests (before every figatellultimate release)
+## Step 3: Dependabot pull requests (before every figatellultimate release)
 
 Merging into `main` never publishes: figatellultimate's `main` is fed by batches of stable work, and a release is a separate decision of the user (the gitflow skill). Steps 3 and 4 change content, so they are done in `dev`; a batch then takes `dev` to `main`, and the `release/<version>` branch, which holds the versions and changelogs alone, starts from that `main`.
 
@@ -78,7 +78,7 @@ This step and the next are figatellultimate's own: skip them in another reposito
 
 If a pull request cannot be merged, stop the release there and hand back to the user as that skill says; resume once they have decided.
 
-## Step 4 — Comments and READMEs (before every figatellultimate release)
+## Step 4: Comments and READMEs (before every figatellultimate release)
 
 Every release of figatellultimate starts with a pass of the two documentation skills, on every package the release changes: what ships is read by users, and it drifts between releases. The JSDoc becomes their editor's tooltips, and the README becomes the npm page, frozen until the next version.
 
@@ -88,19 +88,19 @@ Every release of figatellultimate starts with a pass of the two documentation sk
 
 A release does not start with this pass skipped: if it finds nothing, say so in the summary to the user.
 
-## Step 5 — Verify the tarballs
+## Step 5: Verify the tarballs
 
 This is where most "published but broken" releases are caught. Pack every public package the way the release will (same package manager: `pnpm pack`/`npm pack` rewrite `workspace:` ranges and apply `publishConfig`), into a directory outside the repo, then:
 
-1. **Inspect them**: `node tooling/release/check-tarballs.mts <dir-of-tgz>` checks each tarball's manifest and contents — no `workspace:`/`catalog:`/`link:`/`file:` ranges left, no `private`, every `exports`/`main`/`types`/`bin` target present in the tarball, a LICENSE and README inside, nothing that looks like sources, tests, maps-only output or secrets (`.env`, `.npmrc`), the same repository named by all, and the size of each. Read its output; it exits non-zero on errors.
-2. **Install them like a user would**: `node tooling/release/local-registry.mts <dir> -- node tooling/release/smoke-consumer.mts <dir> --bins --build-site` publishes the tarballs to a throwaway Verdaccio (so inter-package dependencies resolve the way the real registry will — `file:` tarball installs don't), then, for each package alone in a fresh consumer outside the repo (installed side by side, a package finds the neighbor it forgot to declare), imports every public entry in Node, typechecks an import of each under `moduleResolution: "bundler"` and `"node16"` with the shipped `.d.ts` checked, and runs each bin with `--help`. `--with <pkg>` adds what a real consumer has (`@types/react`, an optional peer an entry needs), `--skip <regex>` leaves out browser-only entries; a single package can skip the registry with `--tarballs`. With `--build-site`, the smoke test creates and builds a starter against the temporary registry, checks the installed candidate tarballs by integrity, and stops on unexpected output even when the command succeeds. See `REVIEWED` and the matching rules in `tooling/release/candidate-site.mts` for known lines. If the repo has an example app, building it against the installed packages is the strongest check of all (`references/verification.md`).
+1. **Inspect them**: `node tooling/release/check-tarballs.mts <dir-of-tgz>` checks each tarball's manifest and contents: no `workspace:`/`catalog:`/`link:`/`file:` ranges left, no `private`, every `exports`/`main`/`types`/`bin` target present in the tarball, a LICENSE and README inside, nothing that looks like sources, tests, maps-only output or secrets (`.env`, `.npmrc`), the same repository named by all, and the size of each. Read its output; it exits non-zero on errors.
+2. **Install them like a user would**: `node tooling/release/local-registry.mts <dir> -- node tooling/release/smoke-consumer.mts <dir> --bins --build-site` publishes the tarballs to a throwaway Verdaccio (so inter-package dependencies resolve the way the real registry will: `file:` tarball installs don't), then, for each package alone in a fresh consumer outside the repo (installed side by side, a package finds the neighbor it forgot to declare), imports every public entry in Node, typechecks an import of each under `moduleResolution: "bundler"` and `"node16"` with the shipped `.d.ts` checked, and runs each bin with `--help`. `--with <pkg>` adds what a real consumer has (`@types/react`, an optional peer an entry needs), `--skip <regex>` leaves out browser-only entries; a single package can skip the registry with `--tarballs`. With `--build-site`, the smoke test creates and builds a starter against the temporary registry, checks the installed candidate tarballs by integrity, and stops on unexpected output even when the command succeeds. See `REVIEWED` and the matching rules in `tooling/release/candidate-site.mts` for known lines. If the repo has an example app, building it against the installed packages is the strongest check of all (`references/verification.md`).
    - Give every `npm create`, `npx` and `npm install` of the trial an empty cache (`npm_config_cache=<new folder>`). npm keeps a version it already has: packages tried again under the same `0.0.0` run the old code, and the fault it shows is not in the sources.
    - Pack the public packages only. `pnpm --recursive pack` also packs the private ones, and `local-registry.mts` stops on the first with `EPRIVATE`.
 3. For pull requests, consider **pkg.pr.new** (`pkg-pr-new publish`) so reviewers can install a PR's build without touching npm.
 
 Make this repeatable: the release workflow's `verify` job runs both on every OS × Node major the packages support, and `publish` depends on it. Before the first release, rehearse the whole path locally without uploading (`references/ci-workflows.md`, section 7).
 
-## Step 6 — Versions and changelogs
+## Step 6: Versions and changelogs
 
 With changesets (`@changesets/cli` 3, Node `^22.11 || ^24 || >=26`):
 
@@ -110,7 +110,7 @@ With changesets (`@changesets/cli` 3, Node `^22.11 || ^24 || >=26`):
 - Prereleases: `changeset pre enter next` → versions like `1.2.0-next.0`, published under the `next` dist-tag; `changeset pre exit` before the stable release. Never let a prerelease land on `latest`.
 - Changelogs are generated per package from the changesets; write changesets for users ("Adds `foo()`", "Fixes …"), not commit noise. A change that fits neither "You can now …" nor "… no longer …" is one they cannot see: one plain line and a `patch` when it changes what is published (a dependency's range, which reaches nobody without a new version), an empty changeset otherwise ([marketingskills](https://github.com/coreyhaines31/marketingskills/blob/52e78c716af7/skills/launch/SKILL.md), MIT). `@changesets/changelog-github` links each entry to its PR and author (needs `GITHUB_TOKEN` in the version job); the GitHub release of each package reuses that changelog.
 
-## Step 7 — The CI release workflow
+## Step 7: The CI release workflow
 
 figatellultimate has its workflow, `.github/workflows/release.yml`, started by hand only, its two modes described at the top of this skill. It never gets a `push` trigger: with no changeset waiting, changesets plans to publish every version npm does not have, which is every package before the first release (`tooling/__tests__/github-actions.test.ts`). What follows is the general method, for changing it.
 
@@ -119,12 +119,12 @@ Use `references/ci-workflows.md`. The state of the art with changesets/action v2
 - `select-mode` decides between opening/updating the **Version Packages PR** and **publishing**;
 - `version` job: `contents: write`, `pull-requests: write`;
 - `pack` job: builds and packs, read-only;
-- `verify` job: downloads the pack artifact and checks it (tarball checker, publint, clean install and smoke test) on an OS × Node matrix — `publish` needs it;
+- `verify` job: downloads the pack artifact and checks it (tarball checker, publint, clean install and smoke test) on an OS × Node matrix (`publish` needs it);
 - `publish` job: the only one with `id-token: write`, in a GitHub **environment** (e.g. `npm`, optionally with required reviewers), installing with lifecycle scripts disabled so no dependency code runs next to the OIDC token, publishing the packed artifact and creating GitHub releases/tags.
 
 Its rules (pinned actions, no cache, no npm token in `publish`, least permissions, `concurrency`, provenance) and their reasons are in section 2 of that file: read it before changing a line of the workflow.
 
-## Step 8 — npm registry setup (the user does these; give them the exact list)
+## Step 8: npm registry setup (the user does these; give them the exact list)
 
 Read `references/npm-setup.md` and turn it into a checklist for the user, one command at a time. When several commands go into a script, give it with the notice of [short-commands](../short-commands/SKILL.md): they publish under their own name, and must be able to read it first or review it with you. In short:
 
@@ -133,7 +133,7 @@ Read `references/npm-setup.md` and turn it into a checklist for the user, one co
 - **Lock down**: 2FA required and tokens disallowed, old tokens revoked (section 5).
 - **Staged publishing** is the strongest human gate, but check first that changesets supports it in CI; a GitHub environment with required reviewers is the dependable one meanwhile (section 4).
 
-## Step 9 — Release day and after
+## Step 9: Release day and after
 
 Before: the Dependabot pull requests of Step 3 merged; the comment and README pass of Step 4 done and committed; `pnpm check`-equivalent green on the release commit; tarball verification green; `changeset status` shows the expected bumps; the user has done Step 8.
 
@@ -142,7 +142,7 @@ After the publish job:
 - `npm view <pkg>@<version> dist.attestations --json` (or the npmjs.com page) shows provenance for each package; `npm audit signatures` in a fresh consumer passes.
 - Install from the real registry into a clean directory and run the same smoke import as Step 5.
 - The announcement is posted, and reads well: on the release commit, `node tooling/release/announce.mts` prints it again without posting. A dull one means dull changesets: edit the post, and write the next ones for users. For a first publish made by hand (path, point 5), run it with `--post` once the user agrees.
-- Git tags and GitHub releases exist for each package; dormant checks that depended on "first release" (e.g. breaking-change gates keyed on `0.0.0`) are now active — tell the user.
+- Git tags and GitHub releases exist for each package; dormant checks that depended on "first release" (e.g. breaking-change gates keyed on `0.0.0`) are now active: tell the user.
 
 ## When something goes wrong
 
@@ -152,10 +152,10 @@ After the publish job:
 
 ## Reference files
 
-- `references/ci-workflows.md` — complete workflows (SHA-pinned): changesets/action v2 with a verify job and trusted publishing; the rules behind it; single package; prereleases; PR checks including workflow audits; rehearsing a release.
-- `references/verification.md` — packing, the tarball checker, the Verdaccio clean-install smoke test, pkg.pr.new.
-- `references/npm-setup.md` — trusted publishers, first publish, staged publishing, hardening, the 2026 timeline.
-- `references/sources.md` — the official pages to re-check, with what each one is authoritative for.
-- `tooling/release/check-tarballs.mts` — static checks of packed tarballs (Node ≥ 22.18, which runs TypeScript; no dependencies).
-- `tooling/release/local-registry.mts` — a throwaway Verdaccio holding the tarballs; with `-- <command>` it runs the command against it and stops (Node ≥ 24).
-- `tooling/release/smoke-consumer.mts` — install, import, typecheck and run bins from a clean consumer.
+- `references/ci-workflows.md`: complete workflows (SHA-pinned): changesets/action v2 with a verify job and trusted publishing; the rules behind it; single package; prereleases; PR checks including workflow audits; rehearsing a release.
+- `references/verification.md`: packing, the tarball checker, the Verdaccio clean-install smoke test, pkg.pr.new.
+- `references/npm-setup.md`: trusted publishers, first publish, staged publishing, hardening, the 2026 timeline.
+- `references/sources.md`: the official pages to re-check, with what each one is authoritative for.
+- `tooling/release/check-tarballs.mts`: static checks of packed tarballs (Node ≥ 22.18, which runs TypeScript; no dependencies).
+- `tooling/release/local-registry.mts`: a throwaway Verdaccio holding the tarballs; with `-- <command>` it runs the command against it and stops (Node ≥ 24).
+- `tooling/release/smoke-consumer.mts`: install, import, typecheck and run bins from a clean consumer.

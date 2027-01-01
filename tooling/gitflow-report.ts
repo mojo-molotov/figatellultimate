@@ -598,6 +598,7 @@ const commitsIn = (...range: readonly string[]): ReadonlySet<string> =>
 function readHistory(pulls: readonly Pull[]): History {
   const log = git(
     'log',
+    '-z',
     '--format=%x1e%H %P',
     '--name-only',
     '--diff-merges=first-parent',
@@ -611,7 +612,7 @@ function readHistory(pulls: readonly Pull[]): History {
       .split('\x1e')
       .slice(1)
       .map((entry) => {
-        const [head = '', ...files] = entry.split('\n').filter(Boolean);
+        const [head = '', ...files] = entry.split(/[\0\n]/).filter(Boolean);
         const [sha = '', ...parents] = head.trim().split(' ');
 
         return [sha, { parents: parents.length, files }] as const;

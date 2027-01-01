@@ -47,7 +47,7 @@ Plan for completion, cancellation and rendering failures. Temporary visuals and 
 
 - Freeze already-decoded `<img>` elements onto synchronously painted `<canvas>` copies (matching the rendered box and computed styles, with explicit `width`/`height` fallback if unloaded) inside live-DOM handoff overlays, so hard-refresh revalidation cannot collapse fluid-sized images to `0×0` on frame 0; keep `<img>` for SVG/serialization snapshots.
 - Hold transition motion until the handoff overlay fade completes (`onfinish`/`oncancel`) so the animated layer never moves or compiles first-frame shaders behind a semi-transparent static copy.
-- Resolve offscreen and intermediate copies by canonical item identity rather than display or menu order, compute full-document metrics before trimming offscreen DOM, and populate mount-injected metadata so intermediate states neither drop fields nor copy values from the departing page — for example, Figatellultimate’s reading metadata (#369) and `SeriesPartItem.order`.
+- Resolve offscreen and intermediate copies by canonical item identity rather than display or menu order, compute full-document metrics before trimming offscreen DOM, and populate mount-injected metadata so intermediate states neither drop fields nor copy values from the departing page, for example, Figatellultimate’s reading metadata (#369) and `SeriesPartItem.order`.
 
 ## Verify what matters
 
@@ -65,7 +65,7 @@ For a complex scene, a small prediction makes feedback actionable. For example, 
 
 These examples record decisions made for particular projects. Their timings, tools and test cases depend on that context.
 
-- [Paged lists](references/paged-list.md) — coordinating scrolling, content replacement and controls.
-- [Ink and daylight](references/page-turn.md#ink-and-daylight) — two ways to reveal content without moving the layout.
-- [Page turns](references/page-turn.md) — why one project moved from HTML to WebGL and Three.js.
-- [Reviewing a scene](references/page-turn.md#review-the-shot) — balancing detail, sound and attention, with examples of what tests can miss.
+- [Paged lists](references/paged-list.md): coordinating scrolling, content replacement and controls.
+- [Ink and daylight](references/page-turn.md#ink-and-daylight): two ways to reveal content without moving the layout.
+- [Page turns](references/page-turn.md): why one project moved from HTML to WebGL and Three.js.
+- [Reviewing a scene](references/page-turn.md#review-the-shot): balancing detail, sound and attention, with examples of what tests can miss.
