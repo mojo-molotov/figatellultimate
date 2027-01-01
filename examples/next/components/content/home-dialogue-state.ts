@@ -47,6 +47,8 @@ export interface DialoguePanelSpec {
    * a tall bone drags away from the body: this puts the body under the `?` instead. Measured per render.
    */
   readonly shadowShift?: readonly [main: readonly [number, number], bonus: readonly [number, number]];
+  /** How much of its usual size the big render takes behind the `?`, for a round one that would fill the card. */
+  readonly shadowScale?: number;
   /** Horizontal anchor for the narrow slice of a closed portrait. */
   readonly closedX?: number;
 }
@@ -82,9 +84,10 @@ export const DIALOGUE_PANELS: readonly DialoguePanelSpec[] = [
     faces: { smiling: [42.5, 53, 48], surprised: [42.5, 56, 50], winking: [42.5, 53, 48], grinning: [42.5, 55, 47] },
     closedX: 57,
     shadowShift: [
-      [5.5, 2],
-      [5.5, 2],
+      [5.5, -3],
+      [5.5, -3],
     ],
+    shadowScale: 0.82,
   },
   {
     id: 'casu-martzu',
