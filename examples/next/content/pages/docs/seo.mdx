@@ -292,6 +292,34 @@ export default function robots() {
 
 N’y mettez pas une page en `noindex`&nbsp;: un robot qui ne peut pas la lire ne voit pas cette consigne.
 
+### Autoriser la recherche et refuser l’entraînement
+
+[OpenAI](https://developers.openai.com/api/docs/bots) et [Anthropic](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler) emploient des robots distincts pour la recherche et l’entraînement.
+
+Gardez la règle générale pour `OAI-SearchBot` et `Claude-SearchBot` et ajoutez une règle pour les robots d’entraînement&nbsp;:
+
+```ts
+// app/robots.ts
+import { toNextRobots } from '@figatellultimate/next16';
+
+import { site } from '@/site';
+
+export default function robots() {
+  const { rules, sitemap } = toNextRobots(site, { disallow: ['/api/'] });
+
+  return {
+    rules: [...[rules].flat(), { userAgent: ['GPTBot', 'ClaudeBot'], disallow: '/' }],
+    sitemap,
+  };
+}
+```
+
+Le fichier `robots.txt` demande aux robots de respecter vos choix.
+
+Quand un lecteur demande à ChatGPT d’ouvrir une page, [ChatGPT-User](https://developers.openai.com/api/docs/bots) peut y accéder sans suivre les règles du fichier.
+
+Bloquer [Google-Extended](https://developers.google.com/search/docs/fundamentals/gen-ai-controls) limite l’entraînement et l’utilisation de vos pages comme sources dans certains produits d’IA de Google. La recherche Google reste inchangée. Pour retirer votre site des aperçus IA et du mode IA, utilisez le [réglage de l’IA générative dans Search Console](https://developers.google.com/search/docs/fundamentals/gen-ai-controls).
+
 ## Données structurées
 
 <Corsicamon who="pietra" size="mini" mood="in-love">
