@@ -1,8 +1,10 @@
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { ocarinaResults, renderExampleReport } from '../../examples/next/scripts/report.ts';
+import { ocarinaResults, readOcarinaResults, renderExampleReport } from '../../examples/next/scripts/report.ts';
 
 describe('the Example app report', () => {
   it('renders its step results, content, rendering, artifacts, failures and console output', () => {
@@ -26,10 +28,14 @@ describe('the Example app report', () => {
           { area: 'Metadata', criterion: 'Open Graph', checks: 0, problems: [], blocked: 'Page data unavailable' },
         ],
       },
+      ocarina: { criteria: [{ area: 'Phones', criterion: 'Phone layout', checks: 22, problems: [] }] },
       artifacts: [{ name: 'Prerendered HTML', files: 240, raw: 2_048_000, gzip: 512_000, brotli: 409_600 }],
     });
 
     expect(markdown).toContain('- results: 1 passed, 1 failed, 1 skipped');
+    expect(markdown).toContain('654 assertions executed');
+    expect(markdown).toContain('22 steps executed');
+    expect(markdown).toContain('| Area | Criterion | Steps | Result |');
     expect(markdown).toContain('| fr | 120 | 80 |');
     expect(markdown).toContain('| Fully static routes | 239 |');
     expect(markdown).toContain('| Metadata | Canonical URLs | 654 | Failed |');
@@ -57,6 +63,27 @@ describe('the Example app report', () => {
 
     expect(node).toMatch(/^\d+\.\d+\.\d+$/);
     expect([python, locked]).toEqual([node, node]);
+  });
+
+  it('reports an interrupted run with screenshots but no results, then reads the completed run', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'example-results-'));
+
+    try {
+      mkdirSync(join(dir, 'ocarina', 'screenshots'), { recursive: true });
+      expect(readOcarinaResults(dir)).toBeUndefined();
+      const results = join(dir, 'ocarina', 'results');
+
+      mkdirSync(results);
+      writeFileSync(
+        join(results, 'run.json'),
+        JSON.stringify({ Readers: { Phones: { Layout: [{ status: 'success' }, 22, 'layout'] } } }),
+      );
+      expect(readOcarinaResults(dir)?.criteria).toEqual([
+        { area: 'Phones', criterion: 'Layout', checks: 22, problems: [] },
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('reads the results Ocarina writes: passed, failed and never run', () => {
