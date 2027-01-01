@@ -66,7 +66,12 @@ function stepCounts(steps: readonly Step[]): { passed: number; failed: number; s
   return { passed, failed, skipped: steps.length - passed - failed };
 }
 
-function acceptanceTable(title: string, results: AcceptanceResults | undefined, step: Step | undefined): string[] {
+function acceptanceTable(
+  title: string,
+  results: AcceptanceResults | undefined,
+  step: Step | undefined,
+  unit: 'assertions' | 'steps' = 'assertions',
+): string[] {
   const heading = ['', `## ${title}`, ''];
 
   if (results === undefined)
@@ -82,10 +87,10 @@ function acceptanceTable(title: string, results: AcceptanceResults | undefined, 
 
   return [
     ...heading,
-    `- ${String(results.criteria.length)} criteria, ${String(counts)} assertions executed`,
+    `- ${String(results.criteria.length)} criteria, ${String(counts)} ${unit} executed`,
     ...(step?.outcome === 'success' ? [] : ['- Results available for the checks the script completed.']),
     '',
-    '| Area | Criterion | Checks | Result |',
+    `| Area | Criterion | ${unit === 'steps' ? 'Steps' : 'Checks'} | Result |`,
     '| --- | --- | ---: | --- |',
     ...results.criteria.map(
       (row) => `| ${cell(row.area)} | ${cell(row.criterion)} | ${String(row.checks)} | ${acceptanceStatus(row)} |`,
@@ -178,6 +183,7 @@ export function renderExampleReport(input: ExampleReportInput): string {
       'Looks, screens and pages',
       input.ocarina,
       input.steps.find(({ command }) => command === 'pnpm example:ocarina'),
+      'steps',
     ),
   );
 
@@ -294,6 +300,17 @@ export function ocarinaResults(text: string): AcceptanceResults | undefined {
   return criteria.length > 0 ? { criteria } : undefined;
 }
 
+/**
+ * Ocarina names its results file at random. An interrupted run may have only screenshots.
+ * @param reportDir - Root of the example report.
+ * @returns The completed results, when available.
+ */
+export function readOcarinaResults(reportDir: string): AcceptanceResults | undefined {
+  const [file] = filesUnder(join(reportDir, 'ocarina', 'results'), (path) => path.endsWith('.json'));
+
+  return file === undefined ? undefined : ocarinaResults(read(file));
+}
+
 if (import.meta.main) {
   const reportDir = process.env['EXAMPLE_REPORT_DIR'] ?? '.tmp/example-report';
   const app = join(import.meta.dirname, '..', '.next', 'server', 'app');
@@ -353,13 +370,7 @@ if (import.meta.main) {
     routes: { mounted, prerendered: routes.length, static: routes.length - other.length, other },
     verify: readAcceptance(join(reportDir, 'verify.json')),
     browse: readAcceptance(join(reportDir, 'browse.json')),
-    // Ocarina names its file at random: the folder holds one, the run's.
-    ocarina: ocarinaResults(
-      read(
-        filesUnder(join(reportDir, 'ocarina', 'results'), (path) => path.endsWith('.json'))[0] ??
-          join(reportDir, 'ocarina'),
-      ),
-    ),
+    ocarina: readOcarinaResults(reportDir),
     artifacts: [
       measure(
         'Prerendered HTML',

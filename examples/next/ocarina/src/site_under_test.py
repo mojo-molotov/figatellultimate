@@ -1,10 +1,8 @@
-"""The example site under test: where it is served, its looks and its pages."""
+"""The example site under test: its looks and its pages."""
 
 import os
 from pathlib import Path
 from typing import Final, NamedTuple
-
-BASE_URL: Final = os.environ.get("SITE_URL", "http://localhost:3198")
 
 # The results, the run's manifest and the pictures of every test.
 REPORT_DIR: Final = Path(os.environ.get("EXAMPLE_OCARINA_REPORT", Path(__file__).parents[1] / ".reports"))

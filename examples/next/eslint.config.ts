@@ -22,6 +22,8 @@ const config = defineConfig([
       '**/.figatellultimate/**',
       '**/.content-collections/**',
       '**/public/**',
+      '**/ocarina/.venv/**',
+      '**/ocarina/.reports/**',
       '**/next-env.d.ts',
       '**/*.{js,mjs,cjs}',
     ],

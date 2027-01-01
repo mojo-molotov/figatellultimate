@@ -1,5 +1,6 @@
 """Any page of the example site, in a given look and on a given screen: what the pages of every topic share."""
 
+import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Final, Literal, Self
 
@@ -7,8 +8,6 @@ from ocarina.custom_errors.test_framework.pages import PageVerificationError
 from ocarina.infra.playwright.mixins import PlaywrightTitleMixin
 from ocarina.pom.base import POMBase
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
-
-from site_under_test import BASE_URL
 
 if TYPE_CHECKING:
     from ocarina.infra.playwright.driver import PlaywrightDriver
@@ -92,7 +91,7 @@ class SitePage(PlaywrightTitleMixin, POMBase):
 
     def open(self) -> Self:
         """Open the page."""
-        self._driver.submit(lambda page: page.goto(f"{BASE_URL}{self._path}") and None)
+        self._driver.submit(lambda page: page.goto(os.environ["SITE_URL"] + self._path) and None)
         return self
 
     def verify(self) -> Self:
