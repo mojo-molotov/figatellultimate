@@ -503,7 +503,7 @@ export const journey = {
           },
           {
             mood: 'grinning',
-            text: 'The day you change your mind, the whole site changes with you.',
+            text: 'A bonus to finish with: in a code block, the file name on top, and the line that matters in color.',
           },
         ],
       },
@@ -524,7 +524,7 @@ export const journey = {
           },
           {
             mood: 'grinning',
-            text: 'You pick the colors. The layout takes care of the screens.',
+            text: 'A surprise for your readers: they subscribe, and every new post arrives in their feed reader.',
           },
         ],
       },
@@ -545,7 +545,7 @@ export const journey = {
           },
           {
             mood: 'smug',
-            text: 'They choose once. Their browser remembers it on every page.',
+            text: 'A link that leads nowhere? The build shows it to you. Here, a little extra.',
           },
         ],
       },
@@ -566,7 +566,7 @@ export const journey = {
           },
           {
             mood: 'grinning',
-            text: 'Pick a layout, then the colors. They all go together.',
+            text: 'As an extra, the list of your pages and their translations goes to search engines, at every build.',
           },
         ],
       },
@@ -587,7 +587,7 @@ export const journey = {
           },
           {
             mood: 'winking',
-            text: 'Really don’t like one of the parts? Put your own component in its place.',
+            text: 'A forgotten title? The build stops, and the live version stays up. That’s my bonus card.',
           },
         ],
       },
@@ -608,7 +608,7 @@ export const journey = {
           },
           {
             mood: 'grinning',
-            text: 'Give them the theme’s colors, and they look like they were always there.',
+            text: 'For the road: AI assistants read your pages in Markdown, without the menu or the decoration.',
           },
         ],
       },
@@ -629,7 +629,7 @@ export const journey = {
           },
           {
             mood: 'grinning',
-            text: 'Your site looks good before anyone even clicks.',
+            text: 'Sharing is settled. As a gift, what search engines keep of each page.',
           },
         ],
       },
