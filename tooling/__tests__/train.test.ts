@@ -16,6 +16,8 @@ import {
   type Check,
 } from '../train.ts';
 
+import { isolate } from '../train-isolate.ts';
+
 const some = (count: number, prefix: string): string[] =>
   Array.from({ length: count }, (_, index) => `${prefix}${String(index)}`);
 
@@ -537,5 +539,47 @@ describe('boardBatch', () => {
     expect(result.failed.map(({ number }) => number)).toEqual(['1']);
     expect(result.failed[0]?.problems[0]).toContain('Build: fail');
     expect(mutations).toEqual([]);
+  });
+});
+
+describe('isolating a red train', () => {
+  it('keeps both unaffected passengers after checking them together', async () => {
+    const tried: string[][] = [];
+
+    const result = await isolate(['a', 'b', 'c'], (group) => {
+      tried.push([...group]);
+
+      return group.includes('b');
+    });
+
+    expect(result).toEqual({ remove: ['b'], keep: ['a', 'c'] });
+    expect(tried).toContainEqual(['a', 'c']);
+  });
+
+  it('requires both singletons to pass before reporting an interaction', async () => {
+    const tried: string[][] = [];
+
+    const result = await isolate(['a', 'b'], (group) => {
+      tried.push([...group]);
+
+      return group.length === 2;
+    });
+
+    expect(result).toEqual({ remove: ['a', 'b'], keep: [] });
+    expect(tried).toContainEqual(['a']);
+    expect(tried).toContainEqual(['b']);
+  });
+
+  it('finds a pair across halves and refuses independent failures or a three-way interaction', async () => {
+    const train = ['a', 'b', 'c', 'd'];
+
+    expect(await isolate(train, (group) => group.includes('a') && group.includes('d'))).toEqual({
+      remove: ['a', 'd'],
+      keep: ['b', 'c'],
+    });
+    expect(await isolate(train, (group) => group.includes('a') || group.includes('b'))).toBeUndefined();
+    expect(await isolate(train, (group) => group.length >= 3)).toBeUndefined();
+    expect(await isolate(train, () => false)).toBeUndefined();
+    expect(await isolate(train, () => true)).toBeUndefined();
   });
 });
