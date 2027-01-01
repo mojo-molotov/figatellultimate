@@ -99,8 +99,9 @@
 - stale when: Chromium history traversal, Playwright load states or the example router changes.
 
 ## The departure position can change between measuring the page bottom and tapping a link
-- date: 2026-12-29
+- date: 2027-01-01
 - evidence: in Windows job 162402755152 the home footer trace went from 7353 to 7227 before /docs and Back restored 7227. In local Chromium at 390 × 480 the next article link was above the viewport. The page moved from 3979 to 3514 before pointerdown and returned to 3514.
+- evidence: [Ubuntu Chromium with Cache Components](https://github.com/mojo-molotov/figatellultimate/actions/runs/53132225032/job/164531146408) at `700401754` sampled 5574 before the tap. The click at (166, 835) in 390 × 844 recorded 5447 of 5574. Back returned to 5447 of 5574. This explains the 127 px discrepancy in this run. The older WebKit failures lack a click sample.
 - redo: compare forwardFrames with the captured pointerdown position in the short viewport of examples/next/scripts/browse.ts.
 - stale when: Playwright changes how tap brings a link into view or the example navigation layout changes.
 
