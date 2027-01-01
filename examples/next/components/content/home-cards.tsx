@@ -7,16 +7,16 @@
  *     `pending` card ──> the deck brings it to the front ──> it turns over ──> `onTurned`
  *
  * Key design decisions:
- *     - A character gives a bonus with its last line but one and its card with the last, whether the reader pressed for
+ *     - A character gives its card with its last line but one and a bonus with the last, whether the reader pressed for
  *       them or let it talk. Given at the first press, the cards were all turned before anyone had read a word.
- *     - A card turns over only once the deck is in view, so that nobody misses it. Nothing else on the screen says that
- *       it waits: the turn is the message, and a screen reader is told. The two cards of the last character
- *       heard turn one after the other; those of the characters before it are found turned.
+ *     - A card turns over the moment its line starts, in view or not, while the deck brings it to the front: a wait
+ *       looked like a card that was not given. A newer card takes over at once, and the one before it is found turned.
  *     - Every card has the same size: the page below never moves.
  *     - A secret card says who holds it, in a button that opens that character: a keyboard or a screen reader needs
  *       nothing else than the deck. Only the front card can be reached.
  *     - The previews are loaded with the first unlocked card (`home-card-scenes.tsx`): the page does not carry them.
- *     - Poses are written on the elements at each frame, and not kept in the state.
+ *     - Poses are written on the elements at each frame, and not kept in the state: that of the pile and that of the
+ *       row, between which the stylesheet chooses by the site's layout, before any script runs.
  *     - Without scripts and on paper, a list of the cards takes the deck's place.
  */
 import { REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
@@ -36,14 +36,16 @@ import {
 } from 'react';
 
 import {
-  ADMIRE_MS,
   CARD_STEP,
+  DEAL_MS,
   dealMs,
   HOME_CARDS,
   landingOf,
   offsetOf,
+  PILE_DEAL_MS,
+  PILE_STEP,
+  pileAt,
   poseAt,
-  UNLOCK_DELAY_MS,
   type CardId,
   type HomeCard,
 } from './home-cards-state';
@@ -103,27 +105,38 @@ interface InkStyle extends CSSProperties {
   readonly '--character-ink': string;
 }
 
-interface CardStyle extends InkStyle {
-  readonly '--shade': number;
-}
+/** A card's place in the row and in the pile, as `globals.css` reads them. */
+type PoseStyle = Readonly<
+  Record<`--${'row' | 'pile'}-${'at' | 'opacity' | 'seen' | 'shade'}` | '--pile-order', string>
+>;
+
+type CardStyle = InkStyle & PoseStyle;
 
 const mod = (place: number): number => ((Math.round(place) % COUNT) + COUNT) % COUNT;
 
 /** Fast at once, then settling: a card let go by a finger never stops before it leaves. */
 const ease = (share: number): number => 1 - (1 - share) ** 3;
 
-function poseStyle(offset: number): Pick<CSSProperties, 'transform' | 'opacity' | 'visibility'> & {
-  readonly '--shade': number;
-} {
-  const { x, scale, opacity, shade } = poseAt(offset);
+function poseStyle(offset: number): PoseStyle {
+  const row = poseAt(offset);
+  const pile = pileAt(offset);
 
   return {
-    transform: `translateX(${String(x * 100)}%) scale(${String(scale)})`,
-    opacity,
-    visibility: opacity === 0 ? 'hidden' : 'visible',
-    '--shade': shade,
+    '--row-at': `translateX(${String(row.x * 100)}%) scale(${String(row.scale)})`,
+    '--row-opacity': String(row.opacity),
+    '--row-seen': row.opacity === 0 ? 'hidden' : 'visible',
+    '--row-shade': String(row.shade),
+    '--pile-at': `translate(${String(pile.x * 100)}%, ${String(pile.y * 100)}%) rotate(${String(pile.tilt)}deg) scale(${String(pile.scale)})`,
+    '--pile-opacity': String(pile.opacity),
+    '--pile-seen': pile.opacity === 0 ? 'hidden' : 'visible',
+    '--pile-shade': String(pile.shade),
+    '--pile-order': String(pile.order),
   };
 }
+
+/** Whether the site's layout shows the cards as a pile: the stylesheet's choice, read when it is needed. */
+const isPile = (card: HTMLElement | null | undefined): boolean =>
+  card !== null && card !== undefined && getComputedStyle(card).getPropertyValue('--cards').trim() === 'pile';
 
 const inkOf = ({ accent, accentInk = '#ffffff' }: DialoguePanelSpec): InkStyle => ({
   '--character-accent': accent,
@@ -276,13 +289,12 @@ export function HomeCards({
   readonly cast: Readonly<Record<DialogueId, { readonly name: string }>>;
   readonly locale: 'en' | 'fr';
   readonly unlocked: readonly CardId[];
-  /** Unlocked cards the reader has not seen turn over yet, oldest first. */
-  readonly pending: readonly CardId[];
+  /** The card just unlocked, until it has turned over. */
+  readonly pending: CardId | null;
   readonly onTurned: (id: CardId) => void;
   readonly onListen: (id: DialogueId) => void;
 }): ReactNode {
   const reducedMotion = useMedia(REDUCED_MOTION_MEDIA, true);
-  const deckRef = useRef<HTMLUListElement>(null);
   const cardRefs = useRef<(HTMLLIElement | null)[]>([]);
   /** The rank at the front, between two while the deck moves. It goes on past the last card. */
   const placeRef = useRef(0);
@@ -292,14 +304,10 @@ export function HomeCards({
   const swipedRef = useRef(false);
   const [front, setFront] = useState(0);
   const [dragging, setDragging] = useState(false);
-  const [inView, setInView] = useState(false);
   const [turning, setTurning] = useState<CardId | null>(null);
   const [status, setStatus] = useState('');
 
-  /** Whether a card turned over just now, with another one waiting behind it. */
-  const admiredRef = useRef(false);
-
-  const isFaceUp = (id: CardId): boolean => unlocked.includes(id) && !pending.includes(id);
+  const isFaceUp = (id: CardId): boolean => unlocked.includes(id) && id !== pending;
 
   const paint = useCallback((place: number): void => {
     placeRef.current = place;
@@ -307,17 +315,13 @@ export function HomeCards({
     for (const [index, card] of cardRefs.current.entries()) {
       if (card === null) continue;
 
-      const { transform, opacity, visibility, '--shade': shade } = poseStyle(offsetOf(index, place, COUNT));
-
-      card.style.setProperty('transform', String(transform));
-      card.style.setProperty('opacity', String(opacity));
-      card.style.setProperty('visibility', String(visibility));
-      card.style.setProperty('--shade', String(shade));
+      for (const [name, value] of Object.entries(poseStyle(offsetOf(index, place, COUNT))))
+        card.style.setProperty(name, value);
     }
   }, []);
 
   const moveTo = useCallback(
-    (target: number, then?: () => void): void => {
+    (target: number, atOnce = false): void => {
       window.cancelAnimationFrame(frameRef.current);
       targetRef.current = target;
       setFront(mod(target));
@@ -326,12 +330,12 @@ export function HomeCards({
 
       if (reducedMotion || from === target) {
         paint(target);
-        then?.();
 
         return;
       }
 
-      const duration = dealMs(target - from);
+      const pace = isPile(cardRefs.current[0]) ? PILE_DEAL_MS : DEAL_MS;
+      const duration = atOnce ? pace : dealMs(target - from, pace);
       let start: number | null = null;
 
       const step = (now: number): void => {
@@ -341,7 +345,6 @@ export function HomeCards({
         paint(share === 1 ? target : from + (target - from) * ease(share));
 
         if (share < 1) frameRef.current = window.requestAnimationFrame(step);
-        else then?.();
       };
 
       frameRef.current = window.requestAnimationFrame(step);
@@ -356,28 +359,7 @@ export function HomeCards({
     [],
   );
 
-  useEffect(() => {
-    const deck = deckRef.current;
-
-    if (deck === null) return undefined;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setInView(entry?.isIntersecting === true);
-      },
-      { threshold: 0.4 },
-    );
-
-    observer.observe(deck);
-
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
-
-  const dealing = useRef<CardId | null>(null);
-  const waiting = pending[0];
-  const newest = HOME_CARDS.find(({ id }) => id === pending.at(-1));
+  const newest = HOME_CARDS.find(({ id }) => id === pending);
 
   const unlockedText =
     newest === undefined
@@ -387,52 +369,43 @@ export function HomeCards({
           .replace('{title}', copy.items[newest.id].title);
 
   useEffect(() => {
-    if (waiting === undefined || !inView || dragging) return undefined;
+    if (pending === null || dragging) return undefined;
 
-    const timer = window.setTimeout(
-      () => {
-        admiredRef.current = pending.length > 1;
+    let replaced = false;
 
-        const rank = HOME_CARDS.findIndex(({ id }) => id === waiting);
+    const timer = window.setTimeout(() => {
+      const rank = HOME_CARDS.findIndex(({ id }) => id === pending);
 
-        dealing.current = waiting;
-        moveTo(targetRef.current + offsetOf(rank, targetRef.current, COUNT), () => {
-          dealing.current = null;
+      moveTo(targetRef.current + offsetOf(rank, targetRef.current, COUNT), true);
+      // Said already: the same words are not read twice.
+      setStatus(unlockedText ?? '');
 
-          if (reducedMotion) onTurned(waiting);
-          else
-            // With its preview at hand: a card would else show an empty window as it turns.
-            void loadScenes()
-              .catch(() => undefined)
-              .then(() => {
-                setTurning(waiting);
-              });
-
-          // Said already: the same words are not read twice.
-          setStatus(unlockedText ?? '');
-        });
-      },
-      admiredRef.current ? ADMIRE_MS : UNLOCK_DELAY_MS,
-    );
+      if (reducedMotion) onTurned(pending);
+      else
+        // With its preview at hand: a card would else show an empty window as it turns.
+        void loadScenes()
+          .catch(() => undefined)
+          .then(() => {
+            if (!replaced) setTurning(pending);
+          });
+    }, 0);
 
     return () => {
+      replaced = true;
       window.clearTimeout(timer);
     };
-  }, [dragging, inView, moveTo, onTurned, pending.length, reducedMotion, unlockedText, waiting]);
+  }, [dragging, moveTo, onTurned, pending, reducedMotion, unlockedText]);
 
   const settle = useCallback((): void => {
     setTurning(null);
   }, []);
 
   const step = (delta: 1 | -1): void => {
-    // The arrow replaces the slide and cancels its completion callback. Keep the earned card face up.
-    if (dealing.current !== null) {
-      onTurned(dealing.current);
-      dealing.current = null;
-    }
-
     const target = targetRef.current + delta;
     const card = HOME_CARDS[mod(target)];
+
+    // The new position must be announced even if the earned preview is still loading.
+    if (pending !== null) onTurned(pending);
 
     moveTo(target);
 
@@ -483,13 +456,17 @@ export function HomeCards({
       window.cancelAnimationFrame(frameRef.current);
       currentTarget.setPointerCapture(pointerId);
       swipedRef.current = true;
+
+      // The reader takes over. A late preview must not bring the earned card back.
+      if (pending !== null) onTurned(pending);
+
       setDragging(true);
       dragRef.current = { ...drag, x: clientX, from: placeRef.current, swiping: true, lastX: clientX };
 
       return;
     }
 
-    const span = cardWidth() * CARD_STEP;
+    const span = cardWidth() * (isPile(cardRefs.current[0]) ? PILE_STEP : CARD_STEP);
     const elapsed = Math.max(1, timeStamp - drag.lastTime);
     const speed = ((drag.lastX - clientX) / span / elapsed) * 1000;
 
@@ -523,6 +500,9 @@ export function HomeCards({
     const box = currentTarget.getBoundingClientRect();
     const aside = clientX - (box.left + box.width / 2);
 
+    // Nothing stands on the left of the pile.
+    if (aside < 0 && isPile(cardRefs.current[0])) return;
+
     if (Math.abs(aside) > cardWidth() / 2) step(aside > 0 ? 1 : -1);
   };
 
@@ -536,7 +516,6 @@ export function HomeCards({
 
       <div data-slot="cards-interactive">
         <ul
-          ref={deckRef}
           data-slot="cards-deck"
           tabIndex={-1}
           aria-labelledby="home-cards-title"
@@ -593,10 +572,9 @@ export function HomeCards({
             </svg>
           </button>
           <div data-slot="cards-pips" aria-hidden="true">
-            {HOME_CARDS.map(({ id, spec: { accent }, bonus }, index) => (
+            {HOME_CARDS.map(({ id, spec: { accent } }, index) => (
               <span
                 key={id}
-                data-bonus={bonus ? '' : undefined}
                 data-front={index === front ? '' : undefined}
                 data-unlocked={isFaceUp(id) ? '' : undefined}
                 style={{ '--character-accent': accent } as CSSProperties}

@@ -63,9 +63,11 @@ const CLOSE_EASING = 'cubic-bezier(0.45, 0, 0.25, 1)';
 const SWITCH_MS = 180;
 const SWITCH_EASING = 'cubic-bezier(0.2, 0.9, 0.3, 1)';
 
-/** Where a press leaves the open character alone. */
-const KEEPS_DIALOGUE_OPEN =
-  'a, button, input, label, header, dialog, [role="dialog"], [data-slot="dialogue-card"], [data-slot="corsicamon-walk"], [data-slot="home-cards"]';
+/**
+ * Where a press leaves the open character alone: controls, since the lines themselves ask for some, what they open, and
+ * the character itself. Its bubble is found by its place. Anywhere else on the page, a press closes it.
+ */
+const KEEPS_DIALOGUE_OPEN = 'a, button, input, label, dialog, [role="dialog"], [data-slot="dialogue-card"]';
 
 interface PanelAccentStyle extends CSSProperties {
   readonly '--character-accent': string;

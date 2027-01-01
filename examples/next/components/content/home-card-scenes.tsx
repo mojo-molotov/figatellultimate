@@ -7,7 +7,8 @@
  *     - Drawn with HTML and not from screenshots: they stay sharp at any size and speak the page's language. Their
  *       palettes and layouts are the site's own, their posts those of a made-up magazine, one a visitor would read.
  *     - Sized by the card (`cqmin`), so that a phone shows the same scene, arranged for its shape.
- *     - Two of them answer the reader, since that is what they show: the style, and the React component. The others
+ *     - Three of them answer the reader, since that is what they show: the style, the React component, and the code
+ *       block with its Markdown. The others
  *       are pictures: the card's title and sentence say what they show, and assistive technologies skip them.
  */
 import { THEME_SWATCHES, type SitePalette } from '@figatellultimate/themes';
@@ -460,27 +461,64 @@ function CodeSheet({ file, children }: { readonly file: string; readonly childre
   );
 }
 
-function CodeBlock(): ReactNode {
+/** A code block as a reader sees it, then the Markdown it is written in. Both keep their room: the button stays put. */
+function CodeBlock({ copy }: { readonly copy: CardScenesCopy }): ReactNode {
+  const [source, setSource] = useState(false);
+  const [asked, setAsked] = useState(false);
+
+  const lines = [
+    <>
+      <i>const</i> nights = <b>7</b>;
+    </>,
+    <>
+      <i>const</i> cabin = <b>65</b>;
+    </>,
+    <>
+      <i>const</i> total = nights * cabin;
+    </>,
+    ' ',
+    <>
+      console.log(<em>{'`€${total}`'}</em>);
+    </>,
+  ];
+
   return (
-    <CodeSheet file="trip.ts">
-      <span>
-        <i>const</i> nights = <b>7</b>;
-      </span>
-      <span>
-        <i>const</i> cabin = <b>65</b>;
-      </span>
-      <span data-marked="">
-        <i>const</i> total = nights * cabin;
-      </span>
-      <span> </span>
-      <span>
-        console.log(
-        <em>
-          `€${'{'}total{'}'}`
-        </em>
-        );
-      </span>
-    </CodeSheet>
+    <div data-slot="scene-bonus">
+      <div data-slot="bonus-sheet" data-part="code">
+        <div data-slot="code-bar">
+          <p data-slot="code-file">{source ? 'lapland.mdx' : 'trip.ts'}</p>
+          <button
+            type="button"
+            data-pushy=""
+            data-invite={asked ? undefined : ''}
+            onClick={() => {
+              setAsked(true);
+              setSource(!source);
+            }}
+          >
+            {copy.code.asks[source ? 1 : 0]}
+          </button>
+        </div>
+        <pre data-off={source ? '' : undefined}>
+          {lines.map((line, index) => (
+            <span key={index} data-marked={index === 2 ? '' : undefined}>
+              {line}
+            </span>
+          ))}
+        </pre>
+        <pre data-off={source ? undefined : ''}>
+          <span data-marked="">
+            <u>```ts</u> <em>{'{"filename":"trip.ts","highlight":[3]}'}</em>
+          </span>
+          {lines.map((line, index) => (
+            <span key={index}>{line}</span>
+          ))}
+          <span>
+            <u>```</u>
+          </span>
+        </pre>
+      </div>
+    </div>
   );
 }
 

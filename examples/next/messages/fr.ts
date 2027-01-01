@@ -636,7 +636,7 @@ export const journey = {
     title: 'Seize idées à piquer pour votre site',
     secret: 'Carte secrète',
     bonus: 'Carte bonus',
-    listen: 'Écouter {name} jusqu’au bout',
+    listen: 'Écouter {name}',
     previous: 'Carte précédente',
     next: 'Carte suivante',
     position: 'Carte {rank} sur {count}\u00a0: {title}',

@@ -43,6 +43,8 @@ export interface CardScenesCopy {
   };
   readonly share: { readonly author: string; readonly message: string; readonly domain: string };
   readonly search: { readonly query: string; readonly keys: string };
+  /** What the button of the code block leads to: its Markdown, then its rendering. */
+  readonly code: { readonly asks: readonly [string, string] };
   readonly feed: { readonly name: string; readonly dates: readonly [string, string, string] };
   /** In the menu, then in the results of a search engine. */
   readonly seo: { readonly short: string; readonly long: string; readonly menu: string; readonly results: string };
@@ -146,6 +148,7 @@ export const CARD_SCENES_COPY: Readonly<Record<'en' | 'fr', CardScenesCopy>> = {
       domain: 'votre-site.fr',
     },
     search: { query: 'lac', keys: 'Entrée' },
+    code: { asks: ['Voir le Markdown', 'Voir le rendu'] },
     feed: { name: 'Carnets de route', dates: ['Aujourd’hui', 'Mardi', '12 mars'] },
     seo: {
       short: 'Laponie',
@@ -229,6 +232,7 @@ export const CARD_SCENES_COPY: Readonly<Record<'en' | 'fr', CardScenesCopy>> = {
       domain: 'your-site.com',
     },
     search: { query: 'lake', keys: 'Enter' },
+    code: { asks: ['See the Markdown', 'See the result'] },
     feed: { name: 'Travel notes', dates: ['Today', 'Tuesday', 'March 12'] },
     seo: {
       short: 'Lapland',

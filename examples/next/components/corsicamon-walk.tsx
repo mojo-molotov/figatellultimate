@@ -30,6 +30,8 @@
  *       so a height fixed in the page would leave it above or below the screen. It keeps its place in the screen
  *       until the layout settles, then scrolls with the page again. The screen is the layout's (`clientHeight`): a
  *       phone's address bar sliding away while the reader scrolls is no resize.
+ *     - It walks on a section of the page, and follows it when what stands above opens or closes: a question that
+ *       unfolded once pushed the band away and left its walkers behind. Dropped elsewhere, it follows that section.
  *     - Every Corsicamon is as tall as the others, its width following its frame (`strollers.ts`).
  *     - Its moods are stacked in one box and only the current one is shown, so that a change never flashes an empty
  *       frame; `next/image` serves them at its size, not at the sprites' 360 pixels.
@@ -85,6 +87,22 @@ export function walkerHeight(screenWidth: number): number {
   return Math.min(110, Math.max(60, screenWidth * 0.13)) * 1.6;
 }
 
+/** The section of the page under a walker's feet: the innermost one, or `null` between two. */
+function groundUnder(strip: HTMLElement): Element | null {
+  const feet = strip.getBoundingClientRect().bottom - 1;
+
+  return (
+    [...document.querySelectorAll('main > *, main [data-slot="journey-step"]')].findLast((section) => {
+      const { top, bottom } = section.getBoundingClientRect();
+
+      return top <= feet && feet < bottom;
+    }) ?? null
+  );
+}
+
+/** Where a section starts, in pixels from the document's top. */
+const startOf = (section: Element): number => section.getBoundingClientRect().top + window.scrollY;
+
 /** One crossing: who, the way it goes, its top in the document and how long it takes. */
 export interface Walk {
   readonly who: CorsicamonName;
@@ -138,6 +156,8 @@ export function CorsicamonWalk({ walk, onDone, catchable = false }: CorsicamonWa
   const done = useRef(onDone);
   /** Its top in the document, moved by a resize or by the reader's hand. */
   const topRef = useRef(walk.top);
+  /** The section it walks on, and where that one was last seen; `null` while the reader holds it. */
+  const groundRef = useRef<{ readonly section: Element; readonly start: number } | null>(null);
   const faces = [...new Set<string>([...moods, ...(catchable ? frightsOf(walk.who) : [])])];
   const width = `calc(${HEIGHT} * ${String(frame[0] / frame[1])})`;
 
@@ -181,10 +201,34 @@ export function CorsicamonWalk({ walk, onDone, catchable = false }: CorsicamonWa
       seen = { ...now, offset };
     };
 
+    const under = groundUnder(element);
+
+    groundRef.current = under === null ? null : { section: under, start: startOf(under) };
+
+    // Called after the layout and before the paint: it never shows a frame behind its section.
+    const moved = new ResizeObserver(() => {
+      const ground = groundRef.current;
+
+      if (ground?.section.isConnected !== true) return;
+
+      const start = startOf(ground.section);
+
+      groundRef.current = { section: ground.section, start };
+
+      // A window changing size has its own rule, above.
+      if (start === ground.start || performance.now() - resizedAt <= SETTLING) return;
+
+      topRef.current += start - ground.start;
+      element.style.top = `${String(topRef.current)}px`;
+      seen = measure();
+    });
+
+    moved.observe(document.body);
     window.addEventListener('resize', follow);
     window.addEventListener('scroll', follow, { passive: true });
 
     return () => {
+      moved.disconnect();
       window.removeEventListener('resize', follow);
       window.removeEventListener('scroll', follow);
     };
@@ -311,6 +355,7 @@ export function CorsicamonWalk({ walk, onDone, catchable = false }: CorsicamonWa
       const drop = figure.offsetHeight * LIFT - (box.bottom - figure.getBoundingClientRect().bottom);
 
       figure.setPointerCapture(event.pointerId);
+      groundRef.current = null;
       crossing.pause();
       hops.pause();
       shade?.pause();
@@ -368,7 +413,10 @@ export function CorsicamonWalk({ walk, onDone, catchable = false }: CorsicamonWa
 
       const { moved } = grip;
 
+      const section = groundUnder(ground);
+
       grip = null;
+      groundRef.current = section === null ? null : { section, start: startOf(section) };
       letGo();
 
       const landing = figure.animate(
