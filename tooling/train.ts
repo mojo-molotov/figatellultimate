@@ -43,6 +43,7 @@ import * as v from 'valibot';
 
 import { gitflowProblem, isDependabotTrain } from './gitflow.ts';
 import { trustProblems } from './pr-trust.ts';
+import { diagnose } from './train-isolate.ts';
 import { claimProblems, sessionOf } from './work-claims.ts';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -548,7 +549,14 @@ export function board(number: string, train: string, sha: string | undefined, gh
   return boardBatch([number], train, sha, gh).failed[0]?.problems ?? [];
 }
 
-if (import.meta.main) {
+if (import.meta.main && process.argv[2] === '--isolate') {
+  try {
+    process.exitCode = await diagnose(process.argv.slice(3));
+  } catch (error) {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    process.exitCode = 2;
+  }
+} else if (import.meta.main) {
   const parsed = parseArgs(process.argv.slice(2));
 
   if (parsed === undefined) {
