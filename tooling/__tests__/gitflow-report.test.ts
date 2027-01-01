@@ -1183,15 +1183,28 @@ describe('the gitflow dashboard', () => {
       expect(original).toHaveLength(10);
       const rows = () => [...page.querySelectorAll('.pipe-row')].map((row) => row.querySelectorAll('.pipe-car').length);
 
+      const nextFrame = () =>
+        new Promise<void>((resolve) => {
+          window.requestAnimationFrame(() => {
+            resolve();
+          });
+        });
+
       resize?.(330);
+      await nextFrame();
       expect(rows()).toEqual([10]);
       resize?.(329);
+      // The grid also observes its height. Reflow during delivery would notify an ancestor.
+      expect(rows()).toEqual([10]);
+      await nextFrame();
       expect(rows()).toEqual([9, 1]);
       expect(page.querySelector('.pipe-row:last-child .pipe-car + .pipe-engine')).toBeTruthy();
       resize?.(150);
+      await nextFrame();
       expect(rows()).toEqual([4, 4, 2]);
       expect(page.querySelector('.pipe-row:last-child .pipe-car + .pipe-engine')).toBeTruthy();
       resize?.(350);
+      await nextFrame();
       expect(rows()).toEqual([10]);
       expect([...page.querySelectorAll('.pipe-car')].every((car, i) => car === original[i])).toBe(true);
     } finally {
