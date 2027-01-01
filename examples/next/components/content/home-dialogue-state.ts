@@ -73,6 +73,11 @@ export const DIALOGUE_PANELS: readonly DialoguePanelSpec[] = [
     portraitRatio: 0.69,
     faces: { smiling: [50, 55, 50], thinking: [50, 55, 46], winking: [50, 55, 50], grinning: [50, 55, 48] },
     closedX: 37,
+    shadowShift: [
+      [0, -5],
+      [0, -6],
+    ],
+    shadowScale: 0.92,
   },
   {
     id: 'castagna',
