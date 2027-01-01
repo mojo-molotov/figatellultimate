@@ -415,7 +415,7 @@ export const journey = {
   intro: {
     label: 'A site you enjoy building',
     title: 'Get your weekends back',
-    promise: 'Your blog or docs, on Next.js',
+    promise: 'Build an indestructible site, effortlessly',
     bubbles: ['Write in plain files', 'Every link checked', 'Translate at your pace', 'Free, no subscription'],
     tv: {
       playLabel: 'CLICK!',
