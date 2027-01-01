@@ -18,6 +18,6 @@ Sur /, atteignez le lien du pied de page ou le dernier bouton. Touchez-le, reven
 
 ## Gotchas
 
-Compare Chromium and WebKit within two pixels after resizing. A passing run cannot explain an intermittent mismatch.
+After resizing, check each browser separately. In both Chromium and WebKit, Back must restore the position at the click and Forward must restore the reading position on the destination page, each within two pixels.
 
-Comparez Chromium et WebKit à deux pixels près après redimensionnement. Un succès isolé n’explique pas un écart intermittent.
+Après redimensionnement, testez chaque navigateur séparément. Dans Chromium comme dans WebKit, le retour doit rétablir la position au clic et la navigation vers l’avant doit retrouver la position de lecture sur la page de destination, à deux pixels près dans les deux cas.
