@@ -223,13 +223,42 @@ export function checkReaders(base: string, scenario: RegisterBrowseScenario, che
         const page = await client.newPage({ ...devices['iPhone 14'] });
         const position = () => settled(page, () => page.evaluate(() => Math.round(window.scrollY)));
 
+        // A tap can move the page after the last sample. Keep the click and the return in the failure report.
+        let tap = '';
+
+        page.on('console', (message) => {
+          if (message.text().startsWith('Mobile tap ')) tap = message.text();
+        });
+        await page.addInitScript(() => {
+          document.addEventListener(
+            'click',
+            (event) => {
+              const range = document.documentElement.scrollHeight - innerHeight;
+
+              console.info(
+                `Mobile tap ${event.clientX},${event.clientY} at ${scrollY}/${range} in ${innerWidth}x${innerHeight}`,
+              );
+            },
+            true,
+          );
+        });
+
         const expectAt = async (action: string, expected: number) => {
           await page.waitForLoadState('networkidle');
           const observed = await position();
+          const matches = Math.abs(observed - expected) <= 2;
+
+          const details = matches
+            ? ''
+            : await page.evaluate(() => {
+                const range = document.documentElement.scrollHeight - innerHeight;
+
+                return ` in ${innerWidth}x${innerHeight}, maximum ${range}`;
+              });
 
           check(
-            Math.abs(observed - expected) <= 2,
-            `${engine} ${action}: expected scrollY ${String(expected)} ±2, observed ${String(observed)} at ${page.url()}`,
+            matches,
+            `${engine} ${action}: expected scrollY ${String(expected)} ±2, observed ${String(observed)}${details} at ${page.url()}. ${tap}`,
           );
         };
 
@@ -250,6 +279,7 @@ export function checkReaders(base: string, scenario: RegisterBrowseScenario, che
           const before = await position();
 
           check(before > 0, `${engine} ${kind}: expected a scrolled source, observed ${String(before)}`);
+          tap = '';
           await link.tap();
           await page.waitForURL((url) => url.pathname !== start);
           const destination = page.url();
