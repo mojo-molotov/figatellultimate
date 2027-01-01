@@ -26,7 +26,7 @@ In 2D, project the same section and anchors onto layers. Use parallel axes for i
 
 ### Check seams and transferred deformation
 
-When a fix stabilizes one dimension or seam, ask where the displacement went and remeasure neighboring rigid parts, exposed overhangs, hidden undersides, and support contact in object coordinates—across both directions, the mid-action pose, and mesh handoffs.
+When a fix stabilizes one dimension or seam, ask where the displacement went and remeasure neighboring rigid parts, exposed overhangs, hidden undersides, and support contact in object coordinates, across both directions, the mid-action pose, and mesh handoffs.
 
 - **Centered hinges and `C¹` seams**: center attached parts on their hinge/spine, distinguish a narrow inner crease from a rolling outer spine, and bridge rigid neighbors with zero-slope (`C¹`) tangent profiles (`smooth` / `sin²`) plus matched grain and specular so seams never read as flat rectangular bands or shift brightness in motion.
 - **Screen-matched scale**: check proportions against the actual object rendered on screen (not a separate export with a different count), and label any deliberate exaggeration.

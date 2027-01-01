@@ -54,7 +54,7 @@ The one shortcut kept is a selection the tab cannot make by itself: in Graphs, `
 ## Write for every screen
 
 Rules for all nine dashboards and the reports' pages (checked by `tooling/__tests__/dashboards.test.ts` and `reports-index.test.ts`):
-- No em dash (`—`) or middle dot (`·`), whole words in labels/tooltips, formulas explained, Raw/Gzip/Brotli sizes via `sizesOf`, run dates via `runDate` with zone, and illustrated legends via `rt.legend`.
+- No em dash (U+2014) or middle dot (`·`), whole words in labels/tooltips, formulas explained, Raw/Gzip/Brotli sizes via `sizesOf`, run dates via `runDate` with zone, and illustrated legends via `rt.legend`.
 - Fluid spacing/type via `clamp()`/`fluid(min, max)`, `hoverOnly` for `:hover`, `--gutter` (16px) rhythm, `min-width:0` so nothing overflows at 360px, and forced-colors rules on structural borders.
 - Drawings group related nodes, deselect via re-click/empty area/Escape, open scrolled to the latest part, and enlarge dense charts via `openZoomDialog`.
 - **Read [references/screens.md](references/screens.md) whole** for every copy, sizing, run-banner, layout, breakpoint, and interactive-drawing rule.

@@ -34,7 +34,7 @@ Anything else is a nit, style and naming included: five at most, the others as a
 
 Independent reviews use either `/code-review` (Claude Code) or a tool-neutral fresh-context review:
 
-- **Tier 1 (standard):** invoke a **different model/session** or a **read-only fresh-context subagent** receiving only `REVIEW.md`, `CLAUDE.md`, the diff (`git diff origin/dev...HEAD`), and recent `fix` log — never the author's rationale or conversation history.
+- **Tier 1 (standard):** invoke a **different model/session** or a **read-only fresh-context subagent** receiving only `REVIEW.md`, `CLAUDE.md`, the diff (`git diff origin/dev...HEAD`), and recent `fix` log, never the author's rationale or conversation history.
 - **Tier 2 (fallback only):** if no isolated session or second model is available, disclose `same-session (degraded)` explicitly in the train's `## Review` section.
 
 The coordinator can explain structural changes separately with [optional train diagrams](.claude/skills/architecture-review/SKILL.md). Keep them outside the fresh-context review.

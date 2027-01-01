@@ -94,7 +94,7 @@ Notes, a file, a text pasted in the conversation: the user often gives something
 
 ## Related references & Anthropic guidance
 
-- **Anthropic recommendations (never auto-apply)**: never apply Anthropic documentation or guidance changes without asking — always propose them first to the user with their exact source URL and quote.
+- **Anthropic recommendations (never auto-apply)**: never apply Anthropic documentation or guidance changes without asking: always propose them first to the user with their exact source URL and quote.
 - **Session lessons**: [references/session-lessons.md](references/session-lessons.md) (`pnpm sessions`, [references/sessions-journal.md](references/sessions-journal.md)).
 - **Splitting `CLAUDE.md`**: [references/split-instructions.md](references/split-instructions.md).
 
@@ -102,7 +102,7 @@ Notes, a file, a text pasted in the conversation: the user often gives something
 
 Replaces the older generic web search with a focused weekly (~15 min, Mondays) + monthly prune radar; next-run date lives in `TODO.md` alongside the monthly skill-review date (`Next weekly review of the skills:` or `Next tech-watch: Monday <YYYY-MM-DD>`, and `Next monthly review of the skills:` or `Next monthly one: <YYYY-MM-DD>`), and `pnpm session:start` reminds sessions once it is due.
 
-- **Sources (read-only, zero CI agents)**: (1) vendor docs/changelogs (Anthropic, OpenAI, Google, GitHub), (2) arXiv `cs.SE`/`cs.AI`/`cs.CL`, (3) selected public repos read via `gh api` or `pnpm scan:agents <owner>/<repo>` — **never** install or run external code before [agent-code-review](../agent-code-review/SKILL.md).
+- **Sources (read-only, zero CI agents)**: (1) vendor docs/changelogs (Anthropic, OpenAI, Google, GitHub), (2) arXiv `cs.SE`/`cs.AI`/`cs.CL`, (3) selected public repos read via `gh api` or `pnpm scan:agents <owner>/<repo>`: **never** install or run external code before [agent-code-review](../agent-code-review/SKILL.md).
 - **Fixed 5-field output** (posted on the active workflow milestone issue): `Source`, `Claim`, `What it would change`, `How to measure`, `Compatibility / safety check`.
 - **Promote vs. dismiss**: promote to a bounded experiment only when primary-source verified, compatible with hard safety boundaries and `/afk`, within `< €50/mo` interactive quotas, and targeting a measured bottleneck; otherwise dismiss with a 1-line reason in `.ai/wiki/dead-ends.md` if reusable.
 - **Weekly `.ai/wiki/` grooming**: promote proven notes into tests/rules/skills and refresh stale notes (see `.claude/rules/ai-wiki.md`).

@@ -6,7 +6,7 @@ Contents: 1. Monorepo with changesets/action v2 and trusted publishing · 2. Rul
 
 Structure from the official guide (changesets.dev/guide/automating, "Trusted Publishing"), plus a `verify` job: `select-mode` decides; `version` opens the Version Packages PR; `pack` builds and packs; `verify` checks the packed tarballs on every OS × Node the packages support; `publish` alone holds `id-token: write` and runs only when `verify` passed. Artifact ids pass between jobs as outputs.
 
-Every action is pinned to the full commit SHA of its release (December 2026 releases below — re-resolve them, see section 2). `<scripts>` is wherever the repository keeps this skill's scripts (e.g. `.claude/skills/npm-release/scripts`); `<node-majors>` is every Node major that `engines` supports and that is still maintained.
+Every action is pinned to the full commit SHA of its release (December 2026 releases below: re-resolve them, see section 2). `<scripts>` is wherever the repository keeps this skill's scripts (e.g. `.claude/skills/npm-release/scripts`); `<node-majors>` is every Node major that `engines` supports and that is still maintained.
 
 ```yaml
 name: Release
@@ -167,7 +167,7 @@ Notes:
 
 ## 2. Rules behind it
 
-- **Pin every action by commit SHA**, `actions/*` included, the version in a comment. A tag can be moved to malicious code (the tj-actions/changed-files compromise, 2025); a SHA can't. Resolve the release's commit: `gh api repos/<owner>/<repo>/git/ref/tags/<tag>`; if the object is a `tag` (annotated), follow it with `gh api repos/<owner>/<repo>/git/tags/<sha>` to the commit. Let Dependabot (`package-ecosystem: github-actions`) propose the updates — it updates SHA pins and their comments.
+- **Pin every action by commit SHA**, `actions/*` included, the version in a comment. A tag can be moved to malicious code (the tj-actions/changed-files compromise, 2025); a SHA can't. Resolve the release's commit: `gh api repos/<owner>/<repo>/git/ref/tags/<tag>`; if the object is a `tag` (annotated), follow it with `gh api repos/<owner>/<repo>/git/tags/<sha>` to the commit. Let Dependabot (`package-ecosystem: github-actions`) propose the updates: it updates SHA pins and their comments.
 - **No cache in the release workflow** (`cache:` on setup-node, `actions/cache`). Caches are shared across workflows on the default branch: a workflow that can be fed untrusted input (e.g. `pull_request_target`, issue comments) can write an entry that the release then restores into the build (the Ultralytics compromise, December 2024). The release is rare; its speed doesn't matter.
 - `permissions: {}` at the top, then the minimum per job; `persist-credentials: false` on every checkout.
 - `id-token: write` only on `publish`, which installs with `--ignore-scripts` and builds nothing: no dependency code runs next to the token.
@@ -181,7 +181,7 @@ Notes:
 ## 3. Adapting it
 
 - **npm or Yarn instead of pnpm**: replace the setup and install lines (`npm ci`, `npm ci --ignore-scripts` in publish). changesets routes publishing through the project's package manager CLI.
-- **pnpm and provenance**: pnpm (11+) attaches provenance by itself under trusted publishing ("When unset, trusted publishing decides"). Reports exist of a pnpm 12 release publishing without an attestation — verify after the first publish (`npm view <pkg>@<v> dist.attestations`). If missing, publish the packed tarballs with `npm publish <tgz>` instead.
+- **pnpm and provenance**: pnpm (11+) attaches provenance by itself under trusted publishing ("When unset, trusted publishing decides"). Reports exist of a pnpm 12 release publishing without an attestation: verify after the first publish (`npm view <pkg>@<v> dist.attestations`). If missing, publish the packed tarballs with `npm publish <tgz>` instead.
 - **The single combined action** (`changesets/action@v2` with `publish-script`) is simpler but needs `contents: write`, `pull-requests: write` and `id-token: write` on one job, next to `pnpm install` and the build. Prefer the split above whenever trusted publishing is used.
 - **The smoke test's options**: `--skip <regex>` for entries that only load in a browser or a bundler (Node's `import()` can't evaluate them), `--with <pkg>` for what consumers install beside them (`@types/react`, an optional peer an entry needs). If the repo has an example app, building it against the registry's packages is a stronger check still: add a step that copies it outside the repo, rewrites `workspace:` ranges to the released versions and builds with `npm_config_registry` set (inside the `local-registry.mts … --` command).
 - **Matrix**: the OSes the packages claim to support; Windows catches path and shell assumptions in bins and build output. Node majors: those in `engines` still maintained (in December 2026: 22 until April 2027, 24, 26). Verdaccio 7 itself needs Node ≥ 24; for an older major, run the registry with `npx -p node@24`, or install with `--tarballs` when packages don't depend on each other.
@@ -254,7 +254,7 @@ release-please and semantic-release also work with trusted publishing as long as
 On every PR (fast, no registry access):
 
 - build, then `publint` and `attw --pack` per package;
-- `changeset status --since=origin/<base>` (a changed package without a changeset fails) — skip for bots that change only dependencies if the team agrees;
+- `changeset status --since=origin/<base>` (a changed package without a changeset fails): skip for bots that change only dependencies if the team agrees;
 - the tarball checker on `pnpm pack`/`npm pack` output;
 - **the workflows themselves**: [zizmor](https://docs.zizmor.sh) audits them for security (template injection, excessive permissions, unpinned actions, cache poisoning, credentials persisted by checkout), [actionlint](https://github.com/rhysd/actionlint) for correctness (expressions, `needs`, shell scripts via shellcheck). A job on PRs that touch `.github/`:
 
@@ -280,7 +280,7 @@ The clean-install smoke test is slower: it runs on the release path (the `verify
 
 ## 7. Rehearsing a release
 
-Before the first real release, and after any change to the release workflow, rehearse everything except the upload — locally, on a branch that is never pushed:
+Before the first real release, and after any change to the release workflow, rehearse everything except the upload, locally, on a branch that is never pushed:
 
 ```bash
 git switch -c release-rehearsal

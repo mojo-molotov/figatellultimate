@@ -4,7 +4,7 @@ Turns recurring, measured workflow bottlenecks into a ranked, living experiment 
 
 ## When to create or refresh
 
-Create or refresh a roadmap issue (or update the existing open one) when the same workflow friction appears more than once with concrete numbers — for example repeated conflict hotspots, CI queue delays, idle wait windows, late file-limit discoveries, false-red check notifications, or flaky runners. Do not open a duplicate roadmap if an open one already covers the pattern; inspect with `gh issue list --state open --search "experiment"`.
+Create or refresh a roadmap issue (or update the existing open one) when the same workflow friction appears more than once with concrete numbers, for example repeated conflict hotspots, CI queue delays, idle wait windows, late file-limit discoveries, false-red check notifications, or flaky runners. Do not open a duplicate roadmap if an open one already covers the pattern; inspect with `gh issue list --state open --search "experiment"`.
 
 ## Roadmap structure
 
@@ -37,7 +37,7 @@ Reuse the **Live bottleneck observations** procedure in [../SKILL.md](../SKILL.m
 
 ## Promotion and pruning
 
-- **Promote** once baseline + trial evidence clearly beats the stop threshold: open a small, focused PR using the repo’s normal path — prefer a **test, lint rule, or `.claude/rules/` entry** over prose (add a skill rule only after two PRs or explicit instruction). Record the adopted verdict in [journal.md](journal.md).
+- **Promote** once baseline + trial evidence clearly beats the stop threshold: open a small, focused PR using the repo’s normal path, and prefer a **test, lint rule, or `.claude/rules/` entry** over prose (add a skill rule only after two PRs or explicit instruction). Record the adopted verdict in [journal.md](journal.md).
 - **Prune** when a trial misses its expected gain or hits the stop threshold without moving the metric: remove the row from the active queue, link the result, and record the **drop** verdict in [journal.md](journal.md) so it is not re-tried unless conditions change.
 - **Dig once** only when a result is inconclusive due to a concrete measurement flaw, with a revised question and a new cap.
 

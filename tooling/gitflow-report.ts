@@ -595,10 +595,35 @@ const commitsIn = (...range: readonly string[]): ReadonlySet<string> =>
       .filter(Boolean),
   );
 
+/**
+ * Decode the raw names and parent counts in the report’s Git history.
+ * @param log - Output of the history command below.
+ * @returns Commits indexed by object ID.
+ */
+export function historyCommits(log: string): History['commits'] {
+  // The format starts each header with an extra NUL. No path can be empty or contain NUL.
+  return new Map(
+    log
+      .slice(1)
+      .split('\0\0')
+      .filter(Boolean)
+      .map((entry) => {
+        const [head = '', ...names] = entry.split('\0');
+        const [sha = '', ...parents] = head.trim().split(' ');
+
+        // Git adds one newline before the first path, which can itself start with a newline.
+        if (names[0]?.startsWith('\n')) names[0] = names[0].slice(1);
+
+        return [sha, { parents: parents.length, files: names.filter(Boolean) }] as const;
+      }),
+  );
+}
+
 function readHistory(pulls: readonly Pull[]): History {
   const log = git(
     'log',
-    '--format=%x1e%H %P',
+    '-z',
+    '--format=%x00%H %P',
     '--name-only',
     '--diff-merges=first-parent',
     'origin/main',
@@ -606,17 +631,7 @@ function readHistory(pulls: readonly Pull[]): History {
     '--glob=refs/remotes/origin/train/*',
   );
 
-  const commits = new Map(
-    log
-      .split('\x1e')
-      .slice(1)
-      .map((entry) => {
-        const [head = '', ...files] = entry.split('\n').filter(Boolean);
-        const [sha = '', ...parents] = head.trim().split(' ');
-
-        return [sha, { parents: parents.length, files }] as const;
-      }),
-  );
+  const commits = historyCommits(log);
 
   const merges = pulls.flatMap(({ base, sha }) => (base === 'main' && sha !== null && commits.has(sha) ? [sha] : []));
 
