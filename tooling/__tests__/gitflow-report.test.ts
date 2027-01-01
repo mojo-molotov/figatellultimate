@@ -18,6 +18,7 @@ import {
   askingAgain,
   gitflowFacts,
   gitflowMarkdown,
+  historyCommits,
   readPulls,
   type History,
   type Pull,
@@ -118,6 +119,29 @@ const step = (number: number): Step => {
 };
 
 describe('the gitflow report', () => {
+  it('keeps newlines and record separators inside raw Git paths', () => {
+    const paths = ['\nfirst.md', 'a\nb.md', 'a\x1eb.md', ' space '];
+
+    const log = [
+      '',
+      'merge left right',
+      '\n' + paths.join('\0'),
+      '',
+      'empty parent',
+      '',
+      'root ',
+      '\nlast.md',
+      '',
+    ].join('\0');
+
+    expect([...historyCommits(log)]).toEqual([
+      ['merge', { parents: 2, files: paths }],
+      ['empty', { parents: 1, files: [] }],
+      ['root', { parents: 0, files: ['last.md'] }],
+    ]);
+    expect(historyCommits('').size).toBe(0);
+  });
+
   it('orders what was merged, then what is open, and sets apart what was closed', () => {
     expect(facts.steps.map(({ number }) => number)).toEqual([
       1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 14, 16, 18,
