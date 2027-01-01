@@ -273,6 +273,8 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
     setMode('intro');
 
     // Keep audible playback in the click gesture, including on iOS. Never fetch the clip on page load.
+    // The same element plays every time: start over, not where the last run was cut.
+    video.currentTime = 0;
     void video.play().catch(() => {
       // Paused by a hidden tab before it started: it plays on return.
       if (!document.hidden) finishIntro();
