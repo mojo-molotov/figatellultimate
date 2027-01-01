@@ -25,6 +25,8 @@ Verify readiness and avoid duplicate work before writing a single line of code.
 
 ## Verify the change
 
+**A risky change** (a public contract, a cache, a parser, paths, a shared helper) names the one fact it is safe because of and proves it by running code, or says `unproven` and is not ready: [references/safety-fact.md](references/safety-fact.md).
+
 Run the focused checks, then `pnpm check`. Include a changeset for changes under `packages/`. Review the actual PR diff, issue and CI for the commit being assessed.
 
 From the repository root, run these blocks in the same shell. At `read`, enter the issue and PR numbers separated by a space. The checklist records the current PR head.
