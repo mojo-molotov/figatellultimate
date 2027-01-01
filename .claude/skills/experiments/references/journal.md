@@ -2,6 +2,13 @@
 
 The newest first. An entry holds the question, the prediction as written before the trial, the result with its figures and the command that gives them, the verdict, and what changed because of it. Ten lines at most.
 
+## 2027-01-01: do sampled links reveal faults the browser scenarios miss?
+
+- **Predicted** [at least one reproducible reader fault](https://github.com/mojo-molotov/figatellultimate/issues/1622#issuecomment-8285951658) within 20 minutes or 120 draws on the production build at `cd7d9f870`.
+- **Control**. From the repository root, `pnpm --filter figatellultimate-example-next example:browse` passed [1082 assertions across 97 criteria](https://github.com/mojo-molotov/figatellultimate/issues/1622#issuecomment-8286157684) in Chromium.
+- **Measured**. [Seed 1622](https://github.com/mojo-molotov/figatellultimate/issues/1622#issuecomment-8286134293) gave 105 direct successes, two empty draws and 13 timeouts in 171 seconds. All 13 destinations worked twice using keyboard focus, opening the menu or waiting for the archive to finish loading.
+- **Drop** generic link sampling. No additional reader fault survived replay. Keep the scripted journeys.
+
 ## 2027-01-01: which reader and maintainer journeys escape the example report?
 
 - **Predicted**: at least one of seven journeys lacks direct evidence or stays green under a fault.
