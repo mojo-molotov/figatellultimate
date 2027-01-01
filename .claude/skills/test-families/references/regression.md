@@ -11,6 +11,7 @@ Never declare a bug fixed without reproducing it and guarding the behavior again
 5. **A test that passes with the fix reverted proves nothing about it.** Look for why: another guard holds the behavior, a path makes the line redundant, or the API cannot show it. Keep it only if it locks something worth keeping, and say in the pull request which fix it does not prove.
 6. **A result counts for the code it ran on.** An edit script stopped at its first step, and "270 passed" was about the previous version: end an edit with `|| exit 1`, and look at the diff before reading the result.
 7. **What a test cannot reach is said**: a real phone, an external service. Give the steps to reproduce and what was tried by hand. A race that only one system ends the expected way is tested on that one, with the reason in a comment, once its log was read (Windows gives `EPERM` where POSIX gives `ENOENT`).
+8. **Two fixes that fail the same check: attack the premise they share**, before writing a third. Write in one sentence what each of them assumed. Find an observation that would come out differently if that sentence were false, and run it: look at how the failures are spread (which inputs, systems, moments), not only at how many there are. When it contradicts the premise, look for what the failures have in common that the premise did not predict. No new fix starts until the sentence is written and tested.
 
 ## Before calling the fix done
 
