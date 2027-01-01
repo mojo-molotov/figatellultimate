@@ -46,6 +46,7 @@
 ## Next.js: Cache Components keeps the page just left in the document, hidden
 - date: 2026-12-23
 - evidence: a browser test clicked the breadcrumb of the previous page and waited for ever.
+- evidence: on 2027-01-01 at 6226a40f1 with Cache Components, Scandola’s visible home main linked only to installation and anchors at five widths. The hidden installation main retained its docs links. The TV stayed connected after navigation but its container stopped being visible. From that point playback continued for 976 ms, slowed to 0.265 and stopped. The disconnect-based observation missed it.
 - consequence: every locator asks for what is visible (Playwright: `.filter({ visible: true })`).
 - stale when: Next.js is upgraded to a new major, or the site drops Cache Components.
 

@@ -2010,17 +2010,20 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       `${layout}: the step bar’s search opens wrong or loses the focus (${JSON.stringify(opened)})`,
     );
 
+    // Cache Components can retain the installation page in a hidden main after the trip back home.
+    const activeMain = home.locator('main').filter({ visible: true });
+
     // Plain links to the installation page carry the arrow; CTA buttons carry the lightbulb badge instead.
-    const bare = await home.evaluate(() =>
-      [
-        ...document.querySelectorAll('main a[href$="/docs/installation"]:not([data-slot="call-to-action-button"])'),
-      ].flatMap((link) => (getComputedStyle(link, '::after').content.includes('↗') ? [] : [link.textContent])),
+    const bare = await activeMain.evaluate((main) =>
+      [...main.querySelectorAll('a[href$="/docs/installation"]:not([data-slot="call-to-action-button"])')].flatMap(
+        (link) => (getComputedStyle(link, '::after').content.includes('↗') ? [] : [link.textContent]),
+      ),
     );
 
-    const ctaArrows = await home.evaluate(() =>
-      [
-        ...document.querySelectorAll('main a[data-slot="call-to-action-button"] [data-slot="call-to-action-label"]'),
-      ].flatMap((label) => (getComputedStyle(label, '::after').content.includes('↗') ? [label.textContent] : [])),
+    const ctaArrows = await activeMain.evaluate((main) =>
+      [...main.querySelectorAll('a[data-slot="call-to-action-button"] [data-slot="call-to-action-label"]')].flatMap(
+        (label) => (getComputedStyle(label, '::after').content.includes('↗') ? [label.textContent] : []),
+      ),
     );
 
     check(bare.length === 0, `${layout}: links to the installation page without the arrow (${bare.join(' | ')})`);
@@ -2146,8 +2149,10 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       const bottom = await settled(home, () => home.locator('[data-slot="call-to-action"]').first().boundingBox());
 
       check(
-        (await home.locator('[data-slot="home-license"]').count()) === 0 &&
-          (await home.locator('main a[href]:not([href^="#"], [href="/docs/installation"])').count()) === 0,
+        (await activeMain.count()) === 1 &&
+          (await home.locator('[data-slot="home-license"]').filter({ visible: true }).count()) === 0 &&
+          (await activeMain.locator('a[href="/docs/installation"]').filter({ visible: true }).count()) > 0 &&
+          (await activeMain.locator('a[href]:not([href^="#"], [href="/docs/installation"])').count()) === 0,
         layout + ': unexpected license section or link destination at ' + String(width),
       );
 
@@ -3323,7 +3328,7 @@ scenario('Effects', 'The TV clip dies away over the next page', async (browser) 
     const deadline = performance.now() + 20_000;
     const next = async () => new Promise(requestAnimationFrame);
 
-    if (!tv || !video) return null;
+    if (!tv?.checkVisibility() || !video) return null;
 
     Math.random = () => 0;
     tv.querySelector<HTMLElement>('[data-slot="hero-tv-standby"]')?.click();
@@ -3331,9 +3336,14 @@ scenario('Effects', 'The TV clip dies away over the next page', async (browser) 
 
     while (video.currentTime < 0.4 && performance.now() < deadline) await next();
 
+    if (video.currentTime < 0.4 || video.paused || video.muted) return null;
+
     document.querySelector<HTMLElement>('[data-slot="call-to-action-button"]')?.click();
 
-    while (video.isConnected && performance.now() < deadline) await next();
+    // The previous page can stay connected but hidden. Measure from when the reader leaves it.
+    while (tv.checkVisibility() && performance.now() < deadline) await next();
+
+    if (tv.checkVisibility()) return null;
 
     const left = performance.now();
     let slowest = 1;
