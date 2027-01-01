@@ -77,6 +77,7 @@ Stop there and hand back to the user. Name the pull request, say why, and say wh
 
 - a failing check: the job and its first error, and whether the fix belongs in the code (adapt to the new version) or in the update (pin or skip it);
 - an update the repository should never take: close it and add an `ignore` entry to `.github/dependabot.yml` with its reason;
+- one update of a group: name it and its first error, and propose to add it to that group's `exclude-patterns` with its reason. Once that reaches `dev`, comment `@dependabot recreate`: the others board, and the excluded one gets its own pull request;
 - a major version: migrate on its own branch first, or postpone it with an `ignore` limited to `version-update:semver-major`.
 
 Close no pull request, change no Dependabot config and migrate no code without their answer.
