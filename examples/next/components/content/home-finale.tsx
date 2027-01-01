@@ -50,7 +50,7 @@ function FinaleConfettiBurst(): ReactNode {
  * @returns The closing finale layout (`data-slot="home-finale"`).
  *
  * @example
- * <HomeFinale stepNumber="07" copy={copy} action="Create my site" href="/en/docs/installation" year={2026} />
+ * <HomeFinale stepNumber="07" copy={copy} action="Create my website" href="/en/docs/installation" year={2026} />
  */
 export function HomeFinale({
   stepNumber,

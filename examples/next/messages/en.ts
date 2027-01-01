@@ -295,7 +295,7 @@ const ui = {
   search: {
     trigger: 'Search',
     shortcut: { mac: '⌘K', other: 'Ctrl K' },
-    title: 'Search the site',
+    title: 'Search the website',
     close: 'Close the search',
     input: 'Search terms',
     placeholder: 'Search…',
@@ -403,7 +403,7 @@ export default en;
 /** Home page copy in reading order. */
 export const journey = {
   menu: 'Jump to a step',
-  action: 'Create my site',
+  action: 'Create my website',
   search: 'Search',
   appearance: 'Appearance',
   hint: 'One command.\nRuns locally in minutes.',
@@ -413,7 +413,7 @@ export const journey = {
     mute: 'Mute music',
   },
   intro: {
-    label: 'A site you enjoy building',
+    label: 'A website you enjoy building',
     title: 'Get your weekends back',
     promise: 'Build an indestructible website, effortlessly',
     bubbles: ['Write in plain files', 'Every link checked', 'Translate at your pace', 'Free, no subscription'],
@@ -458,7 +458,7 @@ export const journey = {
   },
   customize: {
     label: 'A look that feels like you',
-    title: 'Make your site unmistakably yours',
+    title: 'Make your website unmistakably yours',
   },
   dialogue: {
     title: 'The maquis crew has plenty to say',
@@ -503,7 +503,7 @@ export const journey = {
           },
           {
             mood: 'grinning',
-            text: 'The day you change your mind, the whole site changes with you.',
+            text: 'The day you change your mind, the whole website changes with you.',
           },
         ],
       },
@@ -512,7 +512,7 @@ export const journey = {
         lines: [
           {
             mood: 'smiling',
-            text: 'Open this site on your phone. The menu tucks itself into a button.',
+            text: 'Open this website on your phone. The menu tucks itself into a button.',
           },
           {
             mood: 'surprised',
@@ -533,7 +533,7 @@ export const journey = {
         lines: [
           {
             mood: 'suspicious',
-            text: 'A bright white site at two in the morning? That stings my eyes.',
+            text: 'A bright white website at two in the morning? That stings my eyes.',
           },
           {
             mood: 'mocking',
@@ -629,14 +629,14 @@ export const journey = {
           },
           {
             mood: 'grinning',
-            text: 'Your site looks good before anyone even clicks.',
+            text: 'Your website looks good before anyone even clicks.',
           },
         ],
       },
     },
   },
   cards: {
-    title: 'Sixteen ideas to steal for your site',
+    title: 'Sixteen ideas to steal for your website',
     secret: 'Secret card',
     bonus: 'Bonus card',
     listen: 'Hear {name} out',
@@ -714,31 +714,31 @@ export const journey = {
   },
   prompts: {
     title: 'Hand the rest to your AI assistant',
-    siteNameLabel: 'Your site’s name',
+    siteNameLabel: 'Your website’s name',
     siteNamePlaceholder: migrationPrompt.siteName,
     items: [
       {
-        label: 'Create the site',
+        label: 'Create the website',
         hint: 'Paste it into your assistant',
-        text: `Create my site with figatellultimate. Run this command exactly as written. It asks no questions:
+        text: `Create my website with figatellultimate. Run this command exactly as written. It asks no questions:
 
 {command}
 
 Then, in the {folder} folder:
-1. Set "{name}" as the site’s name in site.ts.
-2. Start the site with npm run dev and check that the home page opens.
+1. Set "{name}" as the website’s name in site.ts.
+2. Start the website with npm run dev and check that the home page opens.
 3. Give me the address to open and the file to edit to change that page.`,
       },
       {
-        label: 'Create the site and write its first page',
+        label: 'Create the website and write its first page',
         hint: 'Paste it into your assistant',
-        text: `Create my site with figatellultimate, then write its home page with me. First run this command exactly as written. It asks no questions:
+        text: `Create my website with figatellultimate, then write its home page with me. First run this command exactly as written. It asks no questions:
 
 {command}
 
 Then, in the {folder} folder:
-1. Set "{name}" as the site’s name in site.ts.
-2. Ask me, in three questions at most, what the site is about and who it is for.
+1. Set "{name}" as the website’s name in site.ts.
+2. Ask me, in three questions at most, what the website is about and who it is for.
 3. Write the home page from my answers, without making anything up.
 4. Run npm run build, fix what it reports and show me the page.`,
       },
