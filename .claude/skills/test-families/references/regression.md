@@ -23,10 +23,12 @@ Never declare a bug fixed without reproducing it and guarding the behavior again
 6. **The changeset says what the test did, no more.** Put side by side the moment the sentence names and the line where the test acts. To act in the middle of a step, take a hook that step calls: a collection's own `parser` runs during the scan, on every machine.
 7. **Try the fix on the neighbors of the input that failed.** A search was slow on one file name written many times: once that one was settled, many names written once were as slow. For what a guard refuses, write the nearest forms on both sides.
 8. **The same mistake often has a twin.** "Table of content", without its _s_, was in a script and in a site's settings: search for the fault itself, its words or its shape, in the whole repository, before closing.
-9. **A copy left behind is the next model.** Whoever comes after, an agent above all, imitates what the tree shows: em dashes were forbidden in `CLAUDE.md` while 75 lines of the skills, the rules and the guides still held some. After a fault that came back, delete the bad form from comments, fixtures, docs and examples too, or say in the pull request why a copy stays (a test that must hold it, a quotation, a dated report). Keep a comment that explains a real invariant. From the root, this fails while a copy is left:
+9. **A copy left behind is the next model.** Whoever comes after, an agent above all, imitates what the tree shows: em dashes were forbidden in `CLAUDE.md` while 75 lines of the skills, the rules and the guides still held some. After a fault that came back, delete the bad form from comments, fixtures, docs and examples too, or say in the pull request why a copy stays (a test that must hold it, a quotation, a dated report). Keep a comment that explains a real invariant. From the root, only exit code 1 means no match. A match or a search error fails the check.
 
    ```sh
-   ! git grep -nF -e '<the bad form>' -- . ':!<a file that must hold it>'
+   grep_status=0
+   git grep -nF -e '<the bad form>' -- . ':!<a file that must hold it>' || grep_status=$?
+   test "$grep_status" -eq 1
    ```
 
    A shape that a word search cannot tell apart takes a parser or a lint rule. The pull request gives the command, the copies it found, and its empty run after.
