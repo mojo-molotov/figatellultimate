@@ -36,14 +36,24 @@ The train that arrives second was tested on a `dev` that no longer exists. Bring
 3. Once nothing more boards, open the train's pull request to `dev` as a draft (`gh pr create --draft --base dev ...`; opened sooner, its CI starts again at each boarding), titled `chore: train <YYYY-MM-DD> 🚂` (` (2) 🚂` for the second of a day), one line per pull request carried, and `Closes #<n>` for each issue: GitHub ignores the keywords of a pull request that does not target `dev`.
    Run `gh pr ready <n>` once Pass 1 is recorded (below), so `review-answered.yml` passes green on its first run.
    When `dev` moved all the same and the two conflict, merge `origin/dev` into the train on the machine, and push it with `git push --no-verify origin HEAD:train/<date>`: the one push the hook is bypassed for, and its resolution is reviewed with the rest.
-4. Its CI tests them together, which merging one by one never does before `dev`. When it fails, fix it, or revert the passenger at fault, by a `wagon/<name>` pull request. Start it from the train, and give it the train as its target from the start, so that its CI runs there:
+4. Its CI tests them together, which merging one by one never does before `dev`. For a reproducible failure, first rule out infrastructure and flakes with [CI triage](../../ci-triage/SKILL.md). Claim the train. Fetch and inspect its log, matching squash commits to passengers. For a linear range of reviewed passengers, run:
+
+   ```sh
+   node tooling/train.ts --isolate <full-sha-before-first-passenger> <full-red-head-sha>
+   ```
+
+   The command only reads Git. For each prompt, start a fresh disposable worktree at the printed base with `git worktree add --detach <unused-path> <base>`. In it, apply the listed SHAs in order with `git cherry-pick --no-commit <sha> ...` (skip for the empty list). Reproduce the failing job with the same dependencies, OS and Node version as CI. Enter `red` for the same failure, `green` for a pass or `stop` for a conflict, different failure, missing runner or uncertain result. Preserve logs outside the worktree and clean up only your own probes. Stop if the head moves.
+
+   The base must pass and the whole train must fail. The search splits the list, checks singles before pairs and requires the remainder to pass. Match the reported SHAs to PRs with `git show -s --oneline <sha>`. For an inconclusive result, merges or interleaved wagons, investigate manually. Never infer a culprit from a failed replay.
+
+   Fix the failure or revert only the isolated passenger or pair (newest first) by a `wagon/<name>` pull request. Start it from the train, and give it the train as its target from the start, so that its CI runs there:
 
    ```sh
    git fetch origin && git switch -c wagon/<name> --no-track origin/train/<date>
    git push -u origin wagon/<name> && gh pr create --base train/<date>
    ```
 
-   It boards with the command of step 2, on a full train too. After the train arrives, check the issue of a reverted passenger: a `Closes` in one of its commits closes it all the same.
+   Run the remaining train through full CI again (Ubuntu and Windows, Node 24 and 26), independent review and the normal claim and merge gates. The wagon boards with the command of step 2, on a full train too. After the train arrives, check the issue of a reverted passenger: a `Closes` in one of its commits closes it all the same.
 5. Check that the train holds only its passengers, on the head to merge:
 
    ```sh
