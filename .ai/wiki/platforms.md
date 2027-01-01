@@ -127,3 +127,8 @@
 - date: 2026-12-30
 - evidence: in Scandola at 390px, the first descriptions on the generated /blog/news and example /blog/academy/linting measured 46.59375 and 46.625px with the same 23.312px line height. Matching the copy removed that difference. At 1280px a third card stretched the row by 0.046875px. Matching both the copy and the two-item grid in `tooling/site-parity.ts` gave equal boxes at 390, 768 and 1280px.
 - stale when: Chromium changes line rounding or the listing changes its clamping or grid.
+
+## Green train checks can miss Windows example failures
+- date: 2027-01-01
+- evidence: [ten train heads](https://github.com/mojo-molotov/figatellultimate/issues/1621#issuecomment-8286126037) passed Ubuntu and Windows tests. Eight ran the Ubuntu PR example. After CI run 53135789463, both Windows jobs in full example run 53136225342 timed out in Ocarina on dev. Both Ubuntu jobs passed.
+- stale when: the train adds the Windows example or changes its browser coverage.
