@@ -2636,6 +2636,8 @@ main:has([data-slot='journey-bar']) {
   display: grid;
   place-items: center;
   min-height: 0;
+  /* Half the title and the button below it: the `?` sits at the card's middle, and the drawing goes behind them. */
+  translate: 0 3.1rem;
 }
 [data-slot='card-shadow'] > * {
   grid-area: 1 / 1;
