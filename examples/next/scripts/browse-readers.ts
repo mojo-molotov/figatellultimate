@@ -4,6 +4,12 @@ import type { AcceptanceSuite } from './acceptance.ts';
 import type { RegisterBrowseScenario } from './browse-scenarios.ts';
 import { searchEverything, settled, until } from './browse-waits.ts';
 
+declare global {
+  interface Window {
+    __mobileTap?: { y: number; details: string };
+  }
+}
+
 /** One page of each kind: their layouts and their client code differ. */
 const KINDS = [
   '/',
@@ -223,13 +229,24 @@ export function checkReaders(base: string, scenario: RegisterBrowseScenario, che
         const page = await client.newPage({ ...devices['iPhone 14'] });
         const position = () => settled(page, () => page.evaluate(() => Math.round(window.scrollY)));
 
+        let tap = '';
+
         const expectAt = async (action: string, expected: number) => {
           await page.waitForLoadState('networkidle');
           const observed = await position();
+          const matches = Math.abs(observed - expected) <= 2;
+
+          const details = matches
+            ? ''
+            : await page.evaluate(() => {
+                const range = document.documentElement.scrollHeight - innerHeight;
+
+                return ` in ${innerWidth}x${innerHeight}, maximum ${range}`;
+              });
 
           check(
-            Math.abs(observed - expected) <= 2,
-            `${engine} ${action}: expected scrollY ${String(expected)} ±2, observed ${String(observed)} at ${page.url()}`,
+            matches,
+            `${engine} ${action}: expected scrollY ${String(expected)} ±2, observed ${String(observed)}${details} at ${page.url()}. ${tap}`,
           );
         };
 
@@ -250,7 +267,30 @@ export function checkReaders(base: string, scenario: RegisterBrowseScenario, che
           const before = await position();
 
           check(before > 0, `${engine} ${kind}: expected a scrolled source, observed ${String(before)}`);
+          // Playwright may scroll the target into view during tap. History starts at the click.
+          await link.evaluate((element) => {
+            delete window.__mobileTap;
+            element.addEventListener(
+              'click',
+              (event) => {
+                if (!(event instanceof MouseEvent)) return;
+
+                const range = document.documentElement.scrollHeight - innerHeight;
+
+                window.__mobileTap = {
+                  y: Math.round(scrollY),
+                  details: `Mobile tap ${event.clientX},${event.clientY} at ${scrollY}/${range} in ${innerWidth}x${innerHeight}`,
+                };
+              },
+              { capture: true, once: true },
+            );
+          });
           await link.tap();
+          const departure = await page.evaluate(() => window.__mobileTap);
+
+          if (!departure || departure.y <= 0) throw new Error(`${engine} ${kind}: expected a tap below the top`);
+
+          tap = `Before tap ${String(before)}. ${departure.details}`;
           await page.waitForURL((url) => url.pathname !== start);
           const destination = page.url();
 
@@ -261,7 +301,7 @@ export function checkReaders(base: string, scenario: RegisterBrowseScenario, che
           check(reading > 0, `${engine} ${kind}: expected a scrolled destination, observed ${String(reading)}`);
           await page.goBack();
           await page.waitForURL(`${base}${start}`);
-          await expectAt(`Back after ${kind}`, before);
+          await expectAt(`Back after ${kind}`, departure.y);
           await page.goForward();
           await page.waitForURL(destination);
           await expectAt(`Forward after ${kind}`, reading);
