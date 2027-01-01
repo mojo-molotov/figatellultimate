@@ -2,6 +2,13 @@
 
 The newest first. An entry holds the question, the prediction as written before the trial, the result with its figures and the command that gives them, the verdict, and what changed because of it. Ten lines at most.
 
+## 2027-01-01: which reader and maintainer journeys escape the example report?
+
+- **Predicted**: at least one of seven journeys lacks direct evidence or stays green under a fault.
+- **Measured**: [the seven journeys](https://github.com/mojo-molotov/figatellultimate/issues/1220#issuecomment-8275446114) include an existing consumer upgrading in place. The release smoke check creates a new site. Both filtered author trials reached page 3 with 12 cards, after the URL had already changed.
+- **Control**: `pnpm vitest run --project site --project fs-node sitemap.test.ts file-writer.test.ts` passed 24 tests. A stale primary location and a skipped deletion each failed two in isolation. Restoring both gave 24 passes.
+- **Keep** the gap list. Prioritize a preserved consumer upgrade fixture and a browser assertion on the final cards. The trial did not run an upgrade or establish which versions to support.
+
 ## 2026-12-28: can one reproduction explain several failures?
 
 - **Predicted**: grouping by revision, environment, error and frame would save at least a quarter of investigations without combining unrelated causes.
