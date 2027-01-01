@@ -415,7 +415,7 @@ export const journey = {
   intro: {
     label: 'A site you enjoy building',
     title: 'Get your weekends back',
-    promise: 'Build an indestructible site, effortlessly',
+    promise: 'Build an indestructible website, effortlessly',
     bubbles: ['Write in plain files', 'Every link checked', 'Translate at your pace', 'Free, no subscription'],
     tv: {
       playLabel: 'CLICK!',
