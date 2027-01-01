@@ -98,7 +98,7 @@ export const CHAT_PROMPTS: readonly [ChatPrompt, ...ChatPrompt[]] = [
     ],
   },
   {
-    draft: 'Okay, Chat, why is the build green',
+    draft: 'Okay, Chat, now it’s all green, we’re done',
     text: 'Okay, Chat, the build is green. MEGACOOK harder.',
     reply: [
       { kind: 'think', text: 'Adding chili' },
