@@ -8,9 +8,9 @@ Une série comporte des volets ordonnés, une entrée active et un état de dép
 
 ## How to get to it (user POV)
 
-Open /series/type-discipline, expand its list and follow another part. Compare the badge with the current title.
+From /en/series/type-discipline, open “The diploma of the banned any”. Expand the series on the article and follow “The first lesson on strict types”. The badge changes from part 2 of 4 to part 1 of 4.
 
-Depuis /series/type-discipline, dépliez la liste d’une série et ouvrez un autre volet. Comparez le badge avec le titre courant.
+Depuis /series/type-discipline, ouvrez « Le diplôme du any banni ». Dépliez la série dans l’article et suivez « Le premier cours sur les types stricts ». Le badge passe de la partie 2 sur 4 à la partie 1 sur 4.
 
 ## Driving it with example:browse
 
