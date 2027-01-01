@@ -105,7 +105,7 @@ export const DIALOGUE_PANELS: readonly DialoguePanelSpec[] = [
     portraitRatio: 0.69,
     faces: { thinking: [45, 50, 45], smiling: [50, 50, 46], winking: [50.5, 50, 47], grinning: [50, 50, 46] },
     shadowShift: [
-      [-1, -4],
+      [4.7, -4],
       [0, -4],
     ],
   },
