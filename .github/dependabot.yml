@@ -21,6 +21,18 @@ updates:
       # typecheck and then fail at runtime. Its major follows the lowest supported Node, raised with `engines`.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
+    groups:
+      # Development tools share pnpm's lockfile and accounted for most PRs. Playwright stays separate so its version
+      # moves together with examples/next/ocarina (uv) and the workflow CI images.
+      dev-updates:
+        dependency-type: development
+        update-types: ['minor', 'patch']
+        exclude-patterns:
+          - playwright
+      # Low-risk runtime patches share one PR; runtime minors and all majors stay individual.
+      prod-patch:
+        dependency-type: production
+        update-types: ['patch']
 
   - package-ecosystem: npm
     directory: /.github/actions/wait-pages-artifact
@@ -58,6 +70,10 @@ updates:
       prefix: ci
       include: scope
     target-branch: dev
+    groups:
+      # Minor and patch action bumps share one PR; majors stay separate because they can break workflows.
+      actions:
+        update-types: ['minor', 'patch']
 
   # The images of the conformance tests and of the scanners, pinned by digest.
   - package-ecosystem: docker

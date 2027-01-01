@@ -8,7 +8,6 @@ on:
       - 'packages/*/src/**'
       - 'tooling/dependency-graphs.ts'
       - 'tooling/dashboards/**'
-      - 'tooling/image-viewer.ts'
       - 'tooling/reports-index.ts'
       - 'tooling/report-digests.ts'
       - 'tooling/assets/**'
