@@ -3703,51 +3703,64 @@ scenario('Effects', 'The TV clip dies away over the next page', async (browser) 
   await page.close();
 });
 
-scenario('Effects', 'A swipe while a card preview loads', async (browser) => {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+for (const action of ['swipe', 'arrow'])
+  scenario('Effects', `A card preview interrupted by ${action}`, async (browser) => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 
-  await page.goto(`${base}/`, { waitUntil: 'networkidle' });
-  const deck = page.locator('[data-slot="cards-deck"]');
-  const cards = deck.locator('[data-slot="cards-item"]');
-  const preview = Promise.withResolvers<void>();
+    await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+    const deck = page.locator('[data-slot="cards-deck"]');
+    const cards = deck.locator('[data-slot="cards-item"]');
+    const preview = Promise.withResolvers<void>();
 
-  // Delay lazy scripts until the reader has swiped away from the newly earned card.
-  await page.route('**/*.js*', async (route) => {
-    await preview.promise;
-    await route.continue();
+    // Delay lazy scripts until the reader has left the newly earned card.
+    await page.route('**/*.js*', async (route) => {
+      await preview.promise;
+      await route.continue();
+    });
+
+    try {
+      for (let line = 0; line < 3; line += 1)
+        await page
+          .locator('[data-slot="dialogue-panel"]')
+          .nth(6)
+          .evaluate((panel: HTMLElement) => {
+            panel.click();
+          });
+
+      await cards.nth(12).and(page.locator(':not([inert])')).waitFor();
+      await deck.scrollIntoViewIfNeeded();
+      check((await deck.locator('[data-face="front"]').count()) === 0, '/: the preview was not delayed');
+
+      if (action === 'arrow') {
+        const controls = page.locator('[data-slot="home-cards"]');
+        const next = controls.locator('[data-slot="cards-arrow"]').last();
+
+        await next.focus();
+        await page.keyboard.press('Enter');
+        const announcement = await controls.locator('.sr-only[role="status"]').textContent();
+
+        check(announcement?.startsWith('Carte 14 sur 16') === true, `/: arrow announced ${String(announcement)}`);
+      } else {
+        const box = await deck.boundingBox();
+
+        if (!box) throw new Error('Missing deck');
+
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x - 400, y, { steps: 12 });
+        await page.mouse.up();
+      }
+    } finally {
+      preview.resolve();
+    }
+
+    await cards.nth(12).locator('[data-slot="visits"]').waitFor({ state: 'attached' });
+    check(await cards.nth(13).evaluate((item) => !item.hasAttribute('inert')), `/: a late preview undid the ${action}`);
+    await page.close();
   });
-
-  try {
-    for (let line = 0; line < 3; line += 1)
-      await page
-        .locator('[data-slot="dialogue-panel"]')
-        .nth(6)
-        .evaluate((panel: HTMLElement) => {
-          panel.click();
-        });
-
-    await cards.nth(12).and(page.locator(':not([inert])')).waitFor();
-    await deck.scrollIntoViewIfNeeded();
-    const box = await deck.boundingBox();
-
-    if (!box) throw new Error('Missing deck');
-
-    const x = box.x + box.width / 2;
-    const y = box.y + box.height / 2;
-
-    await page.mouse.move(x, y);
-    check((await deck.locator('[data-face="front"]').count()) === 0, '/: the preview was not delayed');
-    await page.mouse.down();
-    await page.mouse.move(x - 400, y, { steps: 12 });
-    await page.mouse.up();
-  } finally {
-    preview.resolve();
-  }
-
-  await deck.locator('[data-face="front"]').waitFor();
-  check(await cards.nth(13).evaluate((item) => !item.hasAttribute('inert')), '/: a late preview undid the swipe');
-  await page.close();
-});
 
 scenario('Effects', 'Card labels and a reveal interrupted by the reader', async (browser) => {
   const page = await browser.newPage({ viewport: { width: 320, height: 844 } });
