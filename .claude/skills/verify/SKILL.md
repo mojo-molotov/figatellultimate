@@ -31,7 +31,7 @@ Commands run what `dist/` holds: build the package first (`pnpm turbo run build 
 
 ## The example site
 
-[Reader journeys in English and French](../../../examples/next/feature-map/README.md) link each behavior to its check and known gaps.
+[Reader journeys in English and French](../../../examples/next/feature-map/README.md) link each behavior to its check and known gaps. To [check the map after site changes](references/upkeep.md), cover every journey, even when the source looks unchanged.
 
 ```sh
 pnpm --filter figatellultimate-example-next example:build    # its content is the test data
