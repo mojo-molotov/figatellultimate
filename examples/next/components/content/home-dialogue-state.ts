@@ -41,6 +41,12 @@ export interface DialoguePanelSpec {
   readonly portraitHeight: number;
   /** Lower bound on width / height across poses so the open strip covers the panel without zooming between lines. */
   readonly portraitRatio: number;
+  /**
+   * How far the big render moves behind the `?` of its secret card and the bonus card's, as percentages of its own
+   * width and height (right and down when positive). The render is centered on its box, which a headband, an arm or
+   * a tall bone drags away from the body: this puts the body under the `?` instead. Measured per render.
+   */
+  readonly shadowShift?: readonly [main: readonly [number, number], bonus: readonly [number, number]];
   /** Horizontal anchor for the narrow slice of a closed portrait. */
   readonly closedX?: number;
 }
@@ -75,6 +81,10 @@ export const DIALOGUE_PANELS: readonly DialoguePanelSpec[] = [
     portraitRatio: 1.08,
     faces: { smiling: [42.5, 53, 48], surprised: [42.5, 56, 50], winking: [42.5, 53, 48], grinning: [42.5, 55, 47] },
     closedX: 57,
+    shadowShift: [
+      [5.5, 2],
+      [5.5, 2],
+    ],
   },
   {
     id: 'casu-martzu',
@@ -94,6 +104,10 @@ export const DIALOGUE_PANELS: readonly DialoguePanelSpec[] = [
     portraitHeight: 1.13,
     portraitRatio: 0.69,
     faces: { thinking: [45, 50, 45], smiling: [50, 50, 46], winking: [50.5, 50, 47], grinning: [50, 50, 46] },
+    shadowShift: [
+      [-1, -4],
+      [0, -4],
+    ],
   },
   {
     id: 'coppa',
@@ -123,6 +137,10 @@ export const DIALOGUE_PANELS: readonly DialoguePanelSpec[] = [
     portraitHeight: 1.35,
     portraitRatio: 0.81,
     faces: { grinning: [49, 56, 53], smug: [49, 56, 55], winking: [49, 56, 53] },
+    shadowShift: [
+      [-1, -5],
+      [-1, -6],
+    ],
   },
 ] as const;
 

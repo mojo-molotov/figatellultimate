@@ -2648,6 +2648,7 @@ main:has([data-slot='journey-bar']) {
   object-fit: contain;
   filter: brightness(0);
   opacity: 0.32;
+  translate: calc(var(--shadow-x, 0) * 1%) calc(var(--shadow-y, 0) * 1%);
 }
 [data-slot='card-shadow'] > b {
   position: relative;
