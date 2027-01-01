@@ -769,7 +769,7 @@ Then, in the {folder} folder:
   faq: { label: 'Your last doubts', title: 'What’s still holding you back?' },
   launch: {
     label: 'Over to you',
-    lead: 'Ready to launch your site in {year}?',
+    lead: 'Ready to launch your website in {year}?',
     slogan: 'Approved by Napoleon.',
     copyright: '© {year} figatellultimate · MIT License · Respect the Empire and the Empire will respect you',
   },
