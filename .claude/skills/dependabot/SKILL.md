@@ -6,7 +6,7 @@ description: Use this skill whenever auditing or merging Dependabot PRs on `trai
 
 # Merging Dependabot pull requests
 
-Dependabot checks weekly for the npm packages (through the root lockfile), `examples/next/ocarina` (`uv`), the GitHub Actions (pinned by SHA), and the Docker images (pinned by digest). It groups npm development `minor`/`patch` updates (excluding `playwright`), npm production `patch` updates, and `minor`/`patch` GitHub Actions; runtime `minor` updates, `major` updates, `playwright`, `docker`, `uv`, and security updates stay in individual pull requests. Merging them is routine, and asked for once and for all: it needs no separate confirmation. What needs care is that an update can be green and still wrong, and that each merge leaves a branch on GitHub unless it is deleted.
+Dependabot checks weekly for the npm packages (through the root lockfile), `examples/next/ocarina` (`uv`), the GitHub Actions (pinned by SHA), and the Docker images (pinned by digest). It groups root npm development `minor`/`patch` updates (excluding `playwright`), root npm production `patch` updates, and `minor`/`patch` GitHub Actions. Updates for the npm helper in `/.github/actions/wait-pages-artifact` stay individual. Runtime `minor` updates, `major` updates, `playwright`, `docker`, `uv`, and security updates stay in individual pull requests. Merging them is routine, and asked for once and for all: it needs no separate confirmation. What needs care is that an update can be green and still wrong, and that each merge leaves a branch on GitHub unless it is deleted.
 
 ## Method
 

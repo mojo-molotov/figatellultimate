@@ -471,14 +471,40 @@ describe('GitHub Actions', () => {
     // A week between a version's release and its proposal, for each of them.
     expect(dependabot.match(/cooldown:\n\s+default-days: 7/g)).toHaveLength(5);
     expect(dependabot.match(/commit-message:\n\s+prefix: (build|ci)\n\s+include: scope/g)).toHaveLength(5);
-    // Grouping keeps npm development minor/patch updates, npm production patches and minor/patch GitHub Actions
-    // together while leaving runtime minors, majors, Playwright, Docker and uv updates individual.
-    expect(dependabot).toMatch(
-      /dev-updates:\n\s+dependency-type: development\n\s+update-types: \['minor', 'patch'\]\n\s+exclude-patterns:\n\s+- playwright/,
+
+    // Match the groups to their owner. Moving them to the helper would leave the root lockfile ungrouped.
+    const update = v.object({
+      'package-ecosystem': v.string(),
+      directory: v.optional(v.string()),
+      directories: v.optional(v.array(v.string())),
+      groups: v.optional(v.unknown()),
+    });
+
+    const { updates } = v.parse(v.object({ updates: v.array(update) }), parseYaml(dependabot));
+    const grouped = updates.filter((entry) => entry.groups !== undefined);
+
+    expect(grouped).toHaveLength(2);
+    expect(grouped).toEqual(
+      expect.arrayContaining([
+        {
+          'package-ecosystem': 'npm',
+          directory: '/',
+          groups: {
+            'dev-updates': {
+              'dependency-type': 'development',
+              'update-types': ['minor', 'patch'],
+              'exclude-patterns': ['playwright'],
+            },
+            'prod-patch': { 'dependency-type': 'production', 'update-types': ['patch'] },
+          },
+        },
+        {
+          'package-ecosystem': 'github-actions',
+          directories: ['/', '/.github/actions/*'],
+          groups: { actions: { 'update-types': ['minor', 'patch'] } },
+        },
+      ]),
     );
-    expect(dependabot).toMatch(/prod-patch:\n\s+dependency-type: production\n\s+update-types: \['patch'\]/);
-    expect(dependabot).toMatch(/actions:\n\s+update-types: \['minor', 'patch'\]/);
-    expect(dependabot.match(/groups:/g)).toHaveLength(2);
     // Its pull requests change packages without a changeset (none before the first release), their bodies quote
     // release notes over commitlint's line length: those two checks are skipped for them alone.
     // By the pull request's author, not the run's actor: a commit pushed on one by someone else keeps it Dependabot's.
