@@ -13,3 +13,7 @@ examples/*/.content-collections/
 examples/*/next-env.d.ts
 examples/*/public/pagefind/
 .vitest/
+
+# Ocarina installs Playwright here and generates its local dashboard.
+examples/next/ocarina/.venv/
+examples/next/ocarina/.reports/

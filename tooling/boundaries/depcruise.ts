@@ -124,7 +124,14 @@ export function createExampleDepcruiseConfig(example: string): IConfiguration {
     options: {
       doNotFollow: { path: 'node_modules' },
       exclude: {
-        path: ['(^|/)node_modules/', '(^|/)\\.next/', '(^|/)\\.figatellultimate/', '(^|/)public/', '^packages/'],
+        path: [
+          '(^|/)node_modules/',
+          '(^|/)\\.next/',
+          '(^|/)\\.figatellultimate/',
+          '(^|/)public/',
+          '^packages/',
+          '^examples/next/ocarina/\\.(?:venv|reports)/',
+        ],
       },
       tsPreCompilationDeps: true,
       tsConfig: { fileName: `${example}/tsconfig.json` },
