@@ -39,7 +39,7 @@ Run from the repository's root with `pnpm <script>`. `pnpm check` already runs t
 | `typecheck:coverage` | the share of identifiers without `any` |
 | `typecheck:root` | the root configuration and tooling types |
 
-The example has its own: `example:build`, then `example:verify` and `example:browse`, run in `examples/next`.
+The example has its own: `example:build`, then `example:verify`, `example:browse` and `example:ocarina`, run in `examples/next`.
 
 ## Workflows
 

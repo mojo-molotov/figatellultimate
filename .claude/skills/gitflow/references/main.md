@@ -87,7 +87,7 @@ A batch needs no back-merge: its commit already has `dev`'s tip as a parent, so 
 
 Deployments are counted, and each one builds the whole site. Only `main`, the public site, and the `batch/…` branches, a preview before it changes, get one (`examples/next/vercel.json`). Every other branch deploys nothing, `dev` and Dependabot's included.
 
-- Check a feature's pages locally, with the example's own checks (`example:build`, `example:verify`, `example:browse`), never with a preview deployed for it.
+- Check a feature's pages locally, with the example's own checks (`example:build`, `example:verify`, `example:browse`, `example:ocarina`), never with a preview deployed for it.
 - Add no branch to that file, start no deployment by hand (`vercel`, `vercel deploy`, a redeploy from the dashboard) and push no empty commit to trigger one, unless the user asks for that deployment.
 - The public site lives in its production deployment: once that one is deleted, every address answers 404 (`DEPLOYMENT_NOT_FOUND`) until the next one is built. Never delete it, nor the latest. When the site answers 404, read the project's events on Vercel before looking in the code.
 - Each push to a batch deploys: push it once, whole.

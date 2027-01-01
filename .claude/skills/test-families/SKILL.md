@@ -19,6 +19,7 @@ description: Use this skill whenever choosing a test layer, widening existing te
 | that depends on timing under load (the watch under bursts, a race only repetition shows) | lab | `__tests__/x.lab.test.ts` | `pnpm test:lab`, weekly |
 | of a file other software reads: the RSS feed, the sitemap | conformance | `tooling/conformance/__tests__/feed-sitemap.conformance.test.ts` | `pnpm test:conformance`, weekly, Docker running |
 | of the example as a site: routes, metadata, navigation | example | `examples/next` scripts | `example:build`, `example:verify`, `example:browse` |
+| of the example's pages repeated over looks, screens or pages | example | `examples/next/ocarina` | `example:ocarina` |
 
 **Then choose the sites it is tried on.** Our example is one shape of site, and a scenario that copies it proves that shape alone. For anything the content, the configuration or the address can change, [references/site-shapes.md](references/site-shapes.md) lists the shapes, the values and the journeys that broke here.
 

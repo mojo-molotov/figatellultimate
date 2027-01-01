@@ -1,6 +1,7 @@
 name: Publish a test report
 description: >-
-  Renders one test family's report (an Allure report from its results, or a Markdown report as a page) into its own
+  Renders one test family's report (an Allure report from its results, a Markdown report as a page, or Ocarina's own
+  dashboard) into its own
   folder, with its own history and metadata, and pushes it to its own reports/<family> branch. Each family has one
   branch and one concurrency group, so concurrent families never write the same ref. The
   Reports site workflow
@@ -27,6 +28,9 @@ inputs:
   markdown:
     description: A Markdown report published as the family's page instead of an Allure report (the load test's)
     default: ''
+  ocarina:
+    description: A run merged by tooling/ocarina-run.ts, added to Ocarina's own dashboard instead of an Allure report
+    default: ''
   counts:
     description: Optional JSON counts from the Markdown report producer
     default: ''
@@ -43,7 +47,7 @@ inputs:
     description: The standalone report's folder name, a single path segment
     default: report
   keep:
-    description: Number of Markdown runs to keep. Set to 1 to publish only the latest run in either format.
+    description: Number of Markdown or Ocarina runs to keep. Set to 1 to publish only the latest run in either format.
     default: '5'
 
 runs:
@@ -76,7 +80,7 @@ runs:
         rm -f .allure-reports/_history/*.jsonl
 
     - name: Render the Allure report with its own history
-      if: inputs.markdown == ''
+      if: inputs.markdown == '' && inputs.ocarina == ''
       shell: bash
       env:
         FAMILY: ${{ inputs.family }}
@@ -149,6 +153,23 @@ runs:
           rm -rf ".allure-reports/$FAMILY/$STANDALONE_NAME"
           cp -R "$STANDALONE_DIR" ".allure-reports/$FAMILY/$STANDALONE_NAME"
         fi
+
+    # Its folder kept: Ocarina's dashboard is its own archive, and drops the runs over `KEEP` with their pictures.
+    - name: Add the run to Ocarina's dashboard
+      if: inputs.ocarina != ''
+      shell: bash
+      env:
+        FAMILY: ${{ inputs.family }}
+        OCARINA: ${{ inputs.ocarina }}
+        TITLE: ${{ inputs.title }}
+        FREQUENCY: ${{ inputs.frequency }}
+        KEEP: ${{ inputs.keep }}
+      run: |
+        pnpm exec ocarina-dashboard "$OCARINA/manifests" --output ".allure-reports/$FAMILY" --keep "$KEEP" \
+          --theme tooling/assets/ocarina-theme.json
+        node tooling/ocarina-run.ts squeeze --site ".allure-reports/$FAMILY"
+        node tooling/reports-index.ts meta --site .allure-reports --family "$FAMILY" --title "$TITLE" \
+          --frequency "$FREQUENCY" --report "$OCARINA"
 
     - name: Set the report aside
       shell: bash

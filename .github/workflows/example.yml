@@ -36,6 +36,7 @@ jobs:
       EXAMPLE_REPORT_DIR: ${{ github.workspace }}/.tmp/example-report
       EXAMPLE_VERIFY_REPORT: ${{ github.workspace }}/.tmp/example-report/verify.json
       EXAMPLE_BROWSE_REPORT: ${{ github.workspace }}/.tmp/example-report/browse.json
+      EXAMPLE_OCARINA_REPORT: ${{ github.workspace }}/.tmp/example-report/ocarina
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -73,6 +74,31 @@ jobs:
         run: |
           set -o pipefail
           time pnpm --filter figatellultimate-example-next example:browse 2>&1 | tee "$EXAMPLE_REPORT_DIR/browse.log"
+      # A tool folder of the container's own: the runner's Python is built for the runner's Ubuntu, and its `ssl` needs a
+      # newer OpenSSL than the image has. An empty folder makes the action download the build for the image's Ubuntu.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          AGENT_TOOLSDIRECTORY: ${{ matrix.container && '/tmp/tools' || '' }}
+        with:
+          python-version: '3.14'
+      # By hash, as uv's own lockfile then installs Ocarina and Playwright.
+      - name: Install uv
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: >-
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all:
+          -r examples/next/ocarina/uv-requirements.txt
+      # After the navigation, even a failed one: neither suite hides the other's result, nor slows it.
+      - id: ocarina
+        name: Check every look, screen and page with Ocarina
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: bash
+        env:
+          PYTHONUTF8: '1'
+          UV_PYTHON_DOWNLOADS: never
+        run: |
+          set -o pipefail
+          time pnpm --filter figatellultimate-example-next example:ocarina --logger terminal 2>&1 | tee "$EXAMPLE_REPORT_DIR/ocarina.log"
       - name: Write the report
         if: always()
         shell: bash
@@ -80,6 +106,7 @@ jobs:
           EXAMPLE_BUILD_OUTCOME: ${{ steps.build.outcome }}
           EXAMPLE_VERIFY_OUTCOME: ${{ steps.verify.outcome }}
           EXAMPLE_BROWSE_OUTCOME: ${{ steps.browse.outcome }}
+          EXAMPLE_OCARINA_OUTCOME: ${{ steps.ocarina.outcome }}
         run: |
           pnpm --filter figatellultimate-example-next exec node scripts/report.ts
           cat "$EXAMPLE_REPORT_DIR/report.md" >> "$GITHUB_STEP_SUMMARY"
@@ -93,7 +120,7 @@ jobs:
           include-hidden-files: true
 
   report:
-    name: Publish the report
+    name: Publish the reports
     needs: example
     if: always() && github.ref == 'refs/heads/dev' && github.repository_visibility != 'private'
     timeout-minutes: 20
@@ -107,9 +134,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
+          cache: pnpm
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: example-report-*
@@ -128,3 +157,21 @@ jobs:
           frequency: weekly
           markdown: example-report/report.md
           counts: example-report/results.json
+      # Ocarina's own dashboard: every test's story in pictures, for the four configurations at once. After the report
+      # above, which it cannot hold back.
+      - name: Install dependencies
+        if: ${{ !cancelled() }}
+        run: pnpm install --frozen-lockfile
+      - name: Merge Ocarina's runs
+        if: ${{ !cancelled() }}
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: node tooling/ocarina-run.ts merge --from example-reports --run "$RUN_NUMBER" --out ocarina-run
+      - if: ${{ !cancelled() && hashFiles('ocarina-run/summary.json') != '' }}
+        uses: ./.github/actions/reports-publish
+        with:
+          family: ocarina
+          title: Example app, Ocarina
+          frequency: weekly
+          ocarina: ocarina-run
+          keep: '3'

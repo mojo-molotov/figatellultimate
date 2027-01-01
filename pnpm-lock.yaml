@@ -190,6 +190,9 @@ importers:
       '@japa/file-system':
         specifier: 3.0.0
         version: 3.0.0(@japa/assert@4.2.0(@japa/runner@5.4.0))(@japa/runner@5.4.0)
+      '@ocarina/dashboard':
+        specifier: 0.1.0
+        version: 0.1.0
       '@stylistic/eslint-plugin':
         specifier: 6.1.0
         version: 6.1.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))
@@ -259,6 +262,9 @@ importers:
       publint:
         specifier: 0.3.25
         version: 0.3.25
+      sharp:
+        specifier: 0.35.5
+        version: 0.35.5(@types/node@24.19.5)
       speedscope:
         specifier: 1.25.0
         version: 1.25.0
@@ -1946,6 +1952,11 @@ packages:
 
   '@nodable/entities@3.1.0':
     resolution: {integrity: sha512-LsS/DjHr+uDM647Gru/cA8+J3a3HfhttwCKLyuoyN7yXTFCxKBtSgMQBvrW9yNPa2/zDRUNuGPaH5QUFoa4arQ==}
+
+  '@ocarina/dashboard@0.1.0':
+    resolution: {integrity: sha512-85Jszr+LvBSSzHuRF1qIWq1qDYp7F3xSj4d102ILmQq7elsuWf5L8tsbKfpL6TaWTEEA3MOXn8PYfAF+P3dCNg==}
+    engines: {node: '>=24'}
+    hasBin: true
 
   '@oxc-parser/binding-android-arm-eabi@0.162.0':
     resolution: {integrity: sha512-zQPzW27l3cG4C35bgQRErvfJnpeeO3A0Aj8raXQMH7619SS+Wjlg+m3hB2QQXGPrGP+ea3ZyAI9YLwXcwP3aBA==}
@@ -8152,8 +8163,7 @@ snapshots:
 
   '@humanwhocodes/retry@0.4.3': {}
 
-  '@img/colour@1.1.0':
-    optional: true
+  '@img/colour@1.1.0': {}
 
   '@img/sharp-darwin-arm64@0.35.5':
     optionalDependencies:
@@ -8478,6 +8488,8 @@ snapshots:
     optional: true
 
   '@nodable/entities@3.1.0': {}
+
+  '@ocarina/dashboard@0.1.0': {}
 
   '@oxc-parser/binding-android-arm-eabi@0.162.0':
     optional: true
@@ -13372,7 +13384,6 @@ snapshots:
       '@img/sharp-win32-ia32': 0.35.5
       '@img/sharp-win32-x64': 0.35.5
       '@types/node': 24.19.5
-    optional: true
 
   shebang-command@2.0.0:
     dependencies:
