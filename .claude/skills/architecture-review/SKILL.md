@@ -16,6 +16,15 @@ There is no architecture document, glossary or decision record here. Read these 
 - **`tooling/boundaries/roles.ts`** holds the packages' roles and what each may import, enforced by ESLint and dependency-cruiser. A dependency they accept is not a leak.
 - **The test titles** hold the behaviors. The names of the domain are the code's: collection, entry, grammar, taxonomy, term, diagnostic, kit. Use them, and no synonym.
 
+## Before changing more than one function
+
+When a planned change crosses a function boundary, compare two designs before editing. Skip this for a one-line fix inside one function or while shaping code just written in this session.
+
+1. Trace the callers, types and tests. Check the documentation and `examples/next` for the same behavior.
+2. Sketch two ways to divide the work. For each, name the modules, the signatures callers would use and who owns each piece of state.
+3. Choose the design that gives each fact one owner and callers one way to do the job with the least knowledge of its internals. Record the choice and why the other design lost on the issue or pull request. For example, when two pages already share a pager, giving each caller a width calculation makes both responsible for the same layout. The shared stylesheet can size both links without a new prop.
+4. Implement the chosen design. If several callers need the same workaround, revisit the boundary before copying it.
+
 ## Choose the scope
 
 | The question | Scope | Tool |
