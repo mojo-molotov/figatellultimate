@@ -290,6 +290,70 @@ describe('llmsFullOf', () => {
     expect(output).toContain('Source[^p2-citation-a].');
     expect(output).toContain('[^p2-citation-a]: Atlas');
   });
+
+  it('handles tight definitions, code-span lines, reference links/images, nested code, lazy lines and deep quotes linearly', () => {
+    const deepQuote = `${'> '.repeat(60)}x`;
+
+    const output = llmsFullOf({
+      title: 'figatellultimate',
+      pages: [
+        {
+          url: '/a.md',
+          markdown: [
+            '`code`',
+            '    See [^a] and [x] and ![alt [^a]][img].',
+            '`x`[^a]: literal after inline code',
+            'Paragraph line',
+            '    [^a]: lazy continuation, not a definition',
+            deepQuote,
+            '',
+            '[x]: https://example.com/[^a]',
+            '[img]: https://example.com/a.png',
+            '[^a]:Note A.',
+            '',
+            '        [^a]',
+          ].join('\n'),
+        },
+        {
+          url: '/b.md',
+          markdown: 'See [^a].\n\n[^a]:Note B.\n',
+        },
+      ],
+      site,
+    });
+
+    const [, pageA = '', pageB = ''] = output.split('\n---\n');
+
+    expect(pageA).toContain('`code`\n    See [^p1-a] and [x] and ![alt [^a]][img].');
+    expect(pageA).toContain('`x`[^p1-a]: literal after inline code');
+    expect(pageA).toContain('Paragraph line\n    [^p1-a]: lazy continuation, not a definition');
+    expect(pageA).toContain(deepQuote);
+    expect(pageA).toContain('[x]: https://example.com/[^a]');
+    expect(pageA).toContain('[^p1-a]:Note A.\n\n        [^a]');
+    expect(pageB).toContain('See [^p2-a].\n\n[^p2-a]:Note B.');
+
+    // Without a real footnote definition on page 1, inline code prefixes and lazy 4-space lines never become definitions.
+    const noDef = llmsFullOf({
+      title: 'figatellultimate',
+      pages: [
+        {
+          url: '/a.md',
+          markdown: '`x`[^a]: literal text\n\nParagraph line\n    [^a]: Not a def.\n',
+        },
+        {
+          url: '/b.md',
+          markdown: 'See [^a].\n\n[^a]: Note B.\n',
+        },
+      ],
+      site,
+    });
+
+    const [, noDefA = '', noDefB = ''] = noDef.split('\n---\n');
+
+    expect(noDefA).toContain('`x`[^a]: literal text');
+    expect(noDefA).toContain('Paragraph line\n    [^a]: Not a def.');
+    expect(noDefB).toContain('See [^p2-a].\n\n[^p2-a]: Note B.');
+  });
 });
 
 describe('isLlmsExposed and exposedPagesOf', () => {
