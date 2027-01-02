@@ -1,0 +1,133 @@
+---
+featuredPictureUrl: /covers/placeholder-90.jpeg
+title: 'Pages citables'
+metadescription: 'Écrire des pages claires, sourcées et datées pour les moteurs de recherche et les assistants IA, puis suivre leurs citations gratuitement.'
+order: 12.5
+---
+
+# Pages citables
+
+Avec figatellultimate, la base technique est déjà en place&nbsp;: HTML complet, sitemap, données structurées et versions Markdown.  
+Ce qui reste dépend de votre texte, puis de la façon dont vous mesurez ses citations gratuitement.
+
+Personne ne peut garantir qu’un moteur de recherche ou un assistant IA citera une page. Dans son [guide sur les fonctionnalités d’IA générative](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) (mis à jour le 2 décembre 2026, consulté le 2 janvier 2027), Google rappelle que respecter chaque recommandation laisse l’exploration, l’indexation et l’affichage hors de toute garantie. La [page d’exemple de ce site](/quotable-example) applique toutes les règles de cette page, et se construit sans avertissement.
+
+## Réponse d’abord et sections autonomes
+
+<Corsicamon who="coppa" size="mini" mood="thinking">
+  Faut-il écrire mes pages différemment pour les assistants IA et pour mes lecteurs&nbsp;?
+</Corsicamon>
+
+Non. Les moteurs et les assistants extraient des passages rédigés pour des lecteurs humains, donc une structure claire profite aux deux.
+
+Dans son [guide du 2 décembre 2026](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) (consulté le 2 janvier 2027), Google précise que les aperçus IA et le mode IA reposent sur ses systèmes de recherche habituels, complétés par la recherche augmentée (RAG) et l’éclatement de requêtes. Les pages HTML ordinaires suffisent pour y figurer, car Google Search n’exige pas de balisage spécial, de fichier `llms.txt` ou de découpage artificiel en blocs courts. Côté Microsoft, l’annonce d’[AI Performance dans Bing Webmaster Tools](https://blogs.bing.com/webmaster/2026/2/Introducing-AI-Performance-in-Bing-Webmaster-Tools-Public-Preview/) (10 février 2026, consultée le 2 janvier 2027) indique que des titres nets, des tableaux et des sections de questions aident les systèmes d’IA à citer un passage avec justesse.
+
+Ouvrez la page par la réponse directe en une ou deux phrases. Donnez ensuite à chaque question de lecteur sa propre section `##`, compréhensible seule, en nommant son sujet au lieu d’écrire «&nbsp;cela&nbsp;» ou «&nbsp;ce réglage&nbsp;»&nbsp;:
+
+```mdx
+---
+# content/pages/quotable-example.mdx
+title: 'Limites des sitemaps et de robots.txt'
+metadescription: 'Tailles maximales d’un fichier sitemap.xml et d’un robots.txt, durée de cache des robots et règles de cohérence des dates.'
+updated: '2027-01-02'
+---
+
+# Limites des sitemaps et de robots.txt
+
+Un fichier `sitemap.xml` accepte au plus 50 000 URL et 50 Mo non compressés, tandis qu’un robot doit analyser au moins 500 Kio d’un fichier `robots.txt`.
+
+## Taille maximale d’un fichier sitemap.xml
+
+Selon le protocole Sitemaps 0.9, un fichier `sitemap.xml` contient au plus 50 000 URL et 50 Mo avant compression.
+```
+
+## Chiffres, dates et sources
+
+Un passage précis donne un chiffre vérifiable, sa date et sa source primaire. Dans l’étude [GEO: Generative Engine Optimization](https://arxiv.org/abs/2311.09735) (Aggarwal et al., KDD 2024, révision v3 du 28 juin 2024, consultée le 2 janvier 2027), les auteurs ont testé neuf modifications sur 10 000 requêtes dans un moteur génératif basé sur GPT-3.5. L’ajout de statistiques, de citations et de sources y a augmenté la visibilité jusqu’à 41 % sur le score de mots pondéré par la position et 28 % sur l’impression subjective. À l’inverse, le bourrage de mots-clés est resté sous le texte d’origine. Ce résultat vient d’un banc d’essai académique de 2023-2024 sur un seul moteur, et ne préjuge pas du comportement des assistants actuels.
+
+La plupart des autres chiffres publiés sur le sujet viennent d’éditeurs qui vendent des outils de référencement. Nommez l’éditeur et sa méthode si vous en citez un, ou laissez ce chiffre de côté et renvoyez directement à la source primaire.
+
+Dans une page MDX de figatellultimate, appuyez chaque chiffre sur une note de bas de page manuscrite (`[^cache]`) ou une référence tirée de `bibliography.json` (`[@sitemaps-fr]`), en lien avec la source d’origine&nbsp;:
+
+```mdx
+{/* content/pages/quotable-example.mdx */}
+
+Un fichier `sitemap.xml` contient au plus 50 000 URL et 50 Mo avant compression [@sitemaps-fr].
+Quand le serveur omet les en-têtes HTTP de cache, un robot garde `robots.txt` au plus 24 heures[^cache].
+
+[^cache]: Section 2.4 de la [RFC 9309](https://www.rfc-editor.org/rfc/rfc9309.html).
+```
+
+```json
+// bibliography.json
+{
+  "sitemaps-fr": "Protocole Sitemaps 0.9, sitemaps.org, mis à jour le 21 novembre 2016 (consulté le 2 janvier 2027), https://www.sitemaps.org/protocol.html"
+}
+```
+
+Seules les clés citées sur la page apparaissent dans ses notes, dans l’ordre de leur première mention.  
+La [page d’exemple de ce site](/quotable-example) montre les deux formes ensemble.
+
+## Date de mise à jour
+
+<Corsicamon who="coppa" size="mini" mood="suspicious">
+  Si je change la date d’un ancien article chaque mois, est-ce qu’il sera plus souvent cité&nbsp;?
+</Corsicamon>
+
+Non. Dans [Creating helpful, reliable, people-first content](https://developers.google.com/search/docs/fundamentals/creating-helpful-content) (mis à jour le 5 octobre 2026, consulté le 2 janvier 2027), Google signale le changement de date sans modification de fond. Il y voit l’indice d’un contenu écrit pour manipuler le classement.
+
+Modifiez le champ `updated` seulement lorsque les faits, les chiffres ou les étapes de la page évoluent. Le guide de Google sur [les dates de publication](https://developers.google.com/search/docs/appearance/publication-dates) (mis à jour le 10 décembre 2025, consulté le 2 janvier 2027) demande aussi d’aligner la date visible avec `datePublished` et `dateModified` dans les données structurées. Toute date future reste proscrite&nbsp;:
+
+```mdx
+---
+# content/pages/quotable-example.mdx
+title: 'Limites des sitemaps et de robots.txt'
+updated: '2027-01-02' # modifié seulement quand le contenu change
+---
+```
+
+Dans figatellultimate, ce champ alimente `dateModified` dans les données structurées et `<lastmod>` dans `sitemap.xml`, puis s’affiche dans l’en-tête d’un article dès qu’il diffère de `date`.
+
+## Suivi gratuit des citations
+
+<Corsicamon who="coppa" size="mini" mood="confused">
+  Mon site vient d’ouvrir et les rapports IA restent vides, est-ce que quelque chose cloche&nbsp;?
+</Corsicamon>
+
+Non. Un site récent reçoit trop peu d’impressions ou de citations au début, donc Google masque son rapport tant que ce seuil n’est pas atteint et Bing reste à zéro avant les premières citations.
+
+Les deux rapports officiels sont gratuits et accessibles sans compte payant.  
+Ni l’un ni l’autre ne couvre ChatGPT, Claude ou Perplexity, et tous deux évoluent souvent&nbsp;: ces informations ont été vérifiées le 2 janvier 2027.
+
+| Outil                 | Gratuit | Ce qu’il compte                                                                                  | Ce qu’il laisse de côté                                                                         | Pourquoi un site neuf voit un rapport vide                                     |
+| --------------------- | ------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Google Search Console | Oui     | Clics, impressions et taux de clic des aperçus IA et du mode IA réunis                           | L’app Gemini, Search Labs, la part entre aperçus IA et mode IA, ChatGPT, Claude, Perplexity     | Le rapport reste masqué faute d’impressions suffisantes, ou en cas d’exclusion |
+| Bing Webmaster Tools  | Oui     | Citations, pages citées par jour, échantillon de requêtes, intentions, thèmes, part de citations | Les clics, la position dans la réponse, le journal complet, Google, ChatGPT, Claude, Perplexity | Les compteurs restent à zéro tant que Bing n’indexe pas et ne cite pas le site |
+
+### Rapport Search Console
+
+Le [rapport de performances de l’IA générative](https://support.google.com/webmasters/answer/16984139?hl=en) est ouvert à toutes les propriétés depuis le 31 août 2026 (consulté le 2 janvier 2027).  
+Les conseils publiés avant cette date qui affirment que ce trafic ne peut pas être isolé sont dépassés.
+
+Le rapport mesure les clics, les impressions et le taux de clic des aperçus IA et du mode IA ensemble, pour les recherches texte et multimodales (Google Lens, Entourer pour chercher, recherche d’image Chrome). Il se ventile par page canonique, pays, date (heure du Pacifique) et appareil, dans la limite habituelle de 1 000 lignes exportables. Il laisse de côté l’application Gemini, les expériences Search Labs, le détail séparé entre aperçus IA et mode IA, la liste des requêtes exactes dans le tableau du rapport, ainsi que ChatGPT, Claude et Perplexity. Si le rapport n’apparaît pas, c’est en général que la propriété n’a pas encore reçu assez d’impressions dans ces fonctionnalités, ou qu’elle en a été exclue dans Search Console.
+
+### Rapport AI Performance de Bing
+
+Lancé en aperçu public le 10 février 2026 ([annonce d’AI Performance](https://blogs.bing.com/webmaster/2026/2/Introducing-AI-Performance-in-Bing-Webmaster-Tools-Public-Preview/), consultée le 2 janvier 2027), le rapport AI Performance compte les citations dans Microsoft Copilot, les résumés IA de Bing et certains partenaires. Il affiche le total de citations, la moyenne quotidienne de pages citées, le nombre de citations par URL et un échantillon des requêtes de recherche utilisées pour fonder les réponses.
+
+Le 16 juin 2026, Microsoft y a ajouté quatre vues en aperçu ([New AI Visibility Insights](https://blogs.bing.com/search/2026/6/New-AI-Visibility-Insights-in-Bing-Webmaster-Tools-Intents-Topics-Citation-Share-Compare/), consultée le 2 janvier 2027). Ces vues regroupent les intentions (`Intents`), les thèmes (`Topics`), la part de citations sur une requête (`Citation Share`) et la comparaison entre deux périodes (`Compare`). Le rapport laisse de côté les clics, la part de trafic, les domaines concurrents, le rang dans la réponse, l’ensemble exhaustif des requêtes, Google Search, ainsi que ChatGPT, Claude et Perplexity. Sur un site neuf ou encore peu cité, les compteurs restent vides et les libellés de thèmes restent larges jusqu’à ce que Bing indexe les pages et les reprenne dans ses réponses.
+
+## Pratiques à éviter
+
+Les [règles contre le spam de Google](https://developers.google.com/search/docs/essentials/spam-policies) (mises à jour le 23 novembre 2026, consultées le 2 janvier 2027) s’appliquent aussi bien aux résultats classiques qu’aux tentatives de manipulation des réponses d’IA générative. Ces pratiques exposent une page au déclassement ou au retrait des résultats&nbsp;:
+
+- cacher du texte aux lecteurs avec une couleur identique au fond, une taille ou une opacité nulle, ou un décalage hors écran en CSS, alors que les accordéons, les onglets, les infobulles et les libellés `sr-only` destinés aux lecteurs d’écran restent autorisés&nbsp;;
+- servir une page différente aux robots et aux visiteurs humains (cloaking), par exemple en ajoutant des paragraphes réservés aux moteurs&nbsp;;
+- inventer des avis clients, des biographies d’auteurs ou des dates de mise à jour sans modification réelle, ce que signale le guide [Creating helpful, reliable, people-first content](https://developers.google.com/search/docs/fundamentals/creating-helpful-content) (5 octobre 2026)&nbsp;;
+- multiplier des pages quasi identiques pour chaque variante d’une question, pratique que le [guide IA de Google](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) (2 décembre 2026) rattache à l’abus de contenu à grande échelle.
+
+Un texte honnête, daté et vérifiable facilite le travail des lecteurs comme celui des moteurs, mais personne ne peut garantir une citation.
+
+<Corsicamon who="coppa" size="big" mood="grinning" caption="Coppa vous félicite&nbsp;!">
+  Vous savez structurer, sourcer et dater une page pour qu’elle puisse être citée, et suivre ses résultats gratuitement.
+</Corsicamon>

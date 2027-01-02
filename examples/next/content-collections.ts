@@ -8,6 +8,7 @@ import { resolve } from 'node:path';
 import remarkGfm from 'remark-gfm';
 import * as v from 'valibot';
 
+import bibliography from './bibliography.json' with { type: 'json' };
 import config from './figatellultimate.config.ts';
 import { remarkFileTrees } from './lib/file-trees.ts';
 import { remarkPrompts } from './lib/prompts.ts';
@@ -40,6 +41,12 @@ const transform = createMdxTransform({
   origin: SITE_ORIGIN,
   codeGroups: config.mdx?.codeGroups,
   evaluation: config.mdx?.evaluation,
+  footnotes: ({ filePath }) => ({
+    bibliography,
+    ...(filePath.split(/[\\/]/).includes('en')
+      ? { label: 'Footnotes', backLabel: 'Back to reference' }
+      : { label: 'Notes', backLabel: 'Retour à la référence' }),
+  }),
   remarkPlugins: [remarkGfm, remarkFileTrees, remarkPrompts],
   rehypePlugins: [
     [rehypeImageSizes, { publicDirectory: resolve('public') }],

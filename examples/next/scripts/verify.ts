@@ -2507,4 +2507,29 @@ for (const [url, file] of [
   );
 }
 
+// Quotable pages guide and its live complete example page: reachable from docs, out of the navbar, with localized
+// footnotes, bibliography citations, backlinks and dateModified structured data.
+suite.group('Content', 'Quotable pages guide and example');
+
+for (const [guideUrl, exampleUrl, heading, backLabel] of [
+  ['/docs/quotable-pages', '/quotable-example', 'Notes', 'Retour à la référence'],
+  ['/en/docs/quotable-pages', '/en/quotable-example', 'Footnotes', 'Back to reference'],
+] as const) {
+  const guideHtml = htmlOf(guideUrl) ?? '';
+  const exampleHtml = htmlOf(exampleUrl) ?? '';
+
+  check(guideHtml.includes(`href="${exampleUrl}"`), `${guideUrl}: missing link to ${exampleUrl}`);
+  check(!hrefsOf(exampleHtml, 'navbar-link').includes(exampleUrl), `${exampleUrl}: shown in the navbar`);
+  check(
+    exampleHtml.includes('data-footnotes="true"') &&
+      exampleHtml.includes(`id="footnote-label"><a data-slot="mdx-a" href="#footnote-label">${heading}</a></h2>`) &&
+      exampleHtml.includes(`aria-label="${backLabel} 1"`),
+    `${exampleUrl}: missing localized footnotes or backlinks`,
+  );
+  check(
+    exampleHtml.includes('"dateModified":"2027-01-02"'),
+    `${exampleUrl}: missing dateModified structured data from updated frontmatter`,
+  );
+}
+
 suite.finish(process.env['EXAMPLE_VERIFY_REPORT']);
