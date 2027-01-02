@@ -2631,27 +2631,48 @@ main:has([data-slot='journey-bar']) {
       transparent 1px 1rem
     );
 }
+/* The drawing and the `?` fill the card, so the `?` is at its middle; the title and the button stand in front of them. */
 [data-slot='card-shadow'] {
-  flex: 1 1 0;
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
-  min-height: 0;
 }
+[data-slot='card-back'] > :is(h4, button) {
+  position: relative;
+}
+/* Like the `?`, the title keeps the font of the centered layout, whichever theme is loaded. */
+[data-slot='card-back'] > h4 {
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+}
+/* The `?` keeps the font of the centered layout (`tokens.css`), whichever theme is loaded. */
 [data-slot='card-shadow'] > * {
   grid-area: 1 / 1;
 }
 [data-slot='card-shadow'] > img {
   width: auto;
-  max-width: none;
-  height: 100%;
+  max-width: 94%;
+  height: 88%;
   min-height: 0;
   object-fit: contain;
   filter: brightness(0);
   opacity: 0.32;
+  translate: calc(var(--shadow-x, 0) * 1%) calc(var(--shadow-y, 0) * 1%);
+  scale: var(--shadow-scale, 1);
 }
 [data-slot='card-shadow'] > b {
   position: relative;
-  font: 800 6.5rem/1 var(--fig-heading-font, var(--fig-font));
+  font:
+    800 6.5rem/1 system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
 }
 [data-slot='card-listen'] {
   min-height: 2.75rem;

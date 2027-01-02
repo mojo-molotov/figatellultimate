@@ -138,6 +138,19 @@ function poseStyle(offset: number): PoseStyle {
 const isPile = (card: HTMLElement | null | undefined): boolean =>
   card !== null && card !== undefined && getComputedStyle(card).getPropertyValue('--cards').trim() === 'pile';
 
+interface ShadowStyle extends CSSProperties {
+  readonly '--shadow-x': number;
+  readonly '--shadow-y': number;
+  readonly '--shadow-scale': number;
+}
+
+/** Where the big render sits behind the `?`, for a card whose render is not centered on its body. */
+const shadowStyle = ({ shadowShift, shadowScale = 1 }: DialoguePanelSpec, bonus: boolean): ShadowStyle => {
+  const [x, y] = shadowShift?.[bonus ? 1 : 0] ?? [0, 0];
+
+  return { '--shadow-x': x, '--shadow-y': y, '--shadow-scale': shadowScale };
+};
+
 const inkOf = ({ accent, accentInk = '#ffffff' }: DialoguePanelSpec): InkStyle => ({
   '--character-accent': accent,
   '--character-ink': accentInk,
@@ -233,7 +246,7 @@ function DeckCard({
         </>
       ) : (
         <div data-slot="card-back">
-          <span data-slot="card-shadow" aria-hidden="true">
+          <span data-slot="card-shadow" aria-hidden="true" style={shadowStyle(spec, bonus)}>
             <Image
               src={`/corsicamojis/${spec.sprite}/big/${Object.keys(spec.faces)[bonus ? 1 : 0] ?? 'smiling'}.png`}
               alt=""
