@@ -9,14 +9,13 @@ paths:
 
 ## GitHub Actions security
 
-- **Never run an agent or LLM in CI**: no coding agent, model call, `claude -p`, or AI review in any workflow, whatever its trigger or permissions (`github-actions.test.ts`). Never use `pull_request_target`, self-hosted runners, or long-lived secrets where OIDC exists.
-- **Pin everything**: pin every external Action to a 40-char commit SHA with a `# vX.Y.Z` version comment, and every container image to a `@sha256:` digest.
-- **Untrusted inputs & privileges**: pass PR titles, branch names, comments, and dispatch inputs strictly through `env:` and quote them (`"$VAR"`), never interpolate `${{ ... }}` into `run:`; set least-privilege `permissions:` (read-only at workflow level) and `persist-credentials: false` on checkouts; never run privileged steps on PR checkouts or untrusted artifacts; PR runs may read `dev` caches but never poison them.
-- **Truthful steps**: set `shell: bash` or `set -o pipefail` on piped commands; avoid `a && b` inside loops; add `concurrency` groups on read-then-write jobs; verify `always()` jobs handle missing upstream artifacts (`pattern:` + `merge-multiple: true`); prove scanners actually scanned (`test ! -e node_modules` before `sfw`).
-- **Verify**: run `pnpm scan:workflows` (zizmor) and `pnpm vitest run --project tooling github-actions`.
+- **Never run an agent or LLM in CI**: no coding agent, model call, `claude -p`, or AI review in any workflow, whatever its trigger or permissions (`tooling/__tests__/github-actions.test.ts`).
+- **Checked statically** (`tooling/__tests__/github-actions.test.ts` and `tooling/__tests__/agent-file-rules.test.ts`): no `pull_request_target`, no `self-hosted` runners, pinned 40-char Action SHAs (`# vX.Y.Z`) and `@sha256:` images, explicit read-only top-level `permissions:`, `persist-credentials: false` on checkouts, no `${{ ... }}` interpolation inside `run:` (pass through `env:` and quote `"$VAR"`), `shell: bash`/`pipefail` on piped steps, `concurrency` groups, `pattern:` on `always()` downloads, and `test ! -e node_modules` before `sfw`.
+- **Privilege & cache boundaries**: never use long-lived secrets where OIDC exists; never run privileged steps on PR checkouts or untrusted artifacts; PR runs may read `dev` caches but never poison them; avoid `a && b` inside shell loops.
+- **Verify**: run `pnpm scan:workflows` (zizmor) and `pnpm vitest run --project tooling github-actions agent-file-rules`.
 
 ## Secrets hygiene
 
 - **Zero secret leaks**: never print raw environment maps, tokens, keys, or private host paths into logs, artifacts, reports, fixtures, or commits.
-- **Private file permissions**: follow `writeFileSync` with `chmodSync(file, 0o600)` whenever writing files that may hold credentials (since `mode` only applies on initial creation).
+- **Private file permissions**: `chmodSync(file, 0o600)` after `{ mode: 0o600 }` writes is checked by `tooling/__tests__/repeated-mistakes.test.ts`.
 - **Pre-publication & synthetic-marker check**: inspect tarballs (`tooling/release/check-tarballs.mts`), licenses (`tooling/licenses.ts`), and SBOM (`tooling/release/sbom.mts`); when exporting session/report data, seed a synthetic path and token and confirm neither leaks outside disposable input.
