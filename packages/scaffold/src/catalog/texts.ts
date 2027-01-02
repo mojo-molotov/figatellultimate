@@ -149,7 +149,7 @@ const EN: Texts = {
   search: {
     trigger: 'Search',
     shortcut: { mac: '⌘K', other: 'Ctrl K' },
-    title: 'Search the site',
+    title: 'Search the website',
     close: 'Close the search',
     input: 'Search terms',
     placeholder: 'Search…',

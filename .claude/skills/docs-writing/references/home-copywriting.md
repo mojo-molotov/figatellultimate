@@ -98,7 +98,7 @@ The FAQ follows the reader's train of thought: each question is the one the prev
 
 - **One button, and nothing beside it**: no second link toward the documentation or the repository, which the navigation already offers. It leads to the getting-started page.
 - Show the arrow on links to the installation page, including the step bar. The call-to-action buttons already have a bulb, so leave the arrow off their labels. `example:browse` checks both cases.
-- **In the reader's voice**, first person, named by what happens: « Créer mon site », "Create my site"; never "Learn more", « En savoir plus », « Découvrir », nor the generic "Get started".
+- **In the reader's voice**, first person, named by what happens: « Créer mon site », "Create my website"; never "Learn more", « En savoir plus », « Découvrir », nor the generic "Get started".
 - **Centered**, set apart from the text: it is the one element of the page that is not read but pressed.
 - At the end of the why section, once the reader knows what the project settles, and once at the bottom. Never under the headline: the project has nothing to sell, and a button before any reason pushes.
 

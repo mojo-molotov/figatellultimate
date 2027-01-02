@@ -407,7 +407,7 @@ export const journey = {
   intro: {
     label: 'Un site que vous aimez créer',
     title: 'Retrouvez vos dimanches',
-    promise: 'Votre blog ou votre doc, sur Next.js',
+    promise: 'Créez un site indestructible, sans effort',
     bubbles: [
       'Écrivez dans de simples fichiers',
       'Chaque lien vérifié',

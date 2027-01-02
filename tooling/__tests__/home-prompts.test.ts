@@ -72,7 +72,7 @@ describe('the home page’s prompts', () => {
 
   describe.each([
     ['fr', fr, 'votre-site'],
-    ['en', en, 'your-site'],
+    ['en', en, 'your-website'],
   ] as const)('in %s', (locale, { items, siteNamePlaceholder: fallbackName }, folder) => {
     it('gives a command the scaffolder accepts and that asks nothing', () => {
       const [npm, options] = renderPrompt('{command}', { name: '', fallbackName, locale }).split(' -- ');

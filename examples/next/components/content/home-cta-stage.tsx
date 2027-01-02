@@ -205,7 +205,7 @@ function StaticHeroCta({
  * @returns The staged CTA container (`data-slot="home-cta-stage"`).
  *
  * @example
- * <HomeCtaStage href="/en/docs/installation" action="Create my site" bubbles={['Write in plain files']} />
+ * <HomeCtaStage href="/en/docs/installation" action="Create my website" bubbles={['Write in plain files']} />
  */
 export function HomeCtaStage({
   href,

@@ -32,9 +32,9 @@ const WINDOWS_DEVICE = /^(?:con|prn|aux|nul|com\d|lpt\d)$/;
  * @returns Lowercase ASCII letters, digits and hyphens.
  *
  * @example
- * slugifySiteName('L’Empire d’Igor!', 'Your site'); // 'l-empire-d-igor'
- * slugifySiteName('Cœur Été', 'Your site'); // 'coeur-ete'
- * slugifySiteName('', 'Your site'); // 'your-site'
+ * slugifySiteName('L’Empire d’Igor!', 'Your website'); // 'l-empire-d-igor'
+ * slugifySiteName('Cœur Été', 'Your website'); // 'coeur-ete'
+ * slugifySiteName('', 'Your website'); // 'your-website'
  */
 export function slugifySiteName(name: string, fallbackName: string): string {
   const slug = (text: string): string =>
@@ -117,8 +117,8 @@ export function renderPromptParts(
  * @returns The prompt, the typed name kept on one line.
  *
  * @example
- * renderPrompt('{command}', { name: '', fallbackName: 'Your site', locale: 'en' });
- * // 'npm create -y figatellultimate@latest your-site -- --locales en --yes'
+ * renderPrompt('{command}', { name: '', fallbackName: 'Your website', locale: 'en' });
+ * // 'npm create -y figatellultimate@latest your-website -- --locales en --yes'
  */
 export function renderPrompt(
   template: string,
