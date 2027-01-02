@@ -45,10 +45,11 @@ const PUBLIC_OPTION_TYPES: readonly PublicOptionType[] = [
   { name: 'MdxTransformOptions', file: 'packages/content-collections/src/mdx.ts' },
 ];
 
-/** Matching H2 headings in French and English documentation pages. */
+/** Matching H2 or H3 headings in French and English documentation pages. */
 interface SectionTitles {
   readonly fr: string;
   readonly en: string;
+  readonly level?: 2 | 3;
 }
 
 /** Concrete check proving that `examples/next` and the declared page still actively use an option. */
@@ -457,14 +458,14 @@ export const PUBLIC_OPTION_EXAMPLES: OptionRegistry = {
   'MdxTransformOptions.callouts': {
     kind: 'owed',
     reason:
-      'Active by default in examples/next, but docs/content.mdx does not link to a live non-docs example page yet.',
-    probe: { kind: 'doc-has-any-example-link', doc: 'content' },
+      'Active by default in examples/next, but the Callouts section of docs/content.mdx does not link to a live non-docs example page yet.',
+    probe: { kind: 'doc-has-any-example-link', doc: 'content', section: { fr: 'Encadrés', en: 'Callouts', level: 3 } },
   },
   'MdxTransformOptions.figures': {
     kind: 'owed',
     reason:
-      'Active by default in examples/next, but docs/content.mdx does not link to a live non-docs example page yet.',
-    probe: { kind: 'doc-has-any-example-link', doc: 'content' },
+      'Active by default in examples/next, but the Images section of docs/content.mdx does not link to a live non-docs example page yet.',
+    probe: { kind: 'doc-has-any-example-link', doc: 'content', section: { fr: 'Images', en: 'Images', level: 3 } },
   },
   'MdxTransformOptions.llmExclude': {
     kind: 'owed',
@@ -720,8 +721,8 @@ function stripFencedCodeBlocks(text: string): string {
   return kept.join('\n');
 }
 
-/** Extracts an H2 section (`## <heading>` until the next `## `) outside fenced code blocks, or `undefined`. */
-function extractH2Section(text: string, heading: string): string | undefined {
+/** Extracts an H2 or H3 section (`## <heading>` / `### <heading>` until the next heading of same or higher level). */
+function extractSection(text: string, heading: string, level: 2 | 3 = 2): string | undefined {
   const lines = stripFrontmatter(text).split(/\r?\n/);
   const captured: string[] = [];
   let fence: string | undefined;
@@ -736,12 +737,14 @@ function extractH2Section(text: string, heading: string): string | undefined {
     }
 
     if (fence === undefined) {
-      const h2 = /^##\s+(.+?)\s*$/.exec(line);
+      const match = /^(#{2,3})\s+(.+?)\s*$/.exec(line);
 
-      if (h2?.[1] !== undefined) {
-        if (inSection) break;
+      if (match?.[1] !== undefined && match[2] !== undefined) {
+        const headingLevel = match[1].length;
 
-        if (h2[1] === heading) {
+        if (inSection && headingLevel <= level) break;
+
+        if (!inSection && headingLevel === level && match[2] === heading) {
           inSection = true;
           continue;
         }
@@ -1176,10 +1179,12 @@ function readDocScope(
   if (section === undefined) return { path: rel, text: raw };
 
   const heading = section[locale];
-  const scoped = extractH2Section(raw, heading);
+  const level = section.level ?? 2;
+  const hashes = '#'.repeat(level);
+  const scoped = extractSection(raw, heading, level);
 
   if (scoped === undefined)
-    return { path: rel, error: `documentation page "${rel}" is missing section "## ${heading}"` };
+    return { path: rel, error: `documentation page "${rel}" is missing section "${hashes} ${heading}"` };
 
   return { path: rel, text: scoped };
 }

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   checkTrainReview,
+  closingIssueProblems,
   COLUMNS,
   isLearned,
   LATER_DEBT_CAP,
@@ -162,10 +163,15 @@ function github(
     after?: string;
     mergedTrains?: readonly (readonly [number: number, lesson: string])[];
     assignees?: readonly { readonly login: string }[];
+    closingIssues?: readonly ({ readonly number: number; readonly body: string | null } | null)[];
+    closingIssuesTotalCount?: number;
+    closingIssuesHasNextPage?: boolean;
+    closingIssuesError?: string;
+    movedTargets?: Readonly<Record<number, 'issue' | 'pr' | 'error'>>;
   } = {},
 ) {
   const { head = 'train/2026-12-22', base = 'dev', bucket = 'pass', arrival = ARRIVAL } = change;
-  const { compared = 'ahead', merge = 0, after = 'MERGED', mergedTrains = [] } = change;
+  const { compared = 'ahead', merge = 0, after = 'MERGED', mergedTrains = [], closingIssues = [] } = change;
   const writes: string[] = [];
 
   const defaultComments = [{ body: recordComment('1', OLDER, 3) }, { body: recordComment('2', HEAD.slice(0, 12), 0) }];
@@ -175,6 +181,42 @@ function github(
     gh: (args: readonly string[]) => {
       const ok = (stdout: string) => ({ status: 0, stdout, stderr: '' });
       const call = args.join(' ');
+
+      if (call.startsWith('api graphql')) {
+        if (change.closingIssuesError !== undefined) {
+          return { status: 1, stdout: '', stderr: change.closingIssuesError };
+        }
+
+        return ok(
+          JSON.stringify({
+            data: {
+              repository: {
+                pullRequest: {
+                  closingIssuesReferences: {
+                    pageInfo: { hasNextPage: change.closingIssuesHasNextPage ?? false },
+                    totalCount: change.closingIssuesTotalCount ?? closingIssues.length,
+                    nodes: closingIssues,
+                  },
+                },
+              },
+            },
+          }),
+        );
+      }
+
+      if (change.movedTargets !== undefined) {
+        const targetMatch = /^api repos\/\{owner\}\/\{repo\}\/issues\/(\d+) --jq \.pull_request == null$/.exec(call);
+
+        if (targetMatch?.[1] !== undefined) {
+          const targetStatus = change.movedTargets[Number.parseInt(targetMatch[1], 10)];
+
+          if (targetStatus === 'issue') return ok('true\n');
+
+          if (targetStatus === 'pr') return ok('false\n');
+
+          if (targetStatus === 'error') return { status: 1, stdout: '', stderr: 'HTTP 404' };
+        }
+      }
 
       if (call.startsWith('pr checks'))
         return ok(
@@ -724,5 +766,103 @@ describe('SHA-pinned review records, broadened isLearned, later-debt cap, and --
         args.join(' ').includes('contents/') ? { status: 0, stdout: 'symlink\n', stderr: '' } : missingBaseGh(args),
       ).join('\n'),
     ).toContain('names no skill, rule, or test it changed');
+  });
+});
+
+describe('closing issue boxes gate', () => {
+  it('allows a train whose closing issues have only met, declined, and validly moved boxes', () => {
+    const { gh, writes } = github({
+      closingIssues: [
+        {
+          number: 50,
+          body: [
+            '## Done when',
+            '- [x] Core behavior verified',
+            '- [ ] ~~Extra machine~~ moved to #51: only Linux ran',
+            '- [ ] ~~Legacy flag~~ declined: dropped from scope',
+          ].join('\n'),
+        },
+      ],
+      movedTargets: { 51: 'issue' },
+    });
+
+    expect(checkTrainReview('7', SKILLS, gh)).toEqual([]);
+    expect(mergeTrain('7', SKILLS, gh)).toEqual([]);
+    expect(writes).toHaveLength(2);
+  });
+
+  it('refuses open, incomplete-strikethrough, and refused boxes with one line per box and the settle command', () => {
+    const blocked = github({
+      closingIssues: [
+        {
+          number: 50,
+          body: [
+            '## Done when',
+            '- [ ] Open criterion',
+            '  spanning two lines',
+            '- [ ] ~~Struck with no reason~~',
+            '- [x] ~~Checked and struck~~',
+          ].join('\n'),
+        },
+      ],
+    });
+
+    const checkProblemsList = checkTrainReview('7', SKILLS, blocked.gh);
+    const mergeProblemsList = mergeTrain('7', SKILLS, blocked.gh);
+
+    expect(checkProblemsList).toHaveLength(3);
+    expect(mergeProblemsList).toEqual(checkProblemsList);
+    expect(checkProblemsList[0]).toContain('Issue #50 box 1 is open');
+    expect(checkProblemsList[0]).toContain('Open criterion spanning two lines');
+    expect(checkProblemsList[0]).toContain('pnpm issue:settle 50 1 --move');
+    expect(checkProblemsList[1]).toContain('Issue #50 box 2 is open');
+    expect(checkProblemsList[1]).toContain('pnpm issue:settle 50 2 --move');
+    expect(checkProblemsList[2]).toContain('Issue #50 box 3 is refused');
+    expect(checkProblemsList[2]).toContain('pnpm issue:settle 50 3 --move');
+    expect(blocked.writes).toEqual([]);
+  });
+
+  it('refuses moved links targeting self, a pull request, or an unreadable issue', () => {
+    const badLinks = github({
+      closingIssues: [
+        {
+          number: 50,
+          body: [
+            '## Done when',
+            '- [ ] ~~Self link~~ moved to #50: cycle',
+            '- [ ] ~~PR link~~ moved to #52: points at PR',
+            '- [ ] ~~Missing link~~ moved to #53: 404',
+          ].join('\n'),
+        },
+      ],
+      movedTargets: { 52: 'pr', 53: 'error' },
+    });
+
+    const problems = closingIssueProblems(badLinks.gh, '7');
+
+    expect(problems).toHaveLength(3);
+    expect(problems[0]).toContain('moves to itself (#50');
+    expect(problems[1]).toContain('pull request #52');
+    expect(problems[2]).toContain('unreadable or missing issue #53');
+    expect(mergeTrain('7', SKILLS, badLinks.gh)).toEqual(problems);
+    expect(badLinks.writes).toEqual([]);
+  });
+
+  it('fails closed when closing issues cannot be read, contain a null node, or exceed 50 issues', () => {
+    const unreadable = github({ closingIssuesError: 'HTTP 502 Bad Gateway' });
+
+    expect(checkTrainReview('7', SKILLS, unreadable.gh).join('\n')).toContain('Cannot read issues closed by #7');
+    expect(mergeTrain('7', SKILLS, unreadable.gh).join('\n')).toContain('HTTP 502');
+    expect(unreadable.writes).toEqual([]);
+
+    const nullNode = github({ closingIssues: [null] });
+
+    expect(closingIssueProblems(nullNode.gh, '7').join('\n')).toContain('GitHub returned null');
+
+    const tooMany = github({ closingIssuesTotalCount: 51, closingIssuesHasNextPage: true });
+
+    expect(checkTrainReview('7', SKILLS, tooMany.gh).join('\n')).toContain('more than 50');
+    expect(mergeTrain('7', SKILLS, tooMany.gh).join('\n')).toContain('51 issues');
+    expect(tooMany.writes).toEqual([]);
   });
 });

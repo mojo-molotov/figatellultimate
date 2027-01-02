@@ -18,6 +18,7 @@ import { taxonomies } from '#figatellultimate/taxonomies';
 import { findAuthorsTermByUrl, findTagsTermByUrl, tagsTermLists } from '#figatellultimate/terms';
 import { mountedUrls, segmentsOf } from '#figatellultimate/urls';
 
+import bibliography from '../bibliography.json' with { type: 'json' };
 import en from '../messages/en.ts';
 import fr from '../messages/fr.ts';
 import { THEME_SWATCHES as SWATCHES } from '@figatellultimate/themes';
@@ -783,7 +784,15 @@ for (const item of mountedUrls.filter(
   const html = htmlOf(item.url) ?? '';
   const toc = html.match(/<nav[^>]*data-slot="toc".*?<\/nav>/s)?.[0] ?? '';
   const body = html.match(/data-pagefind-body.*/s)?.[0] ?? '';
-  const ids = [...body.matchAll(/<h[2-4][^>]*\bid="([^"]+)"/g)].map((m) => m[1] ?? '');
+
+  const ids = [...body.matchAll(/<h[2-4]([^>]*)>/g)]
+    .filter((m) => !/\bclass="[^"]*\bsr-only\b/.test(m[1] ?? '') && !/\bid="footnote-label"/.test(m[1] ?? ''))
+    .flatMap((m) => {
+      const id = /\bid="([^"]+)"/.exec(m[1] ?? '')?.[1];
+
+      return id === undefined ? [] : [id];
+    });
+
   const links = [...toc.matchAll(/href="#([^"]+)"/g)].map((m) => decodeURIComponent(m[1] ?? ''));
 
   check(
@@ -2554,6 +2563,162 @@ for (const [guideUrl, exampleUrl, heading, backLabel] of [
   check(
     exampleHtml.includes('"dateModified":"2027-01-02"'),
     `${exampleUrl}: missing dateModified structured data from updated frontmatter`,
+  );
+}
+
+// Footnotes and bibliography citations on the example blog post and documentation page: bidirectional ref <-> backref
+// links (including multiple backlinks for a source cited twice), localized labels in FR and EN, links from content.mdx,
+// and matching sources in the generated Markdown (.md and llms-full.txt).
+suite.group('Content', 'Footnotes, citations and Markdown sources');
+
+const attrOf = (tag: string, name: string): string | undefined => new RegExp(`\\b${name}="([^"]*)"`).exec(tag)?.[1];
+
+const checkFootnotes = (
+  url: string,
+  heading: string,
+  backLabel: string,
+  expectedNotes: readonly { readonly text: string; readonly mentions: number }[],
+): void => {
+  const html = htmlOf(url) ?? '';
+  const section = /<section[^>]*data-footnotes="true"[^>]*>[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
+
+  check(section !== '', `${url}: missing <section data-footnotes="true">`);
+
+  const headingMatch = /<h2([^>]*)>([^<]*)<\/h2>/.exec(section);
+  const headingAttrs = headingMatch?.[1] ?? '';
+
+  check(
+    attrOf(headingAttrs, 'id') === 'footnote-label' &&
+      /\bsr-only\b/.test(attrOf(headingAttrs, 'class') ?? '') &&
+      headingMatch?.[2] === heading &&
+      !html.includes('href="#footnote-label"'),
+    `${url}: missing unlinked sr-only footnote heading "${heading}"`,
+  );
+
+  const refs = [...html.matchAll(/<a\b[^>]*data-footnote-ref\b[^>]*>/g)].map((match) => ({
+    id: attrOf(match[0], 'id') ?? '',
+    target: (attrOf(match[0], 'href') ?? '').replace(/^#/, ''),
+    describedBy: attrOf(match[0], 'aria-describedby') ?? '',
+  }));
+
+  const expectedTotalMentions = expectedNotes.reduce((sum, note) => sum + note.mentions, 0);
+
+  check(
+    refs.length === expectedTotalMentions &&
+      refs.every((ref) => ref.id !== '' && ref.target !== '' && ref.describedBy === 'footnote-label'),
+    `${url}: expected ${String(expectedTotalMentions)} footnote reference(s) with id, target and aria-describedby="footnote-label", found ${String(refs.length)}`,
+  );
+
+  const items = [...section.matchAll(/<li\b([^>]*)>([\s\S]*?)<\/li>/g)].map((match) => ({
+    id: attrOf(match[1] ?? '', 'id') ?? '',
+    body: match[2] ?? '',
+    backrefs: [...(match[2] ?? '').matchAll(/<a\b[^>]*data-footnote-backref\b[^>]*>/g)].map((back) => ({
+      target: (attrOf(back[0], 'href') ?? '').replace(/^#/, ''),
+      label: attrOf(back[0], 'aria-label') ?? '',
+    })),
+  }));
+
+  check(
+    items.length === expectedNotes.length,
+    `${url}: expected ${String(expectedNotes.length)} note item(s), found ${String(items.length)}`,
+  );
+
+  const itemIds = new Set(items.map((item) => item.id));
+
+  check(
+    refs.every((ref) => itemIds.has(ref.target)),
+    `${url}: a footnote reference points to a missing note id`,
+  );
+
+  for (const [index, expected] of expectedNotes.entries()) {
+    const item = items[index];
+    const number = index + 1;
+
+    if (item === undefined) continue;
+
+    const matchingRefs = refs.filter((ref) => ref.target === item.id).map((ref) => ref.id);
+    const backrefTargets = item.backrefs.map((back) => back.target);
+
+    const expectedLabels = Array.from(
+      { length: expected.mentions },
+      (_, mention) => `${backLabel} ${String(number)}${mention === 0 ? '' : `-${String(mention + 1)}`}`,
+    );
+
+    const actualLabels = item.backrefs.map((back) => back.label);
+
+    check(item.body.includes(expected.text), `${url}: note ${String(number)} missing expected text "${expected.text}"`);
+    check(
+      matchingRefs.length === expected.mentions &&
+        backrefTargets.length === expected.mentions &&
+        backrefTargets.every((target, pos) => target === matchingRefs[pos]),
+      `${url}: note ${String(number)} bidirectional links mismatch (refs [${matchingRefs.join()}] vs backrefs [${backrefTargets.join()}])`,
+    );
+    check(
+      actualLabels.join('|') === expectedLabels.join('|'),
+      `${url}: note ${String(number)} backlink labels [${actualLabels.join(', ')}] ≠ expected [${expectedLabels.join(', ')}]`,
+    );
+  }
+};
+
+for (const [docsUrl, postUrl, heading, backLabel, handwrittenText, sourceKey] of [
+  [
+    '/docs/content',
+    '/blog/empire/archives/lost-map-of-maquis',
+    'Notes',
+    'Retour à la référence',
+    'Voir la carte dépliante conservée aux archives d’Ajaccio',
+    'maquis-atlas-fr',
+  ],
+  [
+    '/en/docs/content',
+    '/en/blog/empire/archives/lost-map-of-maquis',
+    'Footnotes',
+    'Back to reference',
+    'See the folded map kept in the Ajaccio archives',
+    'maquis-atlas-en',
+  ],
+] as const) {
+  const docsHtml = htmlOf(docsUrl) ?? '';
+
+  check(docsHtml.includes(`href="${postUrl}"`), `${docsUrl}: missing link to example post ${postUrl}`);
+  checkFootnotes(postUrl, heading, backLabel, [
+    { text: handwrittenText, mentions: 1 },
+    { text: bibliography[sourceKey], mentions: 2 },
+  ]);
+}
+
+const stripFenced = (markdown: string): string => markdown.replace(/^```[\s\S]*?^```/gm, '');
+
+for (const [locale, docsUrl, heading, backLabel, key, citationId] of [
+  ['fr', '/docs/quotable-pages', 'Notes', 'Retour à la référence', 'google-dates-fr', 'citation-google-2d-dates-2d-fr'],
+  [
+    'en',
+    '/en/docs/quotable-pages',
+    'Footnotes',
+    'Back to reference',
+    'google-dates-en',
+    'citation-google-2d-dates-2d-en',
+  ],
+] as const) {
+  const sourceText = bibliography[key];
+
+  checkFootnotes(docsUrl, heading, backLabel, [{ text: sourceText, mentions: 1 }]);
+
+  const docMd = readBody(join(app, locale, 'llms', 'docs', 'quotable-pages.body'));
+  const fullMd = readBody(join(app, locale, 'llms-full.txt.body'));
+  const normalizedDocMd = docMd.replaceAll('https\\://', 'https://');
+  const normalizedFullMd = fullMd.replaceAll('https\\://', 'https://');
+  const definitionLine = `[^${citationId}]: ${sourceText}`;
+
+  check(
+    !stripFenced(docMd).includes(`[@${key}]`) &&
+      normalizedDocMd.includes(`[^${citationId}]`) &&
+      normalizedDocMd.includes(definitionLine),
+    `${docsUrl}.md: missing resolved citation [^${citationId}] or bibliography source`,
+  );
+  check(
+    normalizedFullMd.includes(`[^${citationId}]`) && normalizedFullMd.includes(definitionLine),
+    `${locale}/llms-full.txt: missing resolved citation [^${citationId}] or bibliography source`,
   );
 }
 

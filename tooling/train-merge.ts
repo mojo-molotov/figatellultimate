@@ -51,6 +51,7 @@ import { fromMarkdown } from 'mdast-util-from-markdown';
 import { toString as markdownText } from 'mdast-util-to-string';
 import * as v from 'valibot';
 
+import { extractDoneWhenBoxes } from './evidence-check.ts';
 import { isTrain } from './gitflow.ts';
 import { ARRIVAL } from './train-notice.ts';
 import { checkProblems, checksOf, read, runGh, type Check, type Gh } from './train.ts';
@@ -1051,6 +1052,180 @@ const assignmentProblems = (
     ? [`Its train PR has no assignee: assign the conductor (gh pr edit ${number} --add-assignee @me).`]
     : [];
 
+const CLOSING_ISSUES_LIMIT = 50;
+
+const CLOSING_ISSUES_QUERY =
+  'query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { pullRequest(number: $number) { closingIssuesReferences(first: 50) { pageInfo { hasNextPage } totalCount nodes { number body } } } } }';
+
+const closingIssuesResponseSchema = v.object({
+  errors: v.optional(v.array(v.object({ message: v.string() }))),
+  data: v.optional(
+    v.nullable(
+      v.object({
+        repository: v.nullable(
+          v.object({
+            pullRequest: v.nullable(
+              v.object({
+                closingIssuesReferences: v.object({
+                  pageInfo: v.object({ hasNextPage: v.boolean() }),
+                  totalCount: v.number(),
+                  nodes: v.array(
+                    v.nullable(
+                      v.object({
+                        number: v.number(),
+                        body: v.nullish(v.string(), ''),
+                      }),
+                    ),
+                  ),
+                }),
+              }),
+            ),
+          }),
+        ),
+      }),
+    ),
+  ),
+});
+
+const compactBoxLabel = (text: string): string => {
+  const single = text.replace(/\s+/g, ' ').trim();
+
+  return single.length > 80 ? `${single.slice(0, 77)}...` : single;
+};
+
+/**
+ * Checks every issue that merging pull request `number` would close (via GraphQL `closingIssuesReferences`) and
+ * refuses any open, incomplete-strikethrough, refused, or invalidly moved `Done when` box, as well as unreadable
+ * issues or >50 closing issues.
+ *
+ * @param gh - Runs GitHub's command line.
+ * @param number - The pull request's number.
+ * @returns One problem line per unsettled box (with a ready-to-copy `pnpm issue:settle` command) or read/limit failure.
+ *
+ * @example
+ * closingIssueProblems(runGh, '874');
+ */
+export function closingIssueProblems(gh: Gh, number: string): readonly string[] {
+  const answer = gh([
+    'api',
+    'graphql',
+    '-f',
+    `query=${CLOSING_ISSUES_QUERY}`,
+    '-F',
+    'owner={owner}',
+    '-F',
+    'name={repo}',
+    '-F',
+    `number=${number}`,
+  ]);
+
+  if (answer.status !== 0) {
+    return [
+      `Cannot read issues closed by #${number}: ${answer.stderr.trim() || `gh exited ${String(answer.status ?? 1)}`}. Wait and run this again.`,
+    ];
+  }
+
+  let parsed: v.InferOutput<typeof closingIssuesResponseSchema>;
+
+  try {
+    parsed = v.parse(closingIssuesResponseSchema, JSON.parse(answer.stdout));
+  } catch (error) {
+    return [
+      `Cannot read issues closed by #${number}: ${error instanceof Error ? error.message : String(error)}. Wait and run this again.`,
+    ];
+  }
+
+  if (parsed.errors !== undefined && parsed.errors.length > 0) {
+    return [
+      `Cannot read issues closed by #${number}: ${parsed.errors.map(({ message }) => message).join('; ')}. Wait and run this again.`,
+    ];
+  }
+
+  const refs = parsed.data?.repository?.pullRequest?.closingIssuesReferences;
+
+  if (refs === undefined) {
+    return [`Cannot read issues closed by #${number}: GitHub returned no closingIssuesReferences.`];
+  }
+
+  if (refs.pageInfo.hasNextPage || refs.totalCount > CLOSING_ISSUES_LIMIT || refs.nodes.length > CLOSING_ISSUES_LIMIT) {
+    const count = Math.max(refs.totalCount, refs.nodes.length);
+
+    return [
+      `Closes ${String(count)} issues (more than ${String(CLOSING_ISSUES_LIMIT)}): paginate closingIssuesReferences before merging.`,
+    ];
+  }
+
+  const problems: string[] = [];
+  const targetCache = new Map<number, 'issue' | 'pr' | 'unreadable'>();
+
+  const inspectMovedTarget = (target: number): 'issue' | 'pr' | 'unreadable' => {
+    const cached = targetCache.get(target);
+
+    if (cached !== undefined) return cached;
+
+    const result = gh(['api', `repos/{owner}/{repo}/issues/${String(target)}`, '--jq', '.pull_request == null']);
+
+    const status =
+      result.status !== 0
+        ? 'unreadable'
+        : result.stdout.trim() === 'true'
+          ? 'issue'
+          : result.stdout.trim() === 'false'
+            ? 'pr'
+            : 'unreadable';
+
+    targetCache.set(target, status);
+
+    return status;
+  };
+
+  for (const node of refs.nodes) {
+    if (node === null) {
+      problems.push(
+        `Cannot read one of the issues closed by #${number} (GitHub returned null). Wait and run this again.`,
+      );
+      continue;
+    }
+
+    const boxes = extractDoneWhenBoxes(node.body);
+
+    for (const box of boxes) {
+      const cmd = `pnpm issue:settle ${String(node.number)} ${String(box.number)} --move "<title>" --why "<reason>"`;
+      const label = compactBoxLabel(box.text);
+
+      if (box.state === 'open' || box.state === 'struck') {
+        problems.push(
+          `Issue #${String(node.number)} box ${String(box.number)} is open ("${label}"): ${cmd} (or --decline "<reason>")`,
+        );
+      } else if (box.state === 'refused') {
+        problems.push(
+          `Issue #${String(node.number)} box ${String(box.number)} is refused (- [x] ~~...~~, "${label}"): ${cmd} (or --decline "<reason>")`,
+        );
+      } else if (box.state === 'moved' && box.movedTo !== undefined) {
+        if (box.movedTo === node.number) {
+          problems.push(
+            `Issue #${String(node.number)} box ${String(box.number)} moves to itself (#${String(box.movedTo)}, "${label}"): ${cmd}`,
+          );
+        } else {
+          const targetStatus = inspectMovedTarget(box.movedTo);
+
+          if (targetStatus === 'pr') {
+            problems.push(
+              `Issue #${String(node.number)} box ${String(box.number)} moves to pull request #${String(box.movedTo)}, not an issue ("${label}"): ${cmd}`,
+            );
+          } else if (targetStatus === 'unreadable') {
+            problems.push(
+              `Issue #${String(node.number)} box ${String(box.number)} moves to unreadable or missing issue #${String(box.movedTo)} ("${label}"): ${cmd}`,
+            );
+          }
+        }
+      }
+    }
+  }
+
+  return problems;
+}
+
 /**
  * Validates a train (or `main` back-merge) pull request's review table, SHA-pinned `review-record/v1` comments, and
  * `later:` debt cap strictly read-only, without mutating GitHub.
@@ -1079,7 +1254,7 @@ export function checkTrainReview(
   if (isCrossRepository || (!isTrain(headRefName) && headRefName !== 'main'))
     return [`${headRefName} boards a train: node tooling/train.ts ${number} train/<date>`];
 
-  if (headRefName === 'main') return [];
+  if (headRefName === 'main') return closingIssueProblems(gh, number);
 
   const discussion = discussionOf(gh, number);
   const records = discussionRecords(discussion);
@@ -1088,6 +1263,7 @@ export function checkTrainReview(
 
   return [
     ...assignmentProblems(number, headRefName, assignees),
+    ...closingIssueProblems(gh, number),
     ...followUps(gh, body, headRefOid, discussion),
     ...reviewProblems(body, headRefOid, skills, (last) => ownCommits(gh, 'dev', last, headRefOid), 'dev', {
       ...context,
@@ -1138,6 +1314,7 @@ export function mergeTrain(
   const problems = [
     ...claimProblems((args) => read(gh, args), number, session),
     ...assignmentProblems(number, headRefName, assignees),
+    ...closingIssueProblems(gh, number),
     ...(headRefName === 'main'
       ? []
       : reviewProblems(body, headRefOid, skills, (last) => ownCommits(gh, 'dev', last, headRefOid), 'dev', {

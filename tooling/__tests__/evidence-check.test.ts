@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   checkDoneWhenEvidence,
+  classifyDoneWhenBox,
+  extractDoneWhenBoxes,
   extractDoneWhenCriteria,
   type CriterionEvidence,
   type EvidenceCheckReport,
@@ -37,7 +39,115 @@ describe('evidence-check', () => {
 
     expect(report.ok).toBe(false);
     expect(report.missing).toEqual(['Second check.']);
+    expect(report.refused).toEqual([]);
     expect(empty.ok).toBe(false);
+  });
+
+  it('distinguishes all six Done when box states, including multi-line boxes and inline code spans', () => {
+    const body = [
+      '## Scope',
+      '<!--',
+      'multi-line comment',
+      'above Done when',
+      '-->',
+      '## Done when',
+      '- [x] Met criterion with ~~inline~~ strike inside prose',
+      '- [ ] ~~A table lists each tool',
+      '  and machine~~ moved to #42: only',
+      '  one machine was checked',
+      '- [ ] ~~Cover it with a browser test~~',
+      '  declined: covered by unit tests',
+      '- [ ] Open criterion',
+      '  on two lines',
+      '- [ ] ~~Struck without link or reason~~',
+      '- [ ] ~~Missing reason~~ moved to #42',
+      '- [ ] ~~Empty reason~~ declined:   ',
+      '- [x] ~~Checked and struck through~~',
+      '- [ ] ~~Keep `~~` literal~~ declined: already tested',
+    ].join('\n');
+
+    const boxes = extractDoneWhenBoxes(body);
+
+    expect(boxes.map((box) => ({ number: box.number, state: box.state, settled: box.settled }))).toEqual([
+      { number: 1, state: 'met', settled: true },
+      { number: 2, state: 'moved', settled: true },
+      { number: 3, state: 'declined', settled: true },
+      { number: 4, state: 'open', settled: false },
+      { number: 5, state: 'struck', settled: false },
+      { number: 6, state: 'struck', settled: false },
+      { number: 7, state: 'struck', settled: false },
+      { number: 8, state: 'refused', settled: false },
+      { number: 9, state: 'declined', settled: true },
+    ]);
+
+    expect(boxes[1]).toMatchObject({
+      startLine: 7,
+      endLine: 9,
+      text: 'A table lists each tool and machine',
+      movedTo: 42,
+      reason: 'only one machine was checked',
+    });
+    expect(boxes[2]).toMatchObject({
+      startLine: 10,
+      endLine: 11,
+      text: 'Cover it with a browser test',
+      reason: 'covered by unit tests',
+    });
+    expect(boxes[3]).toMatchObject({
+      startLine: 12,
+      endLine: 13,
+      text: 'Open criterion on two lines',
+    });
+    expect(boxes[8]).toMatchObject({
+      text: 'Keep `~~` literal',
+      reason: 'already tested',
+    });
+    expect(classifyDoneWhenBox(true, '~~Given up~~ declined: nope')).toMatchObject({
+      state: 'refused',
+      settled: false,
+    });
+    expect(Object.isFrozen(boxes)).toBe(true);
+    expect(Object.isFrozen(boxes[0])).toBe(true);
+  });
+
+  it('treats moved and declined boxes as settled and always rejects refused boxes in evidence checks', () => {
+    const settledBody = [
+      '## Done when',
+      '- [x] Core command works',
+      '- [ ] ~~Extra machine~~ moved to #55: deferred',
+      '- [ ] ~~Old flag~~ declined: dropped from scope',
+    ].join('\n');
+
+    const settledReport = checkDoneWhenEvidence(settledBody, [{ index: 0, evidence: 'vitest passed' }]);
+
+    expect(settledReport.ok).toBe(true);
+    expect(settledReport.missing).toEqual([]);
+    expect(settledReport.refused).toEqual([]);
+
+    const plan = evidenceTemplate({ issue: 12, pr: 34, head: 'a'.repeat(40), body: settledBody });
+    const filled = applySetFlags(plan, ['1:test:true:vitest passed']);
+    const rendered = evidenceMarkdown({ issue: 12, pr: 34, head: 'a'.repeat(40), body: settledBody }, filled);
+
+    expect(rendered.ok).toBe(true);
+    expect(rendered.markdown).toContain('**(moved)**: moved to #55: deferred');
+    expect(rendered.markdown).toContain('**(declined)**: declined: dropped from scope');
+
+    const refusedBody = '## Done when\n- [x] ~~Cannot be both~~\n';
+    const refusedReport = checkDoneWhenEvidence(refusedBody, [{ index: 0, evidence: 'claimed done' }]);
+
+    expect(refusedReport.ok).toBe(false);
+    expect(refusedReport.refused).toEqual(['~~Cannot be both~~']);
+
+    const refusedPlan = evidenceTemplate({ issue: 12, pr: 34, head: 'a'.repeat(40), body: refusedBody });
+    const refusedFilled = applySetFlags(refusedPlan, ['1:test:true:claimed done']);
+
+    const refusedRendered = evidenceMarkdown(
+      { issue: 12, pr: 34, head: 'a'.repeat(40), body: refusedBody },
+      refusedFilled,
+    );
+
+    expect(refusedRendered.ok).toBe(false);
+    expect(refusedRendered.markdown).toContain('**(refused)**');
   });
 });
 

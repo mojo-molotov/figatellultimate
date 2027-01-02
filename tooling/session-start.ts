@@ -18,7 +18,7 @@
  *     - Invalid arguments exit `2`; detached HEAD or git failure returns exit `1`.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
@@ -26,12 +26,19 @@ import { parseArgs } from 'node:util';
 
 import * as v from 'valibot';
 
+import { extractDoneWhenBoxes } from './evidence-check.ts';
 import { areHooksOurs } from './git-hooks.ts';
 
 /** A periodic skill review whose due date has been reached or passed. */
 export interface DueSkillReview {
   readonly kind: 'weekly' | 'monthly';
   readonly dueDate: string;
+}
+
+/** A recently closed issue that still carries unsettled `Done when` boxes. */
+export interface ClosedIssueWarning {
+  readonly number: number;
+  readonly openCount: number;
 }
 
 /** Ground-truth repository and GitHub state gathered at session start. */
@@ -45,6 +52,7 @@ export interface SessionSnapshot {
   readonly afk: 'On' | 'Off';
   readonly todoUpdated: string | null;
   readonly dueSkillReviews: readonly DueSkillReview[];
+  readonly closedWithOpenBoxes?: readonly ClosedIssueWarning[] | undefined;
   readonly openPullRequests: readonly {
     readonly number: number;
     readonly head: string;
@@ -65,6 +73,7 @@ export interface SessionStartDeps {
   ) => { readonly status: number | null; readonly stdout: string; readonly stderr: string };
   readonly exists: (path: string) => boolean;
   readonly readText: (path: string) => string;
+  readonly writeText?: ((path: string, content: string) => void) | undefined;
   readonly checkHooks: (root: string) => boolean;
 }
 
@@ -76,6 +85,16 @@ const openPullsSchema = v.array(
     title: v.string(),
   }),
 );
+
+const closedIssueSchema = v.object({
+  number: v.pipe(v.number(), v.integer(), v.minValue(1)),
+  body: v.nullish(v.string(), ''),
+  closedAt: v.string(),
+  stateReason: v.optional(v.nullable(v.string())),
+});
+
+const AUDIT_STAMP_FILE = 'session-start-issue-audit.txt';
+const DEFAULT_LOOKBACK_MS = 7 * 24 * 60 * 60 * 1000;
 
 const WEEKLY_DUE = /(?:Next weekly review of the skills|Next tech-watch)\s*:[^(\n.;]*?(\d{4}-\d{2}-\d{2})/i;
 const MONTHLY_DUE = /Next monthly(?: one| review(?: of the skills)?)?\s*:[^(\n.;]*?(\d{4}-\d{2}-\d{2})/i;
@@ -158,6 +177,14 @@ export function formatSessionStart(snapshot: SessionSnapshot): string {
     lines.push(`Skill reviews due: ${summary} (see skill-review)`);
   }
 
+  const closedOpen = snapshot.closedWithOpenBoxes ?? [];
+
+  if (closedOpen.length > 0) {
+    const summary = closedOpen.map(({ number, openCount }) => `#${String(number)} (${String(openCount)})`).join(', ');
+
+    lines.push(`Closed issues with open boxes: ${summary} (run pnpm issue:audit)`);
+  }
+
   if (snapshot.ghError !== null) {
     lines.push(`Open PRs: unavailable (${snapshot.ghError})`);
   } else if (snapshot.openPullRequests.length === 0) {
@@ -189,6 +216,9 @@ const defaultDeps: SessionStartDeps = {
   },
   exists: (path) => existsSync(path),
   readText: (path) => readFileSync(path, 'utf8'),
+  writeText: (path, content) => {
+    writeFileSync(path, content, 'utf8');
+  },
   checkHooks: (root) => {
     try {
       return areHooksOurs(root);
@@ -251,8 +281,67 @@ export function collectSessionStart(deps: SessionStartDeps = defaultDeps): {
 
   const changelogPath = join(deps.cwd, '.claude', 'skills', 'skill-review', 'references', 'changelog.md');
   const changelogText = deps.exists(changelogPath) ? deps.readText(changelogPath) : null;
-  const todayIso = (deps.now ?? (() => new Date()))().toISOString().slice(0, 10);
+  const nowDate = (deps.now ?? (() => new Date()))();
+  const todayIso = nowDate.toISOString().slice(0, 10);
   const dueSkillReviews = collectDueSkillReviews(todoText, changelogText, todayIso);
+
+  const closedWithOpenBoxes: ClosedIssueWarning[] = [];
+  const commonDirRes = deps.run('git', ['rev-parse', '--path-format=absolute', '--git-common-dir']);
+
+  const stampPath =
+    commonDirRes.status === 0 && commonDirRes.stdout.trim() !== ''
+      ? join(commonDirRes.stdout.trim(), AUDIT_STAMP_FILE)
+      : null;
+
+  let sinceMs = nowDate.getTime() - DEFAULT_LOOKBACK_MS;
+
+  if (stampPath !== null && deps.exists(stampPath)) {
+    const parsedStamp = Date.parse(deps.readText(stampPath).trim());
+
+    if (Number.isFinite(parsedStamp)) sinceMs = parsedStamp;
+  }
+
+  const sinceIso = new Date(sinceMs).toISOString();
+
+  const closedRes = deps.run('gh', [
+    'api',
+    '--paginate',
+    `repos/{owner}/{repo}/issues?state=closed&since=${encodeURIComponent(sinceIso)}&per_page=100`,
+    '--jq',
+    '.[] | select(.pull_request == null and .closed_at != null) | {number, body: (.body // ""), closedAt: .closed_at, stateReason: (.state_reason // null)}',
+  ]);
+
+  if (closedRes.status === 0) {
+    try {
+      const closedIssues = closedRes.stdout
+        .split(/\r?\n/)
+        .filter((line) => line.trim() !== '')
+        .map((line) => v.parse(closedIssueSchema, JSON.parse(line)));
+
+      for (const issue of closedIssues) {
+        if (issue.stateReason === 'not_planned') continue;
+
+        const closedAtMs = Date.parse(issue.closedAt);
+
+        if (!Number.isFinite(closedAtMs) || closedAtMs < sinceMs) continue;
+
+        const boxes = extractDoneWhenBoxes(issue.body, { includeLegacyHeadings: true, allSections: true });
+        const unsettled = boxes.filter((box) => !box.settled || box.movedTo === issue.number);
+
+        if (unsettled.length > 0) closedWithOpenBoxes.push({ number: issue.number, openCount: unsettled.length });
+      }
+
+      if (closedWithOpenBoxes.length === 0 && stampPath !== null && deps.writeText !== undefined) {
+        try {
+          deps.writeText(stampPath, nowDate.toISOString());
+        } catch {
+          // Keep session:start read-only safe when the git directory is not writable.
+        }
+      }
+    } catch {
+      // Ignore unexpected gh payloads so session:start stays resilient when offline or mocked.
+    }
+  }
 
   let openPullRequests: SessionSnapshot['openPullRequests'] = [];
   let ghError: string | null = null;
@@ -295,6 +384,7 @@ export function collectSessionStart(deps: SessionStartDeps = defaultDeps): {
     afk,
     todoUpdated,
     dueSkillReviews,
+    closedWithOpenBoxes,
     openPullRequests,
     ghError,
   };

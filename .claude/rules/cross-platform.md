@@ -12,7 +12,7 @@ paths:
 
 # Cross-platform portability
 
-- **Git invocations**: pass every option parsing relies on (`--root` on `git log`), always request paths with `-z` and split on `\0` without trimming (never rely on default quoting of accented/quoted paths), pass `--no-renames` to `git diff --name-only` when classifying changed paths so moved files report both old and new paths, and set generous `maxBuffer` on repo-sized output.
+- **Git invocations**: pass every option parsing relies on (`--root` on `git log`); `-z` path listings, `--no-renames` on `git diff --name-only`/`--name-status`, repo-wide `maxBuffer`, and `-c trailer.separators=:#` are checked by `tooling/__tests__/repeated-mistakes.test.ts`.
 - **Paths & Windows**: normalize separators on ingress (`resolve(path).replaceAll(sep, '/')`), strip trailing separators, compare case-insensitively on Windows where paths match, use `core.protectNTFS=false` when tests need special characters, and set `receive.unpackLimit=1` for concurrent local pushes.
 - **User files**: read and preserve existing line endings (CRLF vs LF) and JSON indentation when modifying userland files; replay tests against both styles.
 - **Processes & cleanup**: spawn long-lived subprocesses `detached` and terminate the whole process group (`process.kill(-pid)` / `taskkill /T` on Windows); undo temporary file mutations synchronously in `process.on('exit')` and handle `process.stdout.on('error')` for closed pipes (`| head -1`).
