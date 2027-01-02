@@ -478,7 +478,7 @@ const RULES = [
     re: words(['cliquez ici', 'click here', 'this link', 'ce lien']),
     hint: 'link text names the target',
   },
-  { name: 'em-dash', lang: '*', re: /\s?—\s?/gu, hint: 'a colon, a comma pair, parentheses or a period' },
+  { name: 'em-dash', lang: '*', re: /\s?\u2014\s?/gu, hint: 'a colon, a comma pair, parentheses or a period' },
   { name: 'exclamation', lang: '*', re: /\p{L}[\s\u00a0\u202f]?!(?!\[)/gu, hint: 'none in documentation' },
 ];
 

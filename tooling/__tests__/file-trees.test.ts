@@ -129,7 +129,7 @@ describe('the file trees of the pages', () => {
     // The files as they are on the disk: a page not added yet counts, a deleted one does not.
     const listed = ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '*.md', '*.mdx'];
 
-    const drawn = execFileSync('git', listed, { cwd: ROOT, encoding: 'utf8' })
+    const drawn = execFileSync('git', listed, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
       .split('\0')
       .filter((file) => file !== '' && existsSync(join(ROOT, file)))
       .filter((file) => /[├└]── /.test(readFileSync(join(ROOT, file), 'utf8')));

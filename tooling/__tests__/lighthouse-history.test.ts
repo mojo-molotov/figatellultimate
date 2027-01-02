@@ -68,7 +68,7 @@ describe('renderLighthouseHistory', () => {
       '| Page | Perf | LCP | TBT | CLS | imgWasted |',
       '| --- | ---: | ---: | ---: | ---: | ---: |',
       '| `/docs` | 91 | 1.2 s | 50 ms | 0.0100 | 0 KiB |',
-      '| `/blog` | 88 | — | 120 ms | 0.0200 | 12 KiB |',
+      '| `/blog` | 88 | \u2014 | 120 ms | 0.0200 | 12 KiB |',
     ].join('\n');
 
     const html = renderLighthouseHistory([{ name: '42', markdown }], 'desktop');
