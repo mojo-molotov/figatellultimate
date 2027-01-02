@@ -227,7 +227,8 @@ function post(title: string, body: string): string {
 
 /** Exclude tags on the release itself. With no earlier package tag, include the entire history. */
 export function releaseTrailers(cwd = process.cwd()): string {
-  const git = (...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+  const git = (...args: string[]) =>
+    execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trim();
   const parent = git('rev-list', '--parents', '-1', 'HEAD').split(' ')[1];
   const previous =
     parent &&

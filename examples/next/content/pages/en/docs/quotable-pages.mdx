@@ -1,0 +1,131 @@
+---
+title: 'Quotable pages'
+metadescription: 'Write clear, sourced and dated pages for search engines and AI assistants, then measure whether they get cited without paying.'
+---
+
+# Quotable pages
+
+With figatellultimate, the technical base is already in place: complete HTML, sitemap, structured data and Markdown versions.  
+What remains depends on how you write each page, and how you measure citations for free.
+
+Nobody can guarantee that a search engine or an AI assistant will cite a page. In its [guide to generative AI features on Google Search](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) (last updated December 2, 2026, verified January 2, 2027), Google states that meeting every requirement and best practice does not guarantee crawling, indexing or display. This site’s [complete example page](/en/quotable-example) follows every rule on this page and builds without a warning.
+
+## Answer first and standalone sections
+
+<Corsicamon who="coppa" size="mini" mood="thinking">
+  Do I need to write my pages differently for AI assistants and for my readers?
+</Corsicamon>
+
+No. Search engines and assistants quote passages written for human readers, so a clear structure serves both at once.
+
+In its [December 2, 2026 guide](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) (verified January 2, 2027), Google explains that AI Overviews and AI Mode build on its core Search ranking systems using retrieval-augmented generation (RAG) and query fan-out. Regular HTML pages are enough, because Google Search does not require special markup, `llms.txt` or artificial text chunking. On Microsoft’s side, the [AI Performance launch post](https://blogs.bing.com/webmaster/2026/2/Introducing-AI-Performance-in-Bing-Webmaster-Tools-Public-Preview/) (February 10, 2026, verified January 2, 2027) notes that clear headings, tables and FAQ sections help AI systems reference facts accurately.
+
+Open the page with the direct answer in one or two sentences. Give each reader question its own `##` section that stands on its own, naming the subject directly instead of writing “it” or “this setting”:
+
+```mdx
+---
+# content/pages/en/quotable-example.mdx
+title: 'Sitemap and robots.txt limits'
+metadescription: 'Maximum size of a sitemap.xml and robots.txt file, default crawler cache duration, and date consistency rules.'
+updated: '2027-01-02'
+---
+
+# Sitemap and robots.txt limits
+
+A single `sitemap.xml` file holds at most 50,000 URLs and 50 MB uncompressed, while crawlers must parse at least 500 KiB of `robots.txt`.
+
+## Maximum size of a sitemap.xml file
+
+Under the Sitemaps protocol 0.9, one `sitemap.xml` file can list at most 50,000 URLs and measure at most 50 MB uncompressed.
+```
+
+## Figures, dates and sources
+
+Concrete passages state a verifiable figure, its date and its primary source. In [GEO: Generative Engine Optimization](https://arxiv.org/abs/2311.09735) (Aggarwal et al., KDD 2024, v3 revised June 28, 2024, verified January 2, 2027), the authors tested nine content edits over 10,000 queries on a GPT-3.5-based generative engine. Adding statistics, quotations and citations raised visibility by up to 41% on position-adjusted word count and 28% on subjective impression, whereas keyword stuffing fell behind the unmodified baseline. That benchmark dates from 2023–2024 on one test engine, so it measures that setup alone and leaves today’s assistants open.
+
+Most other published figures on this topic come from vendors selling SEO tools. Name the vendor and its sample when you cite one, or leave the figure out and link straight to the primary source.
+
+In a figatellultimate MDX page, back each figure with a handwritten footnote (`[^cache]`) or an entry from `bibliography.json` (`[@sitemaps-en]`), alongside a link to the original source:
+
+```mdx
+{/* content/pages/en/quotable-example.mdx */}
+
+One `sitemap.xml` file can list at most 50,000 URLs and measure at most 50 MB uncompressed [@sitemaps-en].
+When the server omits HTTP cache headers, crawlers cap their cached copy of `robots.txt` at 24 hours[^cache].
+
+[^cache]: Section 2.4 of [RFC 9309](https://www.rfc-editor.org/rfc/rfc9309.html).
+```
+
+```json
+// bibliography.json
+{
+  "sitemaps-en": "Sitemaps XML format 0.9, sitemaps.org, last updated November 21, 2016 (verified January 2, 2027), https://www.sitemaps.org/protocol.html"
+}
+```
+
+Only keys cited on the page appear in its notes, ordered by first mention.  
+This site’s [example page](/en/quotable-example) uses both forms together.
+
+## Update date
+
+<Corsicamon who="coppa" size="mini" mood="suspicious">
+  If I bump an old post’s date every month, will it get cited more often?
+</Corsicamon>
+
+No. In [Creating helpful, reliable, people-first content](https://developers.google.com/search/docs/fundamentals/creating-helpful-content) (last updated October 5, 2026, verified January 2, 2027), Google lists changing a page’s date without substantial content edits as a warning sign of search-engine-first content.
+
+Change the `updated` field only when facts, figures or steps change. Google’s guide to [byline dates in Google Search](https://developers.google.com/search/docs/appearance/publication-dates) (last updated December 10, 2025, verified January 2, 2027) also recommends keeping visible dates aligned with `datePublished` and `dateModified` in structured data, without future dates:
+
+```mdx
+---
+# content/pages/en/quotable-example.mdx
+title: 'Sitemap and robots.txt limits'
+updated: '2027-01-02' # change only when the content changes
+---
+```
+
+In figatellultimate, that field sets `dateModified` in structured data and `<lastmod>` in `sitemap.xml`, and shows in a post’s header whenever it differs from `date`.
+
+## Free citation tracking
+
+<Corsicamon who="coppa" size="mini" mood="confused">
+  My site launched this week and the AI reports stay empty, is something broken?
+</Corsicamon>
+
+No. A new site has too few impressions or citations at first, so Google hides its report until that threshold is crossed and Bing stays at zero until pages are indexed and cited.
+
+Both official reports are free and require no paid account.  
+Neither report covers ChatGPT, Claude or Perplexity, and both change every few months: these details were verified on January 2, 2027.
+
+| Tool                  | Free | What it counts                                                                      | What it leaves out                                                                           | Why a new site sees an empty report                                   |
+| --------------------- | ---- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Google Search Console | Yes  | Clicks, impressions and CTR for AI Overviews and AI Mode combined                   | Gemini app, Search Labs, split between AI Overviews and AI Mode, ChatGPT, Claude, Perplexity | Report stays hidden under the impression threshold, or when opted out |
+| Bing Webmaster Tools  | Yes  | Citations, daily average cited pages, query sample, intents, topics, citation share | Clicks, placement in answers, full query log, Google Search, ChatGPT, Claude, Perplexity     | Counts stay at zero until Bing indexes and cites the pages            |
+
+### Search Console report
+
+The [Generative AI performance report (Search)](https://support.google.com/webmasters/answer/16984139?hl=en) has been available to all properties worldwide since August 31, 2026 (verified January 2, 2027).  
+Older advice claiming this traffic cannot be separated is out of date.
+
+The report counts clicks, impressions and click-through rate (CTR) for AI Overviews and AI Mode combined, across text and multimodal Web searches (Google Lens, Circle to Search and Chrome image search). You can group results by canonical page, country, date (Pacific Time) and device, with export and a 1,000-row table limit. It leaves out the Gemini app, Search Labs experiments, a split between AI Overviews and AI Mode, individual prompt rows, and ChatGPT, Claude or Perplexity. When the report stays hidden, the property has too few impressions in Search generative AI features, or has excluded itself in Search Console.
+
+### AI Performance report in Bing
+
+Launched in public preview on February 10, 2026 ([AI Performance announcement](https://blogs.bing.com/webmaster/2026/2/Introducing-AI-Performance-in-Bing-Webmaster-Tools-Public-Preview/), verified January 2, 2027), the AI Performance report counts citations across Microsoft Copilot, AI-generated summaries in Bing and select partner experiences. It shows total citations, daily average cited pages, per-URL citation counts and a sample of grounding queries used to fetch sources.
+
+On June 16, 2026, Microsoft added four preview views ([New AI Visibility Insights](https://blogs.bing.com/search/2026/6/New-AI-Visibility-Insights-in-Bing-Webmaster-Tools-Intents-Topics-Citation-Share-Compare/), verified January 2, 2027): Intents, Topics, Citation Share (your site’s share of citations for a grounding query) and Compare (overlaying an earlier date range). The report leaves out click counts, traffic share, competitor domains, placement inside an answer, exhaustive query logs, Google Search, and ChatGPT, Claude or Perplexity. On a new or seldom-cited site, counts stay empty and preview topic labels stay broad until Bing indexes the pages and cites them.
+
+## Practices to avoid
+
+Google’s [spam policies for web search](https://developers.google.com/search/docs/essentials/spam-policies) (last updated November 23, 2026, verified January 2, 2027) apply to attempts to manipulate generative AI responses as well as classic search rankings. These practices can demote a page or remove it from results:
+
+- hiding text from readers with matching text and background colors, zero font size or opacity, or off-screen CSS positioning, whereas accessible accordions, tabs, tooltips and `sr-only` labels for screen readers stay allowed;
+- serving different pages to robots and human visitors (cloaking), such as inserting extra paragraphs only for crawler user agents;
+- fabricating reviews, author profiles or update dates without real content changes, flagged in [Creating helpful, reliable, people-first content](https://developers.google.com/search/docs/fundamentals/creating-helpful-content) (October 5, 2026);
+- publishing near-duplicate pages for every phrasing variation of a question, which [Google’s AI guide](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) (December 2, 2026) links to scaled content abuse.
+
+Clear, dated and verifiable writing helps both readers and search systems, yet nobody can guarantee a citation.
+
+<Corsicamon who="coppa" size="big" mood="grinning" caption="Coppa congratulates you!">
+  You know how to structure, source and date a page so it can be quoted, and track its results without paying.
+</Corsicamon>

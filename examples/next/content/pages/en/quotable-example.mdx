@@ -1,0 +1,33 @@
+---
+title: 'Sitemap and robots.txt limits'
+metadescription: 'Maximum size of a sitemap.xml and robots.txt file, default crawler cache duration, and date consistency rules.'
+updated: '2027-01-02'
+---
+
+# Sitemap and robots.txt limits
+
+A single `sitemap.xml` file holds at most 50,000 URLs and 50 MB uncompressed, while crawlers must parse at least 500 KiB of `robots.txt` and keep a cached copy for at most 24 hours by default.  
+Updated on January 2, 2027 from the primary specifications.
+
+| File          | Verified limit                      | Source                                                                                                              |
+| ------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `sitemap.xml` | 50,000 URLs and 50 MB uncompressed  | [Sitemaps protocol 0.9](https://www.sitemaps.org/protocol.html) (November 21, 2016)                                 |
+| `robots.txt`  | At least 500 KiB parsed             | [RFC 9309](https://www.rfc-editor.org/rfc/rfc9309.html) (September 2022)                                            |
+| `robots.txt`  | 24-hour default cache ceiling       | [RFC 9309](https://www.rfc-editor.org/rfc/rfc9309.html) (September 2022)                                            |
+| Page dates    | Visible date matches `dateModified` | [Google Search Central](https://developers.google.com/search/docs/appearance/publication-dates) (December 10, 2025) |
+
+## Maximum size of a sitemap.xml file
+
+Under the [Sitemaps protocol 0.9](https://www.sitemaps.org/protocol.html) (last updated November 21, 2016, verified January 2, 2027), one `sitemap.xml` file can list at most 50,000 URLs and measure at most 50 MB (52,428,800 bytes) uncompressed [@sitemaps-en]. Once a site crosses either limit, it splits URLs across several sitemap files linked from a sitemap index.
+
+## Size limit and caching of robots.txt
+
+[RFC 9309](https://www.rfc-editor.org/rfc/rfc9309.html) (published September 2022, verified January 2, 2027) sets a minimum parsing limit of 500 kibibytes (500 KiB) for `robots.txt` [@rfc9309-en].  
+When the server omits HTTP cache headers, crawlers cap their cached copy at 24 hours[^cache].
+
+## Alignment between visible dates and structured data
+
+In its guide to [byline dates in Google Search](https://developers.google.com/search/docs/appearance/publication-dates) (last updated December 10, 2025, verified January 2, 2027), Google recommends matching the date readers see with `datePublished` and `dateModified` in structured data [@google-dates-en].  
+Those dates reflect when the page was published or revised, and stay on or before the current day.
+
+[^cache]: Section 2.4 of [RFC 9309](https://www.rfc-editor.org/rfc/rfc9309.html) notes that standard HTTP caching directives (`Cache-Control`) can specify a different duration when the server sends them.

@@ -330,9 +330,13 @@ it('knows the files each tool runs by itself, and leaves a skill to be read', ()
   execFileSync('git', ['init', '--quiet'], { cwd: root });
   execFileSync('git', ['add', '--force', '.'], { cwd: root });
 
-  const shown = execFileSync('git', ['--icase-pathspecs', 'ls-files', '--', ...specs], { cwd: root, encoding: 'utf8' });
+  const shown = execFileSync('git', ['--icase-pathspecs', 'ls-files', '-z', '--', ...specs], {
+    cwd: root,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  });
 
-  expect(files.filter((path) => !shown.split('\n').includes(path))).toEqual([]);
+  expect(files.filter((path) => !shown.split('\0').includes(path))).toEqual([]);
 });
 
 it('refuses in the repository what it could not read, and hooks a skill brings @allure.label.tag:security', () => {

@@ -153,9 +153,9 @@ export function readBaseSurface(base: string, surface: string = SURFACE, cwd?: s
 
   execFileSync('git', ['cat-file', '-e', `${base}^{commit}`], options);
 
-  const tree = execFileSync('git', ['ls-tree', '--name-only', base, '--', surface], options).trim();
+  const tree = execFileSync('git', ['ls-tree', '--name-only', '-z', base, '--', surface], options);
 
-  if (tree === '') return undefined;
+  if (!tree.split('\0').some((entry) => entry !== '')) return undefined;
 
   return execFileSync('git', ['show', `${base}:${surface}`], options);
 }

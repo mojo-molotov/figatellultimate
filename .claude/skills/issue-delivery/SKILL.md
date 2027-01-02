@@ -25,6 +25,8 @@ Verify readiness and avoid duplicate work before writing a single line of code.
 
 ## Verify the change
 
+**A feature needs a live example before it is finished**: verify that `examples/next` shows the feature on a real page in both languages, that its documentation links to that page in French and English, and record the live page address in the pull request's **Live example** section (or state in one line why no page can show it).
+
 **A risky change** (a public contract, a cache, a parser, paths, a shared helper) names the one fact it is safe because of and proves it by running code, or says `unproven` and is not ready: [references/safety-fact.md](references/safety-fact.md).
 
 Run the focused checks, then `pnpm check`. Include a changeset for changes under `packages/`. Review the actual PR diff, issue and CI for the commit being assessed.

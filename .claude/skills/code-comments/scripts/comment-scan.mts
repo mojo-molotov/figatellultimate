@@ -147,7 +147,7 @@ const RULES: readonly (Rule & { readonly test: (sentence: string) => boolean })[
   {
     name: 'em-dash',
     hint: 'an em dash: use a period, a comma or parentheses',
-    test: (sentence) => /—/.test(sentence),
+    test: (sentence) => /\u2014/.test(sentence),
   },
   {
     name: 'history',

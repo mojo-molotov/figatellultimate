@@ -5,7 +5,7 @@
  * Visual direction (`unslop` × `figatellultimate` Scandola editorial palette, mobile-first):
  *     - Grounded in `@figatellultimate/themes/palette-scandola.css`: warm stone paper (`#f7f7f6`) and near-black ink
  *       (`#141312`) with Corsican terracotta (`#b33814`) in light mode; warm charcoal (`#131110`) and parchment
- *       (`#f3ede4`) with apricot (`#f08c54`) in dark mode — synced via `localStorage['fig-report-theme']`.
+ *       (`#f3ede4`) with apricot (`#f08c54`) in dark mode, synced via `localStorage['fig-report-theme']`.
  *     - Mobile-first progressive layout (a phone's, then a layout change at `640px`, `760px` and `1024px`),
  *       comfortable 42–46px touch targets, generous breathing room, and readable 15–16px body / 13.5–14px data
  *       typography on phone and desktop.

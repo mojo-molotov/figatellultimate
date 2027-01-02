@@ -12,6 +12,14 @@ Closes #
 
 - **Criterion:** proof
 
+## Live example
+
+<!-- For a user-facing feature or public option: the live page address on `examples/next` (in both languages) and the
+     documentation page linking to it, or a one-line reason why no page can show it. Delete for internal changes. -->
+
+- **Page:**
+- **Docs:**
+
 ## Choices
 
 <!-- Only what a reviewer could question: an alternative rejected and why, what is left out, a known limit,

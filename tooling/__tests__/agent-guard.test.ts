@@ -429,6 +429,8 @@ describe('install', () => {
 
     // Refused during an earlier absence: not counted in this one.
     keepRefusal(flag, 'adds an MCP server', 'claude mcp add before');
+    // Pre-existing loose permissions on the journal must be tightened back to 0o600 on the next write.
+    chmodSync(`${flag}.log`, 0o644);
     writeFileSync(`${flag}.log`, readFileSync(`${flag}.log`, 'utf8').replaceAll(/"at":"\d{4}/g, '"at":"2020'));
     utimesSync(flag, left, left);
     expect(answer()).toContain('"deny"');

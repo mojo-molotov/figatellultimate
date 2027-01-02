@@ -64,7 +64,10 @@ export default defineConfig({
     landingPages: landingPagesCollection({ metadata }),
   },
   taxonomies: { ...blog.taxonomies },
-  navigation: [{ collection: 'pages', depth: 1, menus: false, exclude: ['archive'] }, ...blog.navigation],
+  navigation: [
+    { collection: 'pages', depth: 1, menus: false, exclude: ['archive', 'quotable-example'] },
+    ...blog.navigation,
+  ],
   search: {
     filters: {
       docs: { collection: 'pages', include: ['docs', 'docs/*'] },
