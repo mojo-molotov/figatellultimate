@@ -1144,8 +1144,72 @@ describe('the gitflow dashboard', () => {
     }
   });
 
-  it('aligns overview train cars on the same baseline as the locomotive', () => {
-    const html = renderGitflowDashboard(facts) ?? '';
+  it('keeps the engine coupled when the overview track turns and straightens again', async () => {
+    const cars = Array.from({ length: 10 }, (_, i) => pull(i + 1, 'feature/car' + String(i), 'train/2026-01-16'));
+
+    const html =
+      renderGitflowDashboard(gitflowFacts([...cars, pull(16, 'train/2026-01-16', 'dev', open)], history, new Map())) ??
+      '';
+
+    const window = new Window({
+      settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
+    });
+
+    let resize: ((width: number) => void) | undefined;
+
+    Object.assign(window, {
+      ResizeObserver: class extends window.ResizeObserver {
+        private readonly notify: (entries: unknown[]) => void;
+
+        constructor(notify: (entries: unknown[]) => void) {
+          super();
+          this.notify = notify;
+        }
+        override observe(target?: Element) {
+          if (target?.classList.contains('pipe-gauge'))
+            resize = (width) => {
+              this.notify([{ target, contentRect: { width } }]);
+            };
+        }
+      },
+    });
+
+    try {
+      window.document.write(html);
+      await window.happyDOM.waitUntilComplete();
+      const page = window.document;
+      const original = [...page.querySelectorAll('.pipe-car')];
+
+      expect(original).toHaveLength(10);
+      const rows = () => [...page.querySelectorAll('.pipe-row')].map((row) => row.querySelectorAll('.pipe-car').length);
+
+      const nextFrame = () =>
+        new Promise<void>((resolve) => {
+          window.requestAnimationFrame(() => {
+            resolve();
+          });
+        });
+
+      resize?.(330);
+      await nextFrame();
+      expect(rows()).toEqual([10]);
+      resize?.(329);
+      // The grid also observes its height. Reflow during delivery would notify an ancestor.
+      expect(rows()).toEqual([10]);
+      await nextFrame();
+      expect(rows()).toEqual([9, 1]);
+      expect(page.querySelector('.pipe-row:last-child .pipe-car + .pipe-engine')).toBeTruthy();
+      resize?.(150);
+      await nextFrame();
+      expect(rows()).toEqual([4, 4, 2]);
+      expect(page.querySelector('.pipe-row:last-child .pipe-car + .pipe-engine')).toBeTruthy();
+      resize?.(350);
+      await nextFrame();
+      expect(rows()).toEqual([10]);
+      expect([...page.querySelectorAll('.pipe-car')].every((car, i) => car === original[i])).toBe(true);
+    } finally {
+      await window.happyDOM.close();
+    }
 
     expect(html).toContain('.pipe-group summary{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;');
     expect(html).toContain('.pipe-marks{display:flex;flex-wrap:wrap;align-items:flex-end;gap:5px;min-width:0}');

@@ -271,7 +271,18 @@ const GITFLOW_STYLE = `
 .pipe-parcel::before{content:'';height:5px;border-left:3px solid var(--fg-soft)}
 .pipe-car{position:relative;width:24px;height:14px;margin-bottom:5px;border:1.5px solid var(--fg-soft);border-radius:3px;background:var(--surface)}
 .pipe-car::after{content:'';position:absolute;left:2px;bottom:-6px;width:5px;height:5px;border-radius:50%;background:var(--fg-soft);box-shadow:12px 0 0 var(--fg-soft)}
-.pipe-engine{flex:none;margin-left:-3px;fill:var(--surface);stroke:var(--fg-soft);stroke-width:4}
+.pipe-drawing{width:100%;min-width:0}
+.pipe-track{display:block}
+.pipe-gauge{display:block;height:0}
+.pipe-row{display:flex;align-items:flex-end;gap:5px;position:relative;width:fit-content}
+.pipe-track.detour .pipe-row{height:25px;margin-inline:16px;border-bottom:1px solid var(--fg-soft)}
+.pipe-track.detour .pipe-row:not(:last-child){width:auto;margin-bottom:11px}
+.pipe-row:nth-child(even){flex-direction:row-reverse}
+.pipe-track.detour .pipe-row:nth-child(even):last-child{margin-left:auto}
+.pipe-row:nth-child(even) .pipe-engine{transform:scaleX(-1)}
+.pipe-row:not(:last-child)::after{content:'';position:absolute;top:100%;right:-16px;width:16px;height:37px;border:1px solid var(--fg-soft);border-left:0;border-radius:0 16px 16px 0}
+.pipe-row:nth-child(even)::after{right:auto;left:-16px;transform:scaleX(-1)}
+.pipe-engine{flex:none;fill:var(--surface);stroke:var(--fg-soft);stroke-width:4}
 .pipe-time{margin-bottom:20px}
 .pipe-area{display:block;width:calc(100% - 20px);height:52px;margin:8px 10px 0}
 .pipe-area path{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5;vector-effect:non-scaling-stroke}
@@ -856,6 +867,61 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
     return svg;
   };
 
+  // Observe a zero-height gauge so adding rows cannot resize the observed element.
+  const tracks = new ResizeObserver((entries) => {
+    // Changing the grid's height during delivery would notify its ancestor observer too late.
+    requestAnimationFrame(() => {
+      for (const { target, contentRect } of entries) {
+        if (!target.isConnected) continue;
+
+        const track = target.nextElementSibling;
+
+        if (!track || !contentRect.width) continue;
+
+        const cars = [...track.querySelectorAll('.pipe-car')];
+        const locomotive = track.querySelector('.pipe-engine');
+
+        if (!locomotive) continue;
+
+        // Each 24px car takes a 5px gap. Leave 16px on either side for turns.
+        const detour = cars.length * 29 + 40 > contentRect.width;
+        const space = contentRect.width - (detour ? 32 : 0);
+        const capacity = Math.max(1, Math.floor((space + 5) / 29));
+        const last = Math.max(1, Math.floor((space - 40) / 29));
+
+        track.classList.toggle('detour', detour);
+        track.replaceChildren();
+
+        while (cars.length > last) {
+          const row = rt.el('span', 'pipe-row');
+
+          row.append(...cars.splice(0, Math.min(capacity, cars.length - 1)));
+          track.append(row);
+        }
+
+        const end = rt.el('span', 'pipe-row');
+
+        end.append(...cars, locomotive);
+        track.append(end);
+      }
+    });
+  });
+
+  const trainTrack = (cars: readonly FlowStep[]): HTMLElement => {
+    const track = marks(cars, 'train');
+
+    track.className = 'pipe-track';
+    const gauge = rt.el('span', 'pipe-gauge');
+
+    const drawing = rt.el('span', 'pipe-drawing');
+
+    drawing.append(gauge, track);
+    track.append(engine());
+    tracks.observe(gauge);
+
+    return drawing;
+  };
+
   const stages = rt.el('div', 'pipe');
   const range = rt.el('input', 'pipe-range');
   const date = rt.el('p', 'pipe-date');
@@ -875,6 +941,7 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
     const carried = trains.reduce((sum, { cars }) => sum + cars.length, aboard.length);
 
     visible = new Set<string>();
+    tracks.disconnect();
     stages.textContent = '';
     stages.append(
       stage(
@@ -897,14 +964,14 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
           group(
             `train ${String(train.number)}`,
             `Train #${String(train.number)}`,
-            [marks(cars, 'train'), engine()],
+            [trainTrack(cars)],
             [flowList(rt, [train, ...cars], (step) => (isNow && step.isOpen ? needs(step) : ''))],
           ),
         ),
         ...[...new Set(aboard.map((step) => step.aboard))].map((name) => {
           const cars = aboard.filter((step) => step.aboard === name);
 
-          return group(name, name, [marks(cars, 'train'), engine()], [flowList(rt, cars, () => '')]);
+          return group(name, name, [trainTrack(cars)], [flowList(rt, cars, () => '')]);
         }),
       ]),
       stage(
