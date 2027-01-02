@@ -1,0 +1,15 @@
+{
+  "family": "roadmap",
+  "title": "Roadmap",
+  "frequency": "daily",
+  "published": "2027-01-02T13:28:59.676Z",
+  "completion": 68,
+  "commit": {
+    "sha": "60d2e69",
+    "url": "https://github.com/mojo-molotov/figatellultimate/commit/60d2e6947be1e106ee7fed5f0d2bfb5a0a27b207"
+  },
+  "run": {
+    "number": "76",
+    "url": "https://github.com/mojo-molotov/figatellultimate/actions/runs/53303903789"
+  }
+}
