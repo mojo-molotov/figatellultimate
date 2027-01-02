@@ -376,31 +376,69 @@ function findUnsafeGitTrailerCalls(file: string, text?: string): string[] {
 const isMode0600 = (node: ts.Expression | undefined): boolean =>
   node !== undefined && ts.isNumericLiteral(node) && Number(node.text.replaceAll('_', '')) === 0o600;
 
-/** Finds `writeFileSync`/`appendFileSync(..., { mode: 0o600 })` without a matching `chmodSync(..., 0o600)` in the block. */
+const exprPrinter = ts.createPrinter({ removeComments: true });
+
+/** Normalizes a TypeScript expression so sibling calls can compare target path expressions. */
+function normalizedExpressionText(expr: ts.Expression, source: ts.SourceFile): string {
+  let unwrapped = expr;
+
+  while (ts.isParenthesizedExpression(unwrapped)) unwrapped = unwrapped.expression;
+
+  return exprPrinter.printNode(ts.EmitHint.Expression, unwrapped, source);
+}
+
+/** Returns the sibling statement list owning a direct statement of a block, switch clause, or file. */
+function owningStatements(node: ts.Node): ts.NodeArray<ts.Statement> | undefined {
+  if (ts.isBlock(node) || ts.isSourceFile(node) || ts.isCaseOrDefaultClause(node)) return node.statements;
+
+  return undefined;
+}
+
+/** Finds `writeFileSync`/`appendFileSync(..., { mode: 0o600 })` without a matching subsequent `chmodSync(path, 0o600)` sibling. */
 function findMode0600WithoutChmod(file: string, text?: string): string[] {
   const source = sourceFor(file, text);
   const findings: string[] = [];
 
-  const blockHasChmod0600 = (block: ts.Block): boolean => {
-    const scan = (node: ts.Node): boolean | undefined => {
+  const hasFollowingSiblingChmod = (call: ts.CallExpression): boolean => {
+    const pathArg = call.arguments[0];
+
+    if (pathArg === undefined) return false;
+
+    const stmt = call.parent;
+
+    if (!ts.isExpressionStatement(stmt)) return false;
+
+    const statements = owningStatements(stmt.parent);
+
+    if (statements === undefined) return false;
+
+    const writeIndex = statements.indexOf(stmt);
+
+    if (writeIndex === -1) return false;
+
+    const expectedPath = normalizedExpressionText(pathArg, source);
+
+    for (let index = writeIndex + 1; index < statements.length; index += 1) {
+      const sibling = statements[index];
+
       if (
-        ts.isCallExpression(node) &&
-        ts.isIdentifier(node.expression) &&
-        node.expression.text === 'chmodSync' &&
-        isMode0600(node.arguments[1])
+        sibling !== undefined &&
+        ts.isExpressionStatement(sibling) &&
+        ts.isCallExpression(sibling.expression) &&
+        ts.isIdentifier(sibling.expression.expression) &&
+        sibling.expression.expression.text === 'chmodSync' &&
+        sibling.expression.arguments[0] !== undefined &&
+        isMode0600(sibling.expression.arguments[1]) &&
+        normalizedExpressionText(sibling.expression.arguments[0], source) === expectedPath
       ) {
         return true;
       }
+    }
 
-      return ts.forEachChild(node, scan);
-    };
-
-    return scan(block) === true;
+    return false;
   };
 
-  const visit = (node: ts.Node, block: ts.Block | undefined): void => {
-    const nextBlock = ts.isBlock(node) ? node : block;
-
+  const visit = (node: ts.Node): void => {
     if (
       ts.isCallExpression(node) &&
       ts.isIdentifier(node.expression) &&
@@ -417,7 +455,7 @@ function findMode0600WithoutChmod(file: string, text?: string): string[] {
             isMode0600(prop.initializer),
         );
 
-        if (setsPrivateMode && (nextBlock === undefined || !blockHasChmod0600(nextBlock))) {
+        if (setsPrivateMode && !hasFollowingSiblingChmod(node)) {
           findings.push(
             `${file}:${String(lineOf(source, node))}: ${node.expression.text} with { mode: 0o600 } must be followed by chmodSync(path, 0o600) in the same block`,
           );
@@ -425,12 +463,10 @@ function findMode0600WithoutChmod(file: string, text?: string): string[] {
       }
     }
 
-    ts.forEachChild(node, (child) => {
-      visit(child, nextBlock);
-    });
+    ts.forEachChild(node, visit);
   };
 
-  visit(source, undefined);
+  visit(source);
 
   return findings;
 }
@@ -581,11 +617,25 @@ describe('repeated mistake class guards', () => {
     // Real past mistakes: `writeFileSync`/`appendFileSync` with `{ mode: 0o600 }` leaving existing file modes loose.
     const missingOnWrite = 'function save(f: string) { writeFileSync(f, "secret", { mode: 0o600 }); }';
     const missingOnAppend = 'function note(f: string) { appendFileSync(f, "line", { mode: 0o600 }); }';
+
+    const twoWritesOneChmod =
+      'function saveBoth(a: string, b: string) { writeFileSync(a, "1", { mode: 0o600 }); writeFileSync(b, "2", { mode: 0o600 }); chmodSync(b, 0o600); }';
+
+    const outOfOrder = 'function save(f: string) { chmodSync(f, 0o600); writeFileSync(f, "secret", { mode: 0o600 }); }';
+
+    const nestedBranch =
+      'function save(f: string, ok: boolean) { writeFileSync(f, "secret", { mode: 0o600 }); if (ok) { chmodSync(f, 0o600); } }';
+
     const clean = 'function save(f: string) { writeFileSync(f, "secret", { mode: 0o600 }); chmodSync(f, 0o600); }';
+    const cleanTopLevel = 'writeFileSync(target, "secret", { mode: 0o600 }); chmodSync(target, 0o600);';
 
     expect(findMode0600WithoutChmod('sample.ts', missingOnWrite)).toHaveLength(1);
     expect(findMode0600WithoutChmod('sample.ts', missingOnAppend)).toHaveLength(1);
+    expect(findMode0600WithoutChmod('sample.ts', twoWritesOneChmod)).toHaveLength(1);
+    expect(findMode0600WithoutChmod('sample.ts', outOfOrder)).toHaveLength(1);
+    expect(findMode0600WithoutChmod('sample.ts', nestedBranch)).toHaveLength(1);
     expect(findMode0600WithoutChmod('sample.ts', clean)).toEqual([]);
+    expect(findMode0600WithoutChmod('sample.ts', cleanTopLevel)).toEqual([]);
 
     const violations = codeFiles.flatMap((file) => findMode0600WithoutChmod(file));
 

@@ -7,19 +7,19 @@ updated: '2027-01-02'
 
 # Limites des sitemaps et de robots.txt
 
-Un fichier `sitemap.xml` accepte au plus 50 000 URL et 50 Mo non compressés, tandis qu’un robot doit analyser au moins 500 Kio d’un fichier `robots.txt` et le conserver en cache 24 heures au maximum par défaut.  
+Un fichier `sitemap.xml` accepte au plus 50&nbsp;000 URL et 50 Mo non compressés, tandis qu’un robot doit analyser au moins 500 Kio d’un fichier `robots.txt` et le conserver en cache 24 heures au maximum par défaut.  
 Mis à jour le 2 janvier 2027 à partir des spécifications officielles.
 
-| Fichier       | Limite vérifiée                      | Source                                                                                                             |
-| ------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `sitemap.xml` | 50 000 URL et 50 Mo non compressés   | [Protocole Sitemaps 0.9](https://www.sitemaps.org/protocol.html) (21 novembre 2016)                                |
-| `robots.txt`  | Au moins 500 Kio analysés            | [RFC 9309](https://www.rfc-editor.org/rfc/rfc9309.html) (septembre 2022)                                           |
-| `robots.txt`  | 24 heures de cache sans en-tête      | [RFC 9309](https://www.rfc-editor.org/rfc/rfc9309.html) (septembre 2022)                                           |
-| Dates de page | Date visible égale au `dateModified` | [Google Search Central](https://developers.google.com/search/docs/appearance/publication-dates) (10 décembre 2025) |
+| Fichier       | Limite vérifiée                         | Source                                                                                                             |
+| ------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `sitemap.xml` | 50&nbsp;000 URL et 50 Mo non compressés | [Protocole Sitemaps 0.9](https://www.sitemaps.org/protocol.html) (21 novembre 2016)                                |
+| `robots.txt`  | Au moins 500 Kio analysés               | [RFC 9309](https://www.rfc-editor.org/rfc/rfc9309.html) (septembre 2022)                                           |
+| `robots.txt`  | 24 heures de cache sans en-tête         | [RFC 9309](https://www.rfc-editor.org/rfc/rfc9309.html) (septembre 2022)                                           |
+| Dates de page | Date visible égale au `dateModified`    | [Google Search Central](https://developers.google.com/search/docs/appearance/publication-dates) (10 décembre 2025) |
 
 ## Taille maximale d’un fichier sitemap.xml
 
-Selon le [protocole Sitemaps 0.9](https://www.sitemaps.org/protocol.html) (mis à jour le 21 novembre 2016, consulté le 2 janvier 2027), un seul fichier `sitemap.xml` contient au plus 50 000 URL et pèse au plus 50 Mo, soit 52 428 800 octets avant compression [@sitemaps-fr]. Au-delà de l’un de ces deux seuils, le site publie plusieurs sitemaps réunis par un index de sitemaps.
+Selon le [protocole Sitemaps 0.9](https://www.sitemaps.org/protocol.html) (mis à jour le 21 novembre 2016, consulté le 2 janvier 2027), un seul fichier `sitemap.xml` contient au plus 50&nbsp;000 URL et pèse au plus 50 Mo, soit 52&nbsp;428&nbsp;800 octets avant compression [@sitemaps-fr]. Au-delà de l’un de ces deux seuils, le site publie plusieurs sitemaps réunis par un index de sitemaps.
 
 ## Limite de taille et cache de robots.txt
 
