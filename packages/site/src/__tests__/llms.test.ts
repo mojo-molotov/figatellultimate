@@ -210,6 +210,201 @@ describe('llmsFullOf', () => {
       ].join('\n'),
     );
   });
+
+  it('scopes colliding footnotes per page while leaving code, escapes, comments, URLs and shared citations untouched', () => {
+    const output = llmsFullOf({
+      title: 'figatellultimate',
+      pages: [
+        {
+          url: '/a.md',
+          markdown: [
+            'Note[^Map] and `[^map]` and \\[^map] and [x](https://x.com/[^map]) and ![alt [^map]](https://x.com/a.png).',
+            '<!-- [^map] -->',
+            '```md',
+            '[^map]',
+            '[^map]: Fenced.',
+            '```',
+            '    [^map]: Indented code.',
+            '    Still indented [^map].',
+            '',
+            'Shared[^citation-a].',
+            '',
+            '[^map]: Map of A.',
+            '',
+            '    Second paragraph citing [^map].',
+            '[^p2-map]: Already on page one.',
+            '[^citation-a]: Atlas',
+          ].join('\n'),
+        },
+        {
+          url: '/b.md',
+          markdown: ['Note[^map] and shared[^citation-a].', '', '[^map]: Map of B.', '[^citation-a]: Atlas'].join('\n'),
+        },
+        {
+          url: '/c.md',
+          markdown: 'Literal undefined [^map] stays literal.\n',
+        },
+      ],
+      site,
+    });
+
+    const [, pageA = '', pageB = '', pageC = ''] = output.split('\n---\n');
+
+    expect(pageA).toContain(
+      'Note[^p1-map] and `[^map]` and \\[^map] and [x](https://x.com/[^map]) and ![alt [^map]](https://x.com/a.png).',
+    );
+    expect(pageA).toContain('<!-- [^map] -->');
+    expect(pageA).toContain('```md\n[^map]\n[^map]: Fenced.\n```');
+    expect(pageA).toContain('    [^map]: Indented code.\n    Still indented [^map].');
+    expect(pageA).toContain('[^p1-map]: Map of A.\n\n    Second paragraph citing [^p1-map].');
+    expect(pageA).toContain('[^p2-map]: Already on page one.');
+    expect(pageA).toContain('Shared[^citation-a].');
+    expect(pageA).toContain('[^citation-a]: Atlas');
+
+    // Page B avoids colliding with page A's pre-existing [^p2-map] and keeps shared bibliography citations.
+    expect(pageB).toContain('Note[^p2-2-map] and shared[^citation-a].');
+    expect(pageB).toContain('[^p2-2-map]: Map of B.');
+    expect(pageB).toContain('[^citation-a]: Atlas');
+
+    // Page C has no definition for [^map], so its literal text is untouched and cannot bind to page A or B.
+    expect(pageC).toContain('Literal undefined [^map] stays literal.');
+  });
+
+  it('leaves non-colliding footnotes untouched and disambiguates differing citation-* definitions', () => {
+    const output = llmsFullOf({
+      title: 'figatellultimate',
+      pages: [
+        {
+          url: '/a.md',
+          markdown: 'Unique[^solo] and custom[^citation-a].\n\n[^solo]: Solo.\n[^citation-a]: Handwritten.\n',
+        },
+        { url: '/b.md', markdown: 'Source[^citation-a].\n\n[^citation-a]: Atlas\n' },
+      ],
+      site,
+    });
+
+    expect(output).toContain('Unique[^solo]');
+    expect(output).toContain('[^solo]: Solo.');
+    expect(output).toContain('custom[^p1-citation-a].');
+    expect(output).toContain('[^p1-citation-a]: Handwritten.');
+    expect(output).toContain('Source[^p2-citation-a].');
+    expect(output).toContain('[^p2-citation-a]: Atlas');
+  });
+
+  it('handles tight definitions, code-span lines, reference links/images, nested code, lazy lines and deep quotes linearly', () => {
+    const deepQuote = `${'> '.repeat(60)}x`;
+
+    const output = llmsFullOf({
+      title: 'figatellultimate',
+      pages: [
+        {
+          url: '/a.md',
+          markdown: [
+            '`code`',
+            '    See [^a] and [x] and ![alt [^a]][img].',
+            '`x`[^a]: literal after inline code',
+            'Paragraph line',
+            '    [^a]: lazy continuation, not a definition',
+            deepQuote,
+            '',
+            '[x]: https://example.com/[^a]',
+            '[img]: https://example.com/a.png',
+            '[^a]:Note A.',
+            '',
+            '        [^a]',
+          ].join('\n'),
+        },
+        {
+          url: '/b.md',
+          markdown: 'See [^a].\n\n[^a]:Note B.\n',
+        },
+      ],
+      site,
+    });
+
+    const [, pageA = '', pageB = ''] = output.split('\n---\n');
+
+    expect(pageA).toContain('`code`\n    See [^p1-a] and [x] and ![alt [^a]][img].');
+    expect(pageA).toContain('`x`[^p1-a]: literal after inline code');
+    expect(pageA).toContain('Paragraph line\n    [^p1-a]: lazy continuation, not a definition');
+    expect(pageA).toContain(deepQuote);
+    expect(pageA).toContain('[x]: https://example.com/[^a]');
+    expect(pageA).toContain('[^p1-a]:Note A.\n\n        [^a]');
+    expect(pageB).toContain('See [^p2-a].\n\n[^p2-a]:Note B.');
+
+    // Without a real footnote definition on page 1, inline code prefixes and lazy 4-space lines never become definitions.
+    const noDef = llmsFullOf({
+      title: 'figatellultimate',
+      pages: [
+        {
+          url: '/a.md',
+          markdown: '`x`[^a]: literal text\n\nParagraph line\n    [^a]: Not a def.\n',
+        },
+        {
+          url: '/b.md',
+          markdown: 'See [^a].\n\n[^a]: Note B.\n',
+        },
+      ],
+      site,
+    });
+
+    const [, noDefA = '', noDefB = ''] = noDef.split('\n---\n');
+
+    expect(noDefA).toContain('`x`[^a]: literal text');
+    expect(noDefA).toContain('Paragraph line\n    [^a]: Not a def.');
+    expect(noDefB).toContain('See [^p2-a].\n\n[^p2-a]: Note B.');
+  });
+
+  it('preserves inline image destinations/titles and rewrites footnotes in [Label]: prose lines', () => {
+    const output = llmsFullOf({
+      title: 'figatellultimate',
+      pages: [
+        {
+          url: '/a.md',
+          markdown: [
+            '![alt [^a]](https://x.com/[^a].png "title [^a]") and ![](https://x.com/[^a].png).',
+            '[![nested [^a]](https://x.com/[^a].png)](https://x.com/[^a])',
+            '[Note]: This explains [^a].',
+            'Paragraph line',
+            '[Note]: [^a]',
+            '',
+            '[ref]: https://example.com/[^a] "ref [^a]"',
+            '[^a]: Note A.',
+          ].join('\n'),
+        },
+        {
+          url: '/b.md',
+          markdown: 'See [^a].\n\n[^a]: Note B.\n',
+        },
+      ],
+      site,
+    });
+
+    const [, pageA = '', pageB = ''] = output.split('\n---\n');
+
+    expect(pageA).toContain('![alt [^a]](https://x.com/[^a].png "title [^a]") and ![](https://x.com/[^a].png).');
+    expect(pageA).toContain('[![nested [^a]](https://x.com/[^a].png)](https://x.com/[^a])');
+    expect(pageA).toContain('[Note]: This explains [^p1-a].');
+    expect(pageA).toContain('Paragraph line\n[Note]: [^p1-a]');
+    expect(pageA).toContain('[ref]: https://example.com/[^a] "ref [^a]"');
+    expect(pageA).toContain('[^p1-a]: Note A.');
+    expect(pageB).toContain('See [^p2-a].\n\n[^p2-a]: Note B.');
+
+    // A prose [Note]: line mentioning an undefined [^a] still prevents Page 2 from keeping bare [^a].
+    const crossPage = llmsFullOf({
+      title: 'figatellultimate',
+      pages: [
+        { url: '/a.md', markdown: '[Note]: Literal [^a] without definition.\n' },
+        { url: '/b.md', markdown: 'See [^a].\n\n[^a]: Note B.\n' },
+      ],
+      site,
+    });
+
+    const [, crossA = '', crossB = ''] = crossPage.split('\n---\n');
+
+    expect(crossA).toContain('[Note]: Literal [^a] without definition.');
+    expect(crossB).toContain('See [^p2-a].\n\n[^p2-a]: Note B.');
+  });
 });
 
 describe('isLlmsExposed and exposedPagesOf', () => {

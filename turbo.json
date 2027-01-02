@@ -86,7 +86,8 @@
     },
     "@figatellultimate/content-collections#test": {
       "dependsOn": ["transit", "build"],
-      "env": ["ALLURE"]
+      "env": ["ALLURE"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/site/src/{llms*,shared,types}.ts"]
     },
     "create-figatellultimate#test": {
       "dependsOn": ["transit"],

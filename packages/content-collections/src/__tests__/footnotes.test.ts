@@ -1,7 +1,10 @@
 import { compileMDX } from '@content-collections/mdx';
 import remarkGfm from 'remark-gfm';
+import remarkParse from 'remark-parse';
+import { unified } from 'unified';
 import { expect, it } from 'vitest';
 
+import { llmsFullOf } from '../../../site/src/llms.js';
 import type { HastNode } from '../headings.js';
 import { llmsMarkdownOf, remarkCitations } from '../llms.js';
 import { createMdxTransform, type CacheFn } from '../mdx.js';
@@ -180,6 +183,67 @@ it('leaves out of the Markdown for LLMs a note that only a removed passage cites
   for (const kept of ['Book', 'Spaced', 'Written.']) expect(markdown).toContain(kept);
 
   for (const gone of ['Atlas', 'Upper', 'For readers', 'Too.']) expect(markdown).not.toContain(gone);
+});
+
+it('keeps each page’s handwritten footnotes apart in llms-full.txt when parsed as GFM', () => {
+  const pageA = forLlms('Note[^map], inline `[^map]` and [@a].\n\n```md\n[^map]\n```\n\n[^map]: Map of A.');
+  const pageB = forLlms('Note[^map], inline `[^map]` and [@a].\n\n```md\n[^map]\n```\n\n[^map]: Map of B.');
+
+  // Each page's standalone .md keeps the author's original footnote identifier.
+  expect(pageA).toContain('Note[^map]');
+  expect(pageA).toContain('[^map]: Map of A.');
+  expect(pageB).toContain('Note[^map]');
+  expect(pageB).toContain('[^map]: Map of B.');
+
+  const full = llmsFullOf({
+    title: 'Site',
+    site: { origin: 'https://x.com', defaultLocale: 'en' },
+    pages: [
+      { url: '/a.md', markdown: pageA },
+      { url: '/b.md', markdown: pageB },
+    ],
+  });
+
+  interface MdNode {
+    readonly type: string;
+    readonly identifier?: string | undefined;
+    readonly value?: unknown;
+    readonly children?: readonly MdNode[] | undefined;
+  }
+
+  const tree: MdNode = unified().use(remarkParse).use(remarkGfm).parse(full);
+  const definitions = new Map<string, string[]>();
+  const references: string[] = [];
+  const codes: string[] = [];
+
+  const textOf = (node: MdNode): string =>
+    typeof node.value === 'string' ? node.value : (node.children ?? []).map(textOf).join('');
+
+  const walk = (node: MdNode): void => {
+    if (node.type === 'footnoteDefinition' && node.identifier !== undefined) {
+      const key = node.identifier.toLowerCase();
+
+      definitions.set(key, [...(definitions.get(key) ?? []), textOf(node).trim()]);
+    }
+
+    if (node.type === 'footnoteReference' && node.identifier !== undefined)
+      references.push(node.identifier.toLowerCase());
+
+    if ((node.type === 'code' || node.type === 'inlineCode') && typeof node.value === 'string') codes.push(node.value);
+
+    for (const child of node.children ?? []) walk(child);
+  };
+
+  walk(tree);
+
+  // First reference on page A resolves to Map of A.; first reference on page B resolves to Map of B.
+  const resolved = references.map((id) => definitions.get(id)?.[0]);
+
+  expect(resolved).toEqual(['Map of A.', 'Atlas', 'Map of B.', 'Atlas']);
+  // Handwritten notes have unique definitions (no duplicate keys); code spans and blocks stay verbatim.
+  expect(definitions.get(references[0] ?? '')).toEqual(['Map of A.']);
+  expect(definitions.get(references[2] ?? '')).toEqual(['Map of B.']);
+  expect(codes).toEqual(['[^map]', '[^map]', '[^map]', '[^map]']);
 });
 
 it('keys cached pages by their labels and source data', async () => {
