@@ -53,6 +53,7 @@ const UNCITED = {
     '@figatellultimate/core analyze',
     '@figatellultimate/core hasErrors',
     '@figatellultimate/core assemble',
+    '@figatellultimate/core withoutCode',
     '@figatellultimate/core deadLinks',
     '@figatellultimate/core siteAddressesOf',
     '@figatellultimate/core requestPath',
