@@ -24,17 +24,27 @@
  *
  * Limitations: what the prose says of an option or a behavior is not checked; the names alone are.
  */
+import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { FileSystem } from '@japa/file-system';
 import { fromMarkdown } from 'mdast-util-from-markdown';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { completionSpec } from '../../packages/cli/src/input/args.ts';
+import {
+  OWED_OPTIONS_BASELINE,
+  PUBLIC_OPTION_EXAMPLES,
+  type OptionRegistry,
+  type PublicOptionType,
+  validatePublicOptions,
+} from '../example-public-options.ts';
 import { installFaults } from '../installs.ts';
 import { namedApi } from '../named-api.ts';
 
-const EXAMPLE = join(import.meta.dirname, '..', '..', 'examples', 'next');
+const ROOT = join(import.meta.dirname, '..', '..');
+const EXAMPLE = join(ROOT, 'examples', 'next');
 const PAGES = join(EXAMPLE, 'content', 'pages');
 
 /** The example's collections: each has its generated module (`#figatellultimate/blog`). */
@@ -302,4 +312,445 @@ describe("the example's documentation", () => {
       );
     },
   );
+});
+
+describe('public option live examples', () => {
+  const disposables: FileSystem[] = [];
+
+  afterEach(async () => {
+    for (const fs of disposables.splice(0)) await fs.cleanup();
+  });
+
+  /** Builds a minimal isolated repository tree with synthetic types, configs, pages and bilingual docs. */
+  async function createFixture(files: Readonly<Record<string, string>>): Promise<string> {
+    const fs = new FileSystem(join(import.meta.dirname, '..', '.tmp', randomUUID()));
+
+    disposables.push(fs);
+
+    const defaults: Record<string, string> = {
+      'packages/core/src/config.ts': `export interface SampleConfig {
+  readonly splitRoutes: boolean;
+  readonly output?: string;
+  readonly urls?: Record<string, unknown>;
+  readonly search?: Record<string, unknown>;
+}`,
+      'examples/next/figatellultimate.config.ts': `export default defineConfig({
+  splitRoutes: true,
+  search: {},
+  mdx: { clientComponents: { DemoWidget: './components/demo' } },
+});`,
+      'examples/next/content-collections.ts': `const transform = createMdxTransform({
+  compile: compileMDX,
+});`,
+      'examples/next/demo-data.ts': `export const DEMO_AUTHOR_KEYS = ['napoleon'] as const;
+export const DEMO_TAGS = ['accordion'] as const;`,
+      'examples/next/app/[locale]/blog/[[...url]]/page.tsx': 'export default function Page() { return null; }',
+      'examples/next/content/pages/index.mdx': `---
+title: 'Accueil'
+metaTitle: 'Titre complet'
+---
+
+<DemoWidget />`,
+      'examples/next/content/pages/en/index.mdx': `---
+title: 'Home'
+metaTitle: 'Full title'
+---
+
+<DemoWidget />`,
+      'examples/next/content/blog/maquis/vigils/post.mdx': `---
+title: 'Article'
+tags: [accordion]
+---`,
+      'examples/next/content/blog/maquis/vigils/en/post.mdx': `---
+title: 'Post'
+---`,
+      'examples/next/content/pages/docs/configuration.mdx': `---
+title: 'Configuration'
+---
+
+## Routes
+
+Voir le [blog](/blog) et l'[accueil](/).`,
+      'examples/next/content/pages/en/docs/configuration.mdx': `---
+title: 'Configuration'
+---
+
+## Routes
+
+See the [blog](/en/blog) and the [home](/en).`,
+      'examples/next/content/pages/docs/search.mdx': `---
+title: 'Recherche'
+---
+
+Pas encore de lien vers un exemple.`,
+      'examples/next/content/pages/en/docs/search.mdx': `---
+title: 'Search'
+---
+
+No live example link yet.`,
+      ...files,
+    };
+
+    for (const [rel, content] of Object.entries(defaults)) await fs.create(rel, content);
+
+    return fs.basePath;
+  }
+
+  const fixtureTypes: readonly PublicOptionType[] = [{ name: 'SampleConfig', file: 'packages/core/src/config.ts' }];
+
+  const fixtureRegistry: OptionRegistry = {
+    'SampleConfig.splitRoutes': {
+      kind: 'shown',
+      page: '/blog',
+      doc: 'configuration',
+      section: { fr: 'Routes', en: 'Routes' },
+      proofs: [{ kind: 'split-route', routeFile: 'app/[locale]/blog/[[...url]]/page.tsx' }],
+    },
+    'SampleConfig.output': {
+      kind: 'unshowable',
+      reason: 'Filesystem destination for generated files; never appears on a rendered page.',
+    },
+    'SampleConfig.urls': {
+      kind: 'owed',
+      reason: 'Not set in examples/next config yet.',
+      probe: { kind: 'config-property', file: 'figatellultimate', property: 'urls' },
+    },
+    'SampleConfig.search': {
+      kind: 'owed',
+      reason: 'Configured in examples/next, but docs/search.mdx links no live page yet.',
+      probe: { kind: 'doc-has-any-example-link', doc: 'search' },
+    },
+  };
+
+  const fixtureAllowedOwed = ['SampleConfig.urls', 'SampleConfig.search'];
+
+  it('enforces live example and bilingual doc coverage for every option of the four public types @allure.label.tag:docs', () => {
+    const result = validatePublicOptions(ROOT);
+    const entries = Object.values(PUBLIC_OPTION_EXAMPLES);
+
+    // Preconditions: all four public types and all three entry kinds are genuinely parsed and exercised.
+    expect(result.discoveredOptions.length).toBeGreaterThanOrEqual(59);
+    expect(result.discoveredOptions.some((key) => key.startsWith('FigatellultimateConfig.'))).toBe(true);
+    expect(result.discoveredOptions.some((key) => key.startsWith('CollectionInput.'))).toBe(true);
+    expect(result.discoveredOptions.some((key) => key.startsWith('MetadataFields.'))).toBe(true);
+    expect(result.discoveredOptions.some((key) => key.startsWith('MdxTransformOptions.'))).toBe(true);
+    expect(entries.some((entry) => entry.kind === 'shown')).toBe(true);
+    expect(entries.some((entry) => entry.kind === 'unshowable')).toBe(true);
+    expect(entries.some((entry) => entry.kind === 'owed')).toBe(true);
+    expect(OWED_OPTIONS_BASELINE.length).toBe(entries.filter((entry) => entry.kind === 'owed').length);
+
+    expect(result.errors).toEqual([]);
+  });
+
+  it('passes on a valid fixture and fails when a new unshown option is added to a public type @allure.label.tag:docs', async () => {
+    const validRoot = await createFixture({});
+
+    expect(
+      validatePublicOptions(validRoot, {
+        types: fixtureTypes,
+        registry: fixtureRegistry,
+        allowedOwed: fixtureAllowedOwed,
+      }).errors,
+    ).toEqual([]);
+
+    const addedOptionRoot = await createFixture({
+      'packages/core/src/config.ts': `export interface SampleConfig {
+  readonly splitRoutes: boolean;
+  readonly output?: string;
+  readonly urls?: Record<string, unknown>;
+  readonly search?: Record<string, unknown>;
+  readonly brandNewOption?: boolean;
+}`,
+    });
+
+    const { errors } = validatePublicOptions(addedOptionRoot, {
+      types: fixtureTypes,
+      registry: fixtureRegistry,
+      allowedOwed: fixtureAllowedOwed,
+    });
+
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain('SampleConfig.brandNewOption');
+    expect(errors[0]).toContain("kind: 'shown'");
+    expect(errors[0]).toContain("kind: 'unshowable'");
+  });
+
+  it('fails when a declared example page is renamed or no longer uses the option @allure.label.tag:docs', async () => {
+    const renamedRoot = await createFixture({});
+
+    const renamedRegistry: OptionRegistry = {
+      ...fixtureRegistry,
+      'SampleConfig.splitRoutes': {
+        kind: 'shown',
+        page: '/renamed-page',
+        doc: 'configuration',
+        section: { fr: 'Routes', en: 'Routes' },
+        proofs: [{ kind: 'split-route', routeFile: 'app/[locale]/blog/[[...url]]/page.tsx' }],
+      },
+    };
+
+    const renamed = validatePublicOptions(renamedRoot, {
+      types: fixtureTypes,
+      registry: renamedRegistry,
+      allowedOwed: fixtureAllowedOwed,
+    });
+
+    expect(renamed.errors.some((error) => error.includes('"/renamed-page" does not exist'))).toBe(true);
+
+    // Page still exists, but the option was dropped from config and frontmatter/body.
+    const unusedRoot = await createFixture({
+      'examples/next/figatellultimate.config.ts': `export default defineConfig({
+  splitRoutes: false,
+  search: {},
+  mdx: { clientComponents: { DemoWidget: './components/demo' } },
+});`,
+      'examples/next/content/pages/index.mdx': `---
+title: 'Accueil'
+---
+
+Sans composant.`,
+      'examples/next/content/pages/en/index.mdx': `---
+title: 'Home'
+---
+
+No component.`,
+    });
+
+    const unusedRegistry: OptionRegistry = {
+      ...fixtureRegistry,
+      'SampleConfig.splitRoutes': {
+        kind: 'shown',
+        page: '/',
+        doc: 'configuration',
+        section: { fr: 'Routes', en: 'Routes' },
+        proofs: [
+          { kind: 'split-route', routeFile: 'app/[locale]/blog/[[...url]]/page.tsx' },
+          { kind: 'frontmatter-field', field: 'metaTitle', bothLocales: true },
+          { kind: 'mdx-client-component' },
+        ],
+      },
+    };
+
+    const unused = validatePublicOptions(unusedRoot, {
+      types: fixtureTypes,
+      registry: unusedRegistry,
+      allowedOwed: fixtureAllowedOwed,
+    });
+
+    expect(unused.errors.some((error) => error.includes('does not set splitRoutes: true'))).toBe(true);
+    expect(unused.errors.some((error) => error.includes('does not set frontmatter field "metaTitle"'))).toBe(true);
+    expect(unused.errors.some((error) => error.includes('renders none of mdx.clientComponents'))).toBe(true);
+  });
+
+  it('fails when either the French or English documentation omits the live example link in prose @allure.label.tag:docs', async () => {
+    const missingEnRoot = await createFixture({
+      'examples/next/content/pages/en/docs/configuration.mdx': `---
+title: 'Configuration'
+---
+
+## Routes
+
+Code block links do not count:
+
+\`\`\`md
+See [blog](/en/blog)
+\`\`\`
+
+Image links do not count: ![cover](/en/blog)`,
+    });
+
+    const missingEn = validatePublicOptions(missingEnRoot, {
+      types: fixtureTypes,
+      registry: fixtureRegistry,
+      allowedOwed: fixtureAllowedOwed,
+    });
+
+    expect(missingEn.errors).toEqual([
+      'SampleConfig.splitRoutes: en/docs/configuration.mdx must link to live example "/en/blog".',
+    ]);
+
+    const missingFrRoot = await createFixture({
+      'examples/next/content/pages/docs/configuration.mdx': `---
+title: 'Configuration'
+---
+
+## Routes
+
+Aucun lien.`,
+    });
+
+    const missingFr = validatePublicOptions(missingFrRoot, {
+      types: fixtureTypes,
+      registry: fixtureRegistry,
+      allowedOwed: fixtureAllowedOwed,
+    });
+
+    expect(missingFr.errors).toEqual([
+      'SampleConfig.splitRoutes: docs/configuration.mdx must link to live example "/blog".',
+    ]);
+  });
+
+  it('fails when a new option is added to the owed list or an owed option stays after being shown @allure.label.tag:docs', async () => {
+    const addedToOwedRoot = await createFixture({
+      'packages/core/src/config.ts': `export interface SampleConfig {
+  readonly splitRoutes: boolean;
+  readonly output?: string;
+  readonly urls?: Record<string, unknown>;
+  readonly search?: Record<string, unknown>;
+  readonly extra?: boolean;
+}`,
+    });
+
+    const addedToOwed = validatePublicOptions(addedToOwedRoot, {
+      types: fixtureTypes,
+      registry: {
+        ...fixtureRegistry,
+        'SampleConfig.extra': {
+          kind: 'owed',
+          reason: 'Trying to defer a new option.',
+          probe: { kind: 'config-property', file: 'figatellultimate', property: 'extra' },
+        },
+      },
+      allowedOwed: fixtureAllowedOwed,
+    });
+
+    expect(addedToOwed.errors).toEqual([
+      "SampleConfig.extra: cannot be added to the owed list. Show it on examples/next and link it from both languages' docs instead.",
+    ]);
+
+    // Both owed probes now turn true: `urls` was added to config and `search` gained bilingual doc links.
+    const staleOwedRoot = await createFixture({
+      'examples/next/figatellultimate.config.ts': `export default defineConfig({
+  splitRoutes: true,
+  urls: { trailingSlash: 'never' },
+  search: {},
+  mdx: { clientComponents: { DemoWidget: './components/demo' } },
+});`,
+      'examples/next/content/pages/docs/search.mdx': `---
+title: 'Recherche'
+---
+
+Essayez la recherche sur le [blog](/blog).`,
+      'examples/next/content/pages/en/docs/search.mdx': `---
+title: 'Search'
+---
+
+Try search on the [blog](/en/blog).`,
+    });
+
+    const staleOwed = validatePublicOptions(staleOwedRoot, {
+      types: fixtureTypes,
+      registry: fixtureRegistry,
+      allowedOwed: fixtureAllowedOwed,
+    });
+
+    expect(staleOwed.errors.some((error) => error.includes('SampleConfig.urls: still listed as owed'))).toBe(true);
+    expect(staleOwed.errors.some((error) => error.includes('SampleConfig.search: still listed as owed'))).toBe(true);
+
+    // Frontmatter and preset/collection probes also trip once exercised; tightening ratchet flags stale baseline keys.
+    const frontmatterAndCollectionRoot = await createFixture({
+      'packages/core/src/config.ts': `export interface SampleConfig {
+  readonly splitRoutes: boolean;
+  readonly canonical?: string;
+  readonly reserved?: readonly string[];
+  readonly route?: readonly string[];
+}`,
+      'examples/next/figatellultimate.config.ts': `export default defineConfig({
+  splitRoutes: true,
+  collections: { pages: pagesCollection({ reserved: ['custom'] }) },
+});`,
+      'examples/next/content/pages/index.mdx': `---
+title: 'Accueil'
+canonical: 'https://example.org/original'
+---`,
+      'examples/next/content/pages/docs/configuration.mdx': `---
+title: 'Configuration'
+---
+
+## Routes
+
+Voir le [blog](/blog) et la [campagne](/lp/launch-v1).`,
+      'examples/next/content/pages/en/docs/configuration.mdx': `---
+title: 'Configuration'
+---
+
+## Routes
+
+See the [blog](/en/blog) and the [campaign](/en/lp/launch-v1).`,
+    });
+
+    const probeRegistry: OptionRegistry = {
+      'SampleConfig.splitRoutes': {
+        kind: 'shown',
+        page: '/blog',
+        doc: 'configuration',
+        section: { fr: 'Routes', en: 'Routes' },
+        proofs: [{ kind: 'split-route', routeFile: 'app/[locale]/blog/[[...url]]/page.tsx' }],
+      },
+      'SampleConfig.canonical': {
+        kind: 'owed',
+        reason: 'No page sets canonical yet.',
+        probe: { kind: 'any-frontmatter-field', field: 'canonical' },
+      },
+      'SampleConfig.reserved': {
+        kind: 'owed',
+        reason: 'Not set on any collection yet.',
+        probe: { kind: 'preset-or-collection-property', property: 'reserved' },
+      },
+      'SampleConfig.route': {
+        kind: 'owed',
+        reason: 'Docs do not link to /lp/ yet.',
+        probe: { kind: 'doc-links-prefix', doc: 'configuration', prefix: '/lp/' },
+      },
+    };
+
+    const probeFailures = validatePublicOptions(frontmatterAndCollectionRoot, {
+      types: fixtureTypes,
+      registry: probeRegistry,
+      allowedOwed: ['SampleConfig.canonical', 'SampleConfig.reserved', 'SampleConfig.route', 'SampleConfig.removed'],
+    });
+
+    expect(probeFailures.errors.some((error) => error.includes('SampleConfig.canonical: still listed as owed'))).toBe(
+      true,
+    );
+    expect(probeFailures.errors.some((error) => error.includes('SampleConfig.reserved: still listed as owed'))).toBe(
+      true,
+    );
+    expect(probeFailures.errors.some((error) => error.includes('SampleConfig.route: still listed as owed'))).toBe(true);
+    expect(probeFailures.errors.some((error) => error.includes('SampleConfig.removed: no longer in owed'))).toBe(true);
+  });
+
+  it('requires unshowable options to state why in one non-empty line @allure.label.tag:docs', async () => {
+    const root = await createFixture({});
+
+    const blank = validatePublicOptions(root, {
+      types: fixtureTypes,
+      registry: { ...fixtureRegistry, 'SampleConfig.output': { kind: 'unshowable', reason: '   ' } },
+      allowedOwed: fixtureAllowedOwed,
+    });
+
+    expect(blank.errors).toEqual(['SampleConfig.output: unshowable option must state why in one non-empty line.']);
+
+    const multiLine = validatePublicOptions(root, {
+      types: fixtureTypes,
+      registry: {
+        ...fixtureRegistry,
+        'SampleConfig.output': { kind: 'unshowable', reason: 'First line.\nSecond line.' },
+      },
+      allowedOwed: fixtureAllowedOwed,
+    });
+
+    expect(multiLine.errors).toEqual(['SampleConfig.output: unshowable option must state why in one non-empty line.']);
+  });
+
+  it('asks for the live example in the issue-delivery skill and PR template @allure.label.tag:docs', () => {
+    const skill = readFileSync(join(ROOT, '.claude', 'skills', 'issue-delivery', 'SKILL.md'), 'utf8');
+    const template = readFileSync(join(ROOT, '.github', 'pull_request_template.md'), 'utf8');
+
+    expect(skill).toContain('live example');
+    expect(skill).toContain('examples/next');
+    expect(skill).toContain('Live example');
+    expect(template).toContain('## Live example');
+    expect(template).toMatch(/-\s+\*\*Page:\*\*/);
+  });
 });
