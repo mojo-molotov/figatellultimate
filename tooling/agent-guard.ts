@@ -59,6 +59,7 @@
 import { spawnSync } from 'node:child_process';
 import {
   appendFileSync,
+  chmodSync,
   closeSync,
   existsSync,
   futimesSync,
@@ -717,7 +718,10 @@ const journalOf = (flag: string): string => `${flag}.log`;
 /** Adds a line to the journal, dated, that the user alone can read. */
 function note(flag: string, line: Readonly<Record<string, string>>): void {
   try {
-    appendFileSync(journalOf(flag), `${JSON.stringify({ at: new Date().toISOString(), ...line })}\n`, { mode: 0o600 });
+    const journal = journalOf(flag);
+
+    appendFileSync(journal, `${JSON.stringify({ at: new Date().toISOString(), ...line })}\n`, { mode: 0o600 });
+    chmodSync(journal, 0o600);
   } catch {
     // What was decided stands, whether it could be kept or not.
   }

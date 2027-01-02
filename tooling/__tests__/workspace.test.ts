@@ -223,6 +223,7 @@ function uncalledToolingModules(): string[] {
   const files = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
     cwd: ROOT,
     encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
   })
     .split('\0')
     .filter((path) => path !== '' && !path.endsWith('/') && existsSync(join(ROOT, path)));
