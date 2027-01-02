@@ -278,6 +278,8 @@ describe('collectSessionStart and formatSessionStart', () => {
 
     expect(clean.snapshot?.closedWithOpenBoxes).toEqual([]);
     expect(clean.message).not.toContain('Closed issues with open boxes');
-    expect(writes).toEqual([{ path: '/repo/.git/session-start-issue-audit.txt', content: '2026-12-25T19:00:00.000Z' }]);
+    expect(writes).toEqual([
+      { path: join('/repo', '.git', 'session-start-issue-audit.txt'), content: '2026-12-25T19:00:00.000Z' },
+    ]);
   });
 });
