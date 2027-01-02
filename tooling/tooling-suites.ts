@@ -93,6 +93,7 @@ export const TOOLING_SUITES: Readonly<Record<string, readonly string[]>> = {
     'tooling/boundaries/__tests__/browser-tests.test.ts',
     'tooling/boundaries/__tests__/environment.test.ts',
     'tooling/release/__tests__/announce.test.ts',
+    'tooling/release/__tests__/github-releases.test.ts',
     'tooling/release/__tests__/verify-published.test.ts',
   ],
   github: [
