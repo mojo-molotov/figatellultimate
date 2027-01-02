@@ -38,12 +38,11 @@ Sizes are gzip, in kB, of a production build of `examples/next`. Compare only fi
 - redo: give a fresh session one question a note answers, with and without `.ai/wiki`, by hand; compare the answer first, then the tokens.
 - stale when: that trial is done, or four weeks pass without a note used.
 
-## Published reports weigh 603.8 MB raw; CI and Lighthouse drive the Pages limit, not Gitflow
-- date: 2026-12-25
-- evidence: 15 `origin/reports/*` branches total 603.77 MB (575.80 MiB, 51,364 files) vs `PAGES_MAX_BYTES` 900 MB and GitHub Pages' 1 GB limit (`sizesOf` for gzip/Brotli q3): `ci` 306.23 MB (50.7%; `history` 79.50 MB, `test-results` 121.66 MB, `widgets` 70.10 MB, `_history/*.jsonl.gz` 11.55 MB), `lighthouse` 131.30 MB (21.7%; run 61 `.report.json` 20.46 MB drops 44.8% without `fullPageScreenshot`, 70.4% without any screenshots), `macos` 69.76 MB (11.6%), `benchmarks` 42.48 MB (7.0%; 20 profiles 35.84 MB raw, 2.16 MB gzip, 1.78 MB Brotli q3). `gitflow` is 1.37 MB (0.2%); minifying `dashboardData()` cuts all `data.json` 4.45 to 3.64 MB (-18.3%; `gitflow` 549 to 350 KB, -36.3%).
-- consequence: `dev` grew from 175 test files (2026-12-02) to 348 (2026-12-24), +55.8/wk avg (+75.0/wk recent): `ci` + `macos` add 60.2-81.0 MB/wk raw, reaching 900 MB around 2027-01-19 to 2027-01-28. Orphan-pushed branches keep GitHub at 192.13 MiB, while unpruned local packs can pass 16 GiB.
-- redo: `git ls-tree -r -l origin/reports/<family>` and `sizesOf` (`tooling/sizes.ts`).
-- stale when: Lighthouse strips JSON screenshots, `ci` changes `historyLimit` or matrix output, or `dashboardData()` minifies.
+## The new Ocarina report accounted for 81.7% of the net increase in Pages storage
+- date: 2027-01-02
+- evidence: [Deployment budgets and per-report growth](../../docs/operations/report-storage.md). The assembled site rose from 500.3 to 579.6 MB in 6.76 days. Ocarina added 64.8 MB, CI grew 20 MB and Lighthouse shrank 15 MB. The measured 82.14 MB/week falls to 15.02 MB/week if Ocarina stays flat. Earlier 2026-12-25 snapshot: 603.77 MB across 15 branches; CI used 306.23 MB (history 79.50, test results 121.66, widgets 70.10, compressed history 11.55); Lighthouse run 61 JSON fell 44.8% without fullPageScreenshot and 70.4% without screenshots; benchmark profiles fell from 35.84 MB raw to 2.16 MB gzip or 1.78 MB Brotli q3 with tooling/sizes.ts; minifying dashboardData() took combined data.json from 4.45 to 3.64 MB.
+- redo: compare the raw site budgets from two successful reports-site.yml runs. Orphan branch tips lose earlier measurements. The [December 25 analysis](https://github.com/mojo-molotov/figatellultimate/issues/1113#issuecomment-8055554880) predates the smaller CI report and records the compression trials.
+- stale when: report retention, compression or family membership changes.
 
 ## Markdown diagnostics agreed with the parser on 1,000 generated inline examples
 - date: 2026-12-27
