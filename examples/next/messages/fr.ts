@@ -500,7 +500,7 @@ export const journey = {
           },
           {
             mood: 'grinning',
-            text: 'Le jour où vous changez d’avis, tout le site change avec vous.',
+            text: 'Un bonus pour la fin\u00a0: dans un bloc de code, le nom du fichier en haut, et la ligne qui compte en couleur.',
           },
         ],
       },
@@ -521,7 +521,7 @@ export const journey = {
           },
           {
             mood: 'grinning',
-            text: 'Vous choisissez les couleurs. La mise en page s’occupe des écrans.',
+            text: 'Une surprise pour vos lecteurs\u00a0: ils s’abonnent, et chaque nouvel article arrive dans leur lecteur de flux.',
           },
         ],
       },
@@ -542,7 +542,7 @@ export const journey = {
           },
           {
             mood: 'smug',
-            text: 'Il le choisit une fois. Son navigateur s’en souvient sur toutes les pages.',
+            text: 'Un lien qui ne mène plus nulle part\u00a0? Le build vous le montre. Tenez, un petit plus.',
           },
         ],
       },
@@ -563,7 +563,7 @@ export const journey = {
           },
           {
             mood: 'grinning',
-            text: 'Choisissez une mise en page, puis des couleurs. Elles vont toutes ensemble.',
+            text: 'En prime, la liste de vos pages et de leurs traductions part vers les moteurs, à chaque build.',
           },
         ],
       },
@@ -584,7 +584,7 @@ export const journey = {
           },
           {
             mood: 'winking',
-            text: 'Une partie ne vous plaît pas du tout\u00a0? Mettez votre composant à la place.',
+            text: 'Un titre oublié\u00a0? Le build s’arrête, et la version en ligne reste en place. C’est ma carte bonus.',
           },
         ],
       },
@@ -605,7 +605,7 @@ export const journey = {
           },
           {
             mood: 'grinning',
-            text: 'Donnez-leur les couleurs du thème, et ils ont l’air d’avoir toujours été là.',
+            text: 'Pour la route\u00a0: les assistants IA lisent vos pages en Markdown, sans le menu ni le décor.',
           },
         ],
       },
@@ -626,7 +626,7 @@ export const journey = {
           },
           {
             mood: 'grinning',
-            text: 'Votre site a de l’allure avant même le premier clic.',
+            text: 'Le partage, c’est fait. En cadeau, ce que les moteurs de recherche gardent de chaque page.',
           },
         ],
       },
