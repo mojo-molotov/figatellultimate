@@ -2,6 +2,21 @@
 
 Policies and operational runbooks for versioning, deprecating, rolling back, and recovering npm releases of figatellultimate's 18 public packages (`packages/dismiss` is private and bundled).
 
+## Pre-release audit decision
+
+Before considering or starting a release, the maintainer decides whether to run a repository audit first (`.claude/skills/repo-audit/SKILL.md`). Running `repo-audit` is always a **maintainer decision**, never an automated CI agent job (no coding agent or LLM runs in CI).
+
+| Audit level | When to choose it |
+| --- | --- |
+| **None (skip)** | Narrow patch release (targeted bug fix, single-area documentation or maintenance change, or routine dependency update) with no breaking changes, no public contract or workflow changes, and green `pnpm check` plus release rehearsal. |
+| **Partial (`repo-audit`, selected sides)** | Release touches a few bounded areas (for example public APIs and READMEs, workflows and supply chain, or test and example flows) without a broad cross-cutting refactor; audit only the matching sides from `repo-audit`. |
+| **Full (`repo-audit`, all sides)** | First public release (`0.0.0` to `0.1.0` or `1.0.0`), breaking release (`minor` pre-1.0 or `major`), wide cross-cutting changes across multiple packages, CLI, scaffolding, or workflows, or a long gap since the previous audit. |
+
+Record the decision before release in the **Version Packages pull request description** (or the release tracking comment before approving the `npm` environment):
+
+- **None:** state `Pre-release audit: none`, the skip reason, and the candidate commit SHA.
+- **Partial or full:** state `Pre-release audit: partial (<sides>)` or `full`, the audited commit SHA, and whether all blocking findings are resolved or tracked. Keep the local `.tmp/audit/<YYYY-MM-DD>.md` report reference in the maintainer's local pre-release summary rather than relying on gitignored files as standalone GitHub evidence.
+
 ## Acceptance testing before publication
 
 Keep using the [release workflow](../../.github/workflows/release.yml) in `rehearse` mode to test packed candidates without publishing. For feedback from testers without npm publishing access, share the reviewed candidate tarballs through an approved channel. Record the version and checksum of each file tested so the maintainer can compare them with the release artifacts.
