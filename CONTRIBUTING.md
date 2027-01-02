@@ -38,6 +38,21 @@ git config --add remote.origin.fetch '^refs/heads/reports/*'
 
 [`CLAUDE.md`](CLAUDE.md) holds the project's rules, with task guides in `.claude/skills/` and path-scoped rules in `.claude/rules/`. Which package may import which is written in [`tooling/boundaries/roles.ts`](tooling/boundaries/roles.ts). The [published reports](https://mojo-molotov.github.io/figatellultimate/) show the state of `dev`.
 
+## Clean up after local tests
+
+Stop test runners and watchers first. From the repository root, preview the ignored files Git would remove.
+
+```sh
+git clean -ndX -- allure-results/ allure-report/ coverage/ tooling/.tmp/ 'packages/*/.tmp/' 'packages/*/coverage/'
+```
+
+- `allure-results/` holds raw results and attachments from CI or runs with `ALLURE=1`. `allure-report/` holds the rendered report. Keep either if you still need that run. The command leaves `history.jsonl` in place.
+- Root and package `coverage/` folders hold generated coverage data. Tests under `tooling/` and individual packages create temporary projects in their own `.tmp/` folders. Interrupted runs can leave those projects behind.
+
+Inspect the contents of each listed directory. To remove the listed files, repeat the command with `-fdX` in place of `-ndX`. Omit any path you want to keep.
+
+**Check the root `.tmp/` separately.** It can hold the only copies of task notes and backups (`todo-notes/`, `todo-copies/`), review records, audit evidence and unfinished work. Inspect hidden files too. Copy anything you still need outside the repository and verify the copies. Git cannot restore ignored files. Only when everything left is disposable, preview with `git clean -ndX -- .tmp/` and remove it with `git clean -fdX -- .tmp/`.
+
 ## Working with an AI agent
 
 Any tool is welcome, and none is required. The same rules apply to all: [AGENTS.md](AGENTS.md) leads there, and [a table](.claude/skills/agent-code-review/references/tools.md) says what each tool reads by itself.
