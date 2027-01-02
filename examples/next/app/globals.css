@@ -16,6 +16,7 @@
 @import '@figatellultimate/themes/palette-maquis.css';
 @import '@figatellultimate/themes/tailwind.css';
 @import 'tailwindcss/utilities.css' layer(utilities);
+@source inline("sr-only");
 
 /* Move the light clockwise, one second per side. */
 @keyframes cta-light {

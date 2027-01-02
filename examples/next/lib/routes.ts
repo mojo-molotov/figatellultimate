@@ -3,7 +3,7 @@
  * the generated `siteManifest` (`#figatellultimate/site`). Contains zero React, `next/link`, `next/image` or client
  * code so every Next.js 16 Route Handler (`route.ts`, `robots.ts`) can import it safely.
  */
-import { llmsMarkdownOf } from '@figatellultimate/content-collections/llms';
+import { llmsMarkdownOf, remarkCitations } from '@figatellultimate/content-collections/llms';
 import {
   createNextArchiveBatches,
   createNextBlogRoutes,
@@ -14,6 +14,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 
 import { siteManifest } from '#figatellultimate/site';
 
+import bibliography from '../bibliography.json' with { type: 'json' };
 import { compiledFor } from '../i18n/precompiled';
 import { site } from '../site';
 import { agentCatalog } from './agents';
@@ -28,7 +29,11 @@ export const siteCore = createNextSiteCore(siteManifest, {
     getLocale,
     compileFor: compiledFor,
   },
-  toMarkdown: (body, options) => llmsMarkdownOf(body, { ...options, remarkPlugins: [remarkFileTrees, remarkPrompts] }),
+  toMarkdown: (body, options) =>
+    llmsMarkdownOf(body, {
+      ...options,
+      remarkPlugins: [remarkFileTrees, remarkPrompts, [remarkCitations, bibliography]],
+    }),
   agents: { catalog: agentCatalog },
 });
 
