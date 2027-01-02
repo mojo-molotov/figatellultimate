@@ -71,6 +71,12 @@ const FIGATELLU_FACES: Readonly<Record<string, readonly [number, number]>> = {
   surprised: [50, 36],
 };
 
+/** The browser plays the first `<source>` it supports: the modern encode (AV1 + Opus) first, then H.264 + AAC. */
+const CLIP_SOURCES = [
+  { suffix: '-av1', type: 'video/mp4; codecs="av01.0.00M.08, opus"' },
+  { suffix: '', type: 'video/mp4; codecs="avc1.4D400D, mp4a.40.2"' },
+] as const;
+
 type TvMode = 'standby' | 'intro' | 'static' | 'playing';
 
 /** Localized copy rendered by `<HomeHeroTv>`. */
@@ -81,6 +87,8 @@ export interface HomeHeroTvCopy {
   readonly advert: string;
   /** At the bottom of the clip, which has no button to skip it. */
   readonly advertNote: string;
+  /** Which ad runs, by file name in `public/video` (without extension): one per language. */
+  readonly clip: 'morsay' | 'billy-mays';
   readonly nextHint: string;
   readonly closeLabel: string;
   readonly lines: readonly [DialogueBeat, ...DialogueBeat[]];
@@ -265,7 +273,8 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
     setMode('intro');
 
     // Keep audible playback in the click gesture, including on iOS. Never fetch the clip on page load.
-    video.src = '/video/morsay.mp4';
+    // The same element plays every time: start over, not where the last run was cut.
+    video.currentTime = 0;
     void video.play().catch(() => {
       // Paused by a hidden tab before it started: it plays on return.
       if (!document.hidden) finishIntro();
@@ -593,8 +602,17 @@ export function HomeHeroTv({ copy }: { readonly copy: HomeHeroTvCopy }): ReactNo
             disableRemotePlayback
             tabIndex={-1}
             onEnded={finishIntro}
-            onError={finishIntro}
-          />
+          >
+            {/* `error` does not bubble from a `<source>`, and only the last one failing means no clip can play. */}
+            {CLIP_SOURCES.map(({ suffix, type }, index) => (
+              <source
+                key={suffix}
+                src={`/video/${copy.clip}${suffix}.mp4`}
+                type={type}
+                onError={index === CLIP_SOURCES.length - 1 ? finishIntro : undefined}
+              />
+            ))}
+          </video>
           {slowing && !reducedMotion ? <canvas ref={tapeRef} data-slot="hero-tv-tape" aria-hidden="true" /> : null}
           {!reducedMotion && (mode === 'intro' || mode === 'static') ? <TvStaticSnow /> : null}
 
