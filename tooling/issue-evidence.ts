@@ -22,7 +22,7 @@ import { parseArgs } from 'node:util';
 import * as v from 'valibot';
 
 import { creditedHandles, externalHandles } from './contributor-credit.ts';
-import { checkDoneWhenEvidence, extractDoneWhenCriteria } from './evidence-check.ts';
+import { checkDoneWhenEvidence, classifyDoneWhenCriteria, extractDoneWhenCriteria } from './evidence-check.ts';
 import { read, runGh, type Gh } from './train.ts';
 
 const target = v.object({
@@ -75,11 +75,30 @@ export function evidenceMarkdown(review: Review, input: unknown) {
   }
 
   const rows = proof.items.map((row, index) => ({ index, evidence: row.verified ? row.evidence.trim() : '' }));
+  const classifications = classifyDoneWhenCriteria(review.body);
   const result = checkDoneWhenEvidence(review.body, rows);
   const verified: string[] = [];
   const pending: string[] = [];
 
   for (const [index, row] of proof.items.entries()) {
+    const box = classifications[index];
+
+    if (box?.state === 'refused') {
+      pending.push(`- ${row.criterion} **(refused)**: Cannot be checked and struck through at once`);
+      continue;
+    }
+
+    if (box?.state === 'moved' || box?.state === 'declined') {
+      const detail =
+        row.evidence.trim() ||
+        (box.state === 'moved' && box.movedTo !== undefined
+          ? `moved to #${String(box.movedTo)}: ${box.reason ?? ''}`
+          : `declined: ${box.reason ?? ''}`);
+
+      verified.push(`- ${row.criterion} **(${box.state})**: ${detail}`);
+      continue;
+    }
+
     const line = `- ${row.criterion} **(${row.kind})**: ${row.evidence.trim() || 'Evidence required'}`;
 
     if (rows[index]?.evidence) verified.push(line);

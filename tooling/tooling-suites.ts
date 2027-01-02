@@ -54,6 +54,7 @@ export const TOOLING_SUITES: Readonly<Record<string, readonly string[]>> = {
     'tooling/__tests__/history-recovery.test.ts',
     'tooling/__tests__/issue-audit.test.ts',
     'tooling/__tests__/issue-readiness.test.ts',
+    'tooling/__tests__/issue-settle.test.ts',
     'tooling/__tests__/issue-template-review.test.ts',
     'tooling/__tests__/license-check.test.ts',
     'tooling/__tests__/licenses.test.ts',

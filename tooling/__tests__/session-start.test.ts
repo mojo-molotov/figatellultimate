@@ -23,8 +23,13 @@ describe('collectSessionStart and formatSessionStart', () => {
 
         if (command === 'git' && args[0] === 'rev-list') return { status: 0, stdout: '0\t0\n', stderr: '' };
 
+        if (command === 'git' && args[0] === 'rev-parse' && args.includes('--git-common-dir'))
+          return { status: 0, stdout: '/repo/.git\n', stderr: '' };
+
         if (command === 'git' && args[0] === 'worktree')
           return { status: 0, stdout: 'worktree /repo\nHEAD 1234\n', stderr: '' };
+
+        if (command === 'gh' && args[0] === 'api') return { status: 0, stdout: '', stderr: '' };
 
         if (command === 'gh')
           return {
@@ -187,5 +192,94 @@ describe('collectSessionStart and formatSessionStart', () => {
     const skillText = readFileSync(join(ROOT, '.claude', 'skills', 'skill-review', 'SKILL.md'), 'utf8');
 
     expect(skillText).toContain('pnpm session:start');
+  });
+
+  it('prints one line naming issues closed since the last look that still have open or refused boxes', () => {
+    const writes: { path: string; content: string }[] = [];
+    const lastLook = '2026-12-25T10:00:00.000Z';
+
+    const closedPayload = [
+      // Closed before last look: ignored.
+      JSON.stringify({
+        number: 10,
+        body: '## Done when\n- [ ] Older box\n',
+        closedAt: '2026-12-24T10:00:00.000Z',
+        stateReason: 'completed',
+      }),
+      // Closed since last look, all settled (met + moved + declined): ignored.
+      JSON.stringify({
+        number: 11,
+        body: '## Done when\n- [x] Done\n- [ ] ~~Split~~ moved to #15: split\n- [ ] ~~Skip~~ declined: out of scope\n',
+        closedAt: '2026-12-25T12:00:00.000Z',
+        stateReason: 'completed',
+      }),
+      // Closed as not_planned: ignored.
+      JSON.stringify({
+        number: 12,
+        body: '## Done when\n- [ ] Skipped\n',
+        closedAt: '2026-12-25T13:00:00.000Z',
+        stateReason: 'not_planned',
+      }),
+      // Closed since last look with an open box and a refused box: warned!
+      JSON.stringify({
+        number: 14,
+        body: '## Done when\n- [ ] Left open\n- [x] ~~Bad box~~\n',
+        closedAt: '2026-12-25T14:00:00.000Z',
+        stateReason: 'completed',
+      }),
+    ].join('\n');
+
+    const warned = collectSessionStart(
+      fakeDeps({
+        exists: (path) => path.endsWith('session-start-issue-audit.txt'),
+        readText: () => lastLook,
+        writeText: (path, content) => {
+          writes.push({ path, content });
+        },
+        run: (command, args) => {
+          if (command === 'gh' && args[0] === 'api') return { status: 0, stdout: closedPayload, stderr: '' };
+
+          return fakeDeps().run(command, args);
+        },
+      }),
+    );
+
+    expect(warned.exitCode).toBe(0);
+    expect(warned.snapshot?.closedWithOpenBoxes).toEqual([{ number: 14, openCount: 2 }]);
+    expect(warned.message).toContain('Closed issues with open boxes: #14 (2) (run pnpm issue:audit)');
+    // Does not advance the stamp while unsettled issues remain.
+    expect(writes).toEqual([]);
+
+    // Once clean, no warning line is printed and the last-look stamp advances.
+    const clean = collectSessionStart(
+      fakeDeps({
+        exists: (path) => path.endsWith('session-start-issue-audit.txt'),
+        readText: () => lastLook,
+        writeText: (path, content) => {
+          writes.push({ path, content });
+        },
+        run: (command, args) => {
+          if (command === 'gh' && args[0] === 'api')
+            return {
+              status: 0,
+              stdout: JSON.stringify({
+                number: 14,
+                body: '## Done when\n- [x] Done\n- [ ] ~~Split~~ moved to #15: split\n',
+                closedAt: '2026-12-25T14:00:00.000Z',
+                stateReason: 'completed',
+              }),
+              stderr: '',
+            };
+
+          return fakeDeps().run(command, args);
+        },
+      }),
+    );
+
+    expect(clean.snapshot?.closedWithOpenBoxes).toEqual([]);
+    expect(clean.message).not.toContain('Closed issues with open boxes');
+    expect(writes).toEqual([
+      { path: join('/repo', '.git', 'session-start-issue-audit.txt'), content: '2026-12-25T19:00:00.000Z' },
+    ]);
   });
 });

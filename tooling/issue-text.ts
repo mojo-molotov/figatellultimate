@@ -38,7 +38,10 @@ export function withoutIssueComments(body: string): string {
     const at = lines.reduce((sum, line) => sum + line.length + 1, before.at(-1)?.length ?? 0);
     const end = text.indexOf('-->', at + 4);
 
-    text = `${text.slice(0, at)} ${end === -1 ? '' : text.slice(end + 3)}`;
+    const removed = end === -1 ? text.slice(at) : text.slice(at, end + 3);
+    const newlines = removed.replace(/[^\n]/g, '');
+
+    text = `${text.slice(0, at)} ${newlines}${end === -1 ? '' : text.slice(end + 3)}`;
   }
 }
 

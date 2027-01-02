@@ -87,12 +87,22 @@ Guard every finding that could recur with a test, rule or skill as the gitflow s
 
 ## Keep the boxes up to date
 
-The `Done when` boxes are part of the state of an issue, so they live on GitHub and follow the work.
+The `Done when` boxes are part of the state of an issue, so they live on GitHub and follow the work. One reading (`tooling/evidence-check.ts`), shared by `tooling/issue-evidence.ts`, `tooling/issue-audit.ts`, and `tooling/train-merge.ts`, separates the six states of an issue's own `Done when` boxes:
+
+| The box | State |
+| --- | --- |
+| `- [x] text` | settled: met, with its proof in a comment |
+| `- [ ] ~~text~~ moved to #<n>: why` | settled: another issue has it (existing issue, neither a pull request nor this issue) |
+| `- [ ] ~~text~~ declined: why` | settled: nobody will do it, and the reason is there |
+| `- [ ] text` | open |
+| `- [ ] ~~text~~` (without link and reason) | open |
+| `- [x] ~~text~~` | refused: cannot be met and given up at once |
 
 - **Tick a box when its evidence exists**, not when the issue closes. An issue closed with open boxes looks the same as one whose work was never checked.
 - **Every tick has a comment**: what was done, why the box counts, and the proof anyone can check (pull request, commit SHA, command and result, file and lines). Several boxes can be ticked in one pass with one recap comment that gives each box its own proof.
+- **Create the follow-up issue when the first one closes, not later.** When a box is not met, leave it unticked, strike it through whole, and run `pnpm issue:settle <n> <box> --move "<title>" --why "<reason>"` (or `--decline "<reason>"`). A box met in part is struck through whole, and the new issue asks only for what is missing and says what already exists. `tooling/train-merge.ts` reads every issue the train closes live (and under `--check`) and refuses the merge if any box is open, refused, or unreadable.
 - **A box that cannot be met as written is amended in the open** (see above), never ticked to make the list look finished.
-- **Close only when every box is ticked with its comment**, or amended or declined with a reason, the [boxes in its comments](#boxes-in-comments) included. Closing as not planned says why the open boxes stay open.
+- **Close only when every box is settled** (`met` with its comment, `moved to #<n>: why`, or `declined: why`), the [boxes in its comments](#boxes-in-comments) included. Closing as not planned says why the open boxes stay open.
 - **Comments stand alone.** Cite things any reader can open; never a local file only you have (a personal task list, `.tmp/`).
 
 ## Boxes in comments

@@ -24,6 +24,7 @@
     "skill:eval": "node tooling/skill-eval.ts",
     "issue:audit": "node tooling/issue-audit.ts",
     "issue:evidence": "node tooling/issue-evidence.ts",
+    "issue:settle": "node tooling/issue-settle.ts",
     "project:audit": "node tooling/project-audit.ts",
     "claim": "node tooling/claim.ts",
     "project:move": "node tooling/project-move.ts",
