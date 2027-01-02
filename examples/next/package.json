@@ -19,7 +19,7 @@
     "example:favicons": "node ../../tooling/generate-favicons.mts --source app/icon.svg --out-dir public/icons --apple-icon app/apple-icon.png"
   },
   "dependencies": {
-    "@content-collections/core": "0.15.5",
+    "@content-collections/core": "0.15.6",
     "@content-collections/mdx": "0.2.2",
     "@figatellultimate/cli": "workspace:*",
     "@figatellultimate/content-collections": "workspace:*",
@@ -41,7 +41,7 @@
     "@wrksz/themes": "2.1.2",
     "icu-minify": "4.15.3",
     "next": "16.4.6",
-    "next-intl": "4.17.1",
+    "next-intl": "4.17.5",
     "radix-ui": "1.9.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",

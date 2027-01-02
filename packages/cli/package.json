@@ -81,7 +81,7 @@
     "role": "tooling"
   },
   "devDependencies": {
-    "@content-collections/core": "0.15.5",
+    "@content-collections/core": "0.15.6",
     "@figatellultimate/content-collections": "workspace:*",
     "@figatellultimate/use-intl": "workspace:*",
     "cli-testing-library": "4.0.0",
