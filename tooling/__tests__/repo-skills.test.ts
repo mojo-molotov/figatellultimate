@@ -69,6 +69,32 @@ const files = new Set(
 );
 
 describe('the repository’s skills', () => {
+  it('keep GitHub evidence readable without local files @allure.label.tag:docs', () => {
+    // Only exempt the rule's own examples. A citation beside the rule still counts.
+    const rule =
+      /\bnever cite (?:gitignored or )?local-only files\s*\(`TODO\.md`, `\.tmp\/`, machine(?:-local)? paths\)/i;
+
+    const citesLocalFile = (text: string) => /\bTODO\.md\b|\.tmp\//i.test(text.replace(rule, ''));
+
+    for (const path of ['CLAUDE.md', '.claude/skills/experiments/SKILL.md']) {
+      const guidance = readFileSync(join(ROOT, path), 'utf8');
+
+      const instruction = guidance
+        .split('\n')
+        .find((line) => /\b(?:issues?|PRs?|comments?)\b/i.test(line) && rule.test(line));
+
+      expect(instruction, path).toBeDefined();
+      expect(citesLocalFile(instruction ?? ''), path).toBe(false);
+    }
+
+    const explanation = 'Never cite local-only files (`TODO.md`, `.tmp/`, machine paths) on GitHub.';
+
+    expect(citesLocalFile(explanation)).toBe(false);
+    expect(citesLocalFile('See `TODO.md` for the decision.')).toBe(true);
+    expect(citesLocalFile('Logs are in [the report](.tmp/run.log).')).toBe(true);
+    expect(citesLocalFile(explanation + '\nSee /work/.tmp/result.')).toBe(true);
+  });
+
   it('previews issue evidence in an initialized directory before either public write @allure.label.tag:docs', () => {
     const guide = readFileSync(join(SKILLS, 'issue-delivery', 'SKILL.md'), 'utf8');
     const start = guide.indexOf('## Verify the change');
