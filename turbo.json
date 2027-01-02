@@ -186,6 +186,7 @@
         ".github/dependabot.yml",
         "examples/next/{package.json,vercel.json}",
         "package.json",
+        "packages/core/src/content/code.ts",
         "tooling/**"
       ]
     },

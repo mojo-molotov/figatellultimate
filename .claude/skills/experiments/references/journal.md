@@ -2,6 +2,12 @@
 
 The newest first. An entry holds the question, the prediction as written before the trial, the result with its figures and the command that gives them, the verdict, and what changed because of it. Ten lines at most.
 
+## 2027-01-02: does blocking train merges on unsettled boxes stop dishonest closes?
+
+- **Predicted** (`exp-honest-close`, #1591): when `tooling/train-merge.ts` refuses any train whose closing issues hold open or refused `Done when` boxes, no issue closes with an unsettled box and settling them takes under 5 minutes per train. Cap: 15 trains that close an issue or 2027-03-31, whichever comes first. Disproved if more than 1 in 5 trains waits over 15 minutes for this alone, or half of moved follow-up issues close as not planned.
+- **Baseline** (2026-12-30, #1205): 72 of 415 closed issues held 302 open boxes (275 met and unticked, 11 moved with their issue, 16 unmet: 10 moved to #1592 to #1598 and 6 declined).
+- **Verdict**: pending (0 of 15 closing trains observed since the block landed; update to `adopt`, `drop`, or `dig` at the cap).
+
 ## 2027-01-01: do sampled links reveal faults the browser scenarios miss?
 
 - **Predicted** [at least one reproducible reader fault](https://github.com/mojo-molotov/figatellultimate/issues/1622#issuecomment-8285951658) within 20 minutes or 120 draws on the production build at `cd7d9f870`.
