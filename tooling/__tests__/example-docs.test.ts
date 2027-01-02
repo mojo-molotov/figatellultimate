@@ -556,6 +556,8 @@ Code block links do not count:
 See [blog](/en/blog)
 \`\`\`
 
+Inline code links do not count: \`[blog](/en/blog)\`, \`\`[blog](/en/blog)\`\`, and \`<Link href="/en/blog">\`.
+
 Image links do not count: ![cover](/en/blog)`,
     });
 
@@ -718,6 +720,108 @@ See the [blog](/en/blog) and the [campaign](/en/lp/launch-v1).`,
     );
     expect(probeFailures.errors.some((error) => error.includes('SampleConfig.route: still listed as owed'))).toBe(true);
     expect(probeFailures.errors.some((error) => error.includes('SampleConfig.removed: no longer in owed'))).toBe(true);
+  });
+
+  it('fails when an owed doc probe references a missing or renamed doc section @allure.label.tag:docs', async () => {
+    const driftedSectionRoot = await createFixture({
+      'examples/next/content/pages/docs/search.mdx': `---
+title: 'Recherche'
+---
+
+## Recherche renommee
+
+Pas encore de lien.`,
+      'examples/next/content/pages/en/docs/search.mdx': `---
+title: 'Search'
+---
+
+## Renamed search
+
+No link yet.`,
+    });
+
+    const driftedSection = validatePublicOptions(driftedSectionRoot, {
+      types: fixtureTypes,
+      registry: {
+        ...fixtureRegistry,
+        'SampleConfig.search': {
+          kind: 'owed',
+          reason: 'Section heading check.',
+          probe: {
+            kind: 'doc-has-any-example-link',
+            doc: 'search',
+            section: { fr: 'Recherche', en: 'Search' },
+          },
+        },
+        'SampleConfig.urls': {
+          kind: 'owed',
+          reason: 'Missing doc check.',
+          probe: { kind: 'doc-links-prefix', doc: 'missing-doc', prefix: '/lp/' },
+        },
+      },
+      allowedOwed: fixtureAllowedOwed,
+    });
+
+    expect(
+      driftedSection.errors.some((error) =>
+        error.includes('SampleConfig.search: documentation page "docs/search.mdx" is missing section "## Recherche"'),
+      ),
+    ).toBe(true);
+    expect(
+      driftedSection.errors.some((error) =>
+        error.includes('SampleConfig.search: documentation page "en/docs/search.mdx" is missing section "## Search"'),
+      ),
+    ).toBe(true);
+    expect(
+      driftedSection.errors.some((error) =>
+        error.includes('SampleConfig.urls: documentation page "docs/missing-doc.mdx" does not exist'),
+      ),
+    ).toBe(true);
+  });
+
+  it('accepts French slugs starting with /en outside the /en/ locale prefix as live example links @allure.label.tag:docs', async () => {
+    const frenchEnSlugRoot = await createFixture({
+      'examples/next/content/pages/docs/search.mdx': `---
+title: 'Recherche'
+---
+
+Voir la page [entreprise](/entreprise).`,
+      'examples/next/content/pages/en/docs/search.mdx': `---
+title: 'Search'
+---
+
+See the [company](/en/entreprise) page.`,
+    });
+
+    const frenchEnSlug = validatePublicOptions(frenchEnSlugRoot, {
+      types: fixtureTypes,
+      registry: fixtureRegistry,
+      allowedOwed: fixtureAllowedOwed,
+    });
+
+    expect(frenchEnSlug.errors.some((error) => error.includes('SampleConfig.search: still listed as owed'))).toBe(true);
+
+    // An actual English route (/en or /en/blog) in French docs still does not count as a French live example link.
+    const englishInFrenchRoot = await createFixture({
+      'examples/next/content/pages/docs/search.mdx': `---
+title: 'Recherche'
+---
+
+Lien anglais [home](/en) et [blog](/en/blog).`,
+      'examples/next/content/pages/en/docs/search.mdx': `---
+title: 'Search'
+---
+
+See [blog](/en/blog).`,
+    });
+
+    const englishInFrench = validatePublicOptions(englishInFrenchRoot, {
+      types: fixtureTypes,
+      registry: fixtureRegistry,
+      allowedOwed: fixtureAllowedOwed,
+    });
+
+    expect(englishInFrench.errors).toEqual([]);
   });
 
   it('requires unshowable options to state why in one non-empty line @allure.label.tag:docs', async () => {

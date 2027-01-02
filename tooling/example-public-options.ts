@@ -16,8 +16,8 @@
  *     - Every `shown` entry carries concrete usage proofs (frontmatter fields, rendered MDX client components, split
  *       route files, taxonomy terms, unmounted bio files or folder structures) so renaming a page or dropping the
  *       option from it fails the check immediately.
- *     - Prose links are read outside fenced code blocks, and image syntax (`![...](...)`) is ignored so code snippets
- *       or screenshots never count as live links.
+ *     - Prose links are read outside fenced code blocks and inline code spans, and image syntax (`![...](...)`) is
+ *       ignored so code snippets or screenshots never count as live links.
  *     - `OWED_OPTIONS_BASELINE` acts as a strict ratchet: new options cannot be added to `owed`, and removing an option
  *       from `owed` requires removing it from the baseline too so it cannot regress later.
  *
@@ -28,6 +28,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import ts from 'typescript';
+
+import { withoutCode } from '../packages/core/src/content/code.ts';
 
 /** A public TypeScript interface whose properties must each be accounted for. */
 export interface PublicOptionType {
@@ -752,9 +754,9 @@ function extractH2Section(text: string, heading: string): string | undefined {
   return inSection ? captured.join('\n') : undefined;
 }
 
-/** Extracts prose link targets (Markdown links and JSX `href="..."`) outside fenced code blocks. */
+/** Extracts prose link targets (Markdown links and JSX `href="..."`) outside fenced code blocks and inline code spans. */
 function extractProseLinks(text: string): readonly string[] {
-  const prose = stripFencedCodeBlocks(stripFrontmatter(text));
+  const prose = withoutCode(stripFrontmatter(text), 'x');
   const links: string[] = [];
 
   for (const match of prose.matchAll(/(?<!!)\[[^\]]+\]\(([^)\s]+)(?:\s+[^)]*)?\)/g)) {
@@ -1151,7 +1153,9 @@ function isLiveExampleLink(href: string, locale: 'fr' | 'en'): boolean {
 
   const clean = stripQueryAndHash(href);
 
-  if (locale === 'fr') return clean !== '/docs' && !clean.startsWith('/docs/') && !clean.startsWith('/en');
+  if (locale === 'fr') {
+    return clean !== '/docs' && !clean.startsWith('/docs/') && clean !== '/en' && !clean.startsWith('/en/');
+  }
 
   return clean === '/en' || (clean.startsWith('/en/') && clean !== '/en/docs' && !clean.startsWith('/en/docs/'));
 }
@@ -1180,55 +1184,66 @@ function readDocScope(
   return { path: rel, text: scoped };
 }
 
-function probeOwedCompleted(workspace: ExampleWorkspace, probe: OwedCompletionProbe): string | undefined {
+interface OwedProbeResult {
+  readonly completed?: string;
+  readonly docErrors?: readonly string[];
+}
+
+function probeOwedCompleted(workspace: ExampleWorkspace, probe: OwedCompletionProbe): OwedProbeResult {
   switch (probe.kind) {
     case 'config-property': {
       const map = probe.file === 'figatellultimate' ? workspace.defineConfigProps : workspace.mdxTransformProps;
 
-      return map.has(probe.property) ? `${probe.file} config now sets "${probe.property}"` : undefined;
+      return map.has(probe.property) ? { completed: `${probe.file} config now sets "${probe.property}"` } : {};
     }
 
     case 'preset-or-collection-property':
       return workspace.collectionCallProps.has(probe.property)
-        ? `figatellultimate.config.ts now sets "${probe.property}"`
-        : undefined;
+        ? { completed: `figatellultimate.config.ts now sets "${probe.property}"` }
+        : {};
 
     case 'any-frontmatter-field':
       return workspace.allFrontmatterFields.has(probe.field)
-        ? `examples/next content now sets frontmatter field "${probe.field}"`
-        : undefined;
+        ? { completed: `examples/next content now sets frontmatter field "${probe.field}"` }
+        : {};
 
     case 'doc-has-any-example-link': {
       const fr = readDocScope(workspace, probe.doc, 'fr', probe.section);
       const en = readDocScope(workspace, probe.doc, 'en', probe.section);
+      const docErrors = [fr.error, en.error].filter((error): error is string => error !== undefined);
 
-      if (fr.text === undefined || en.text === undefined) return undefined;
+      if (docErrors.length > 0) return { docErrors };
+
+      if (fr.text === undefined || en.text === undefined) return {};
 
       const frLink = extractProseLinks(fr.text).find((href) => isLiveExampleLink(href, 'fr'));
       const enLink = extractProseLinks(en.text).find((href) => isLiveExampleLink(href, 'en'));
 
       if (frLink !== undefined && enLink !== undefined) {
-        return `${fr.path} (${frLink}) and ${en.path} (${enLink}) now link to a live example`;
+        return { completed: `${fr.path} (${frLink}) and ${en.path} (${enLink}) now link to a live example` };
       }
 
-      return undefined;
+      return {};
     }
 
     case 'doc-links-prefix': {
       const fr = readDocScope(workspace, probe.doc, 'fr');
       const en = readDocScope(workspace, probe.doc, 'en');
+      const docErrors = [fr.error, en.error].filter((error): error is string => error !== undefined);
 
-      if (fr.text === undefined || en.text === undefined) return undefined;
+      if (docErrors.length > 0) return { docErrors };
+
+      if (fr.text === undefined || en.text === undefined) return {};
 
       const enPrefix = englishUrlOf(probe.prefix);
       const frMatch = extractProseLinks(fr.text).find((href) => stripQueryAndHash(href).startsWith(probe.prefix));
       const enMatch = extractProseLinks(en.text).find((href) => stripQueryAndHash(href).startsWith(enPrefix));
 
       if (frMatch !== undefined && enMatch !== undefined) {
-        return `${fr.path} (${frMatch}) and ${en.path} (${enMatch}) now link to a matching live example`;
+        return { completed: `${fr.path} (${frMatch}) and ${en.path} (${enMatch}) now link to a matching live example` };
       }
 
-      return undefined;
+      return {};
     }
   }
 }
@@ -1293,11 +1308,15 @@ export function validatePublicOptions(root: string, options: ValidateOptions = {
         );
       }
 
-      const completed = probeOwedCompleted(workspace, entry.probe);
+      const probeResult = probeOwedCompleted(workspace, entry.probe);
 
-      if (completed !== undefined) {
+      for (const docError of probeResult.docErrors ?? []) {
+        errors.push(`${optionKey}: ${docError}.`);
+      }
+
+      if (probeResult.completed !== undefined) {
         errors.push(
-          `${optionKey}: still listed as owed, but is now shown (${completed}). Move it to kind: 'shown' and remove it from OWED_OPTIONS_BASELINE.`,
+          `${optionKey}: still listed as owed, but is now shown (${probeResult.completed}). Move it to kind: 'shown' and remove it from OWED_OPTIONS_BASELINE.`,
         );
       }
 

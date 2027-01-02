@@ -138,9 +138,13 @@ export function createMdxComponents<Extra extends Readonly<Record<string, unknow
 
   const linked = (children: ReactNode): ReactNode => withLinkedImages(children, overrides?.['img']);
 
-  /** A heading's content: a link to itself at a listed level with an id, its own children otherwise. */
-  const titled = (level: MdxHeadingLevel, { id, children }: ComponentProps<'h2'>): ReactNode =>
-    headingLinks.includes(level) && id !== undefined && id !== '' && !hasInteractiveDescendant(children) ? (
+  /** A heading's content: a link to itself at a listed level with a visible id, its own children otherwise. */
+  const titled = (level: MdxHeadingLevel, { id, className, children }: ComponentProps<'h2'>): ReactNode =>
+    headingLinks.includes(level) &&
+    id !== undefined &&
+    id !== '' &&
+    className?.split(/\s+/).includes('sr-only') !== true &&
+    !hasInteractiveDescendant(children) ? (
       <a data-slot="mdx-a" href={`#${id}`}>
         {linked(children)}
       </a>

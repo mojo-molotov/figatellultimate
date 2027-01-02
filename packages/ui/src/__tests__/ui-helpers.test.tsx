@@ -158,7 +158,20 @@ describe('CalloutAside, createMdxComponents, StructuredDataScript and Archive', 
     ['its level listed', [2, 3] as const, { id: 'setup' }, '#setup'],
     ['another level listed', [3] as const, { id: 'setup' }, null],
     ['its level listed but no id', [2] as const, {}, null],
-  ])('links a heading to itself only at a listed level, with an id: %s', (_, headingLinks, props, href) => {
+    ['visually hidden heading (sr-only)', [2] as const, { id: 'footnote-label', className: 'sr-only' }, null],
+    [
+      'visually hidden heading with extra classes',
+      [2] as const,
+      { id: 'footnote-label', className: 'heading sr-only' },
+      null,
+    ],
+    [
+      'heading whose class only contains sr-only as a substring',
+      [2] as const,
+      { id: 'setup', className: 'not-sr-only' },
+      '#setup',
+    ],
+  ])('links a heading to itself only at a listed level, with a visible id: %s', (_, headingLinks, props, href) => {
     const mdx = createMdxComponents(headingLinks === undefined ? {} : { headingLinks });
     const { container } = render(mdx.h2({ ...props, children: 'Setup' }));
 

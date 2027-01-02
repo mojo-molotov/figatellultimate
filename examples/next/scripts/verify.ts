@@ -2522,9 +2522,10 @@ for (const [guideUrl, exampleUrl, heading, backLabel] of [
   check(!hrefsOf(exampleHtml, 'navbar-link').includes(exampleUrl), `${exampleUrl}: shown in the navbar`);
   check(
     exampleHtml.includes('data-footnotes="true"') &&
-      exampleHtml.includes(`id="footnote-label"><a data-slot="mdx-a" href="#footnote-label">${heading}</a></h2>`) &&
+      exampleHtml.includes(`id="footnote-label">${heading}</h2>`) &&
+      !exampleHtml.includes('href="#footnote-label"') &&
       exampleHtml.includes(`aria-label="${backLabel} 1"`),
-    `${exampleUrl}: missing localized footnotes or backlinks`,
+    `${exampleUrl}: missing localized footnotes, unlinked sr-only label, or backlinks`,
   );
   check(
     exampleHtml.includes('"dateModified":"2027-01-02"'),
