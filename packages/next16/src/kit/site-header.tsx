@@ -43,8 +43,8 @@ export interface NextSiteHeaderProps<
   readonly breadcrumbLabel: string;
   /** Site appearance definition passed to `<AppearancePicker>`. */
   readonly appearance: SiteAppearance<SiteTheme, P>;
-  /** Optional swatch overrides or custom palette swatches merged with shipped `THEME_SWATCHES`. */
-  readonly swatches?: Readonly<Partial<Record<P, AppearanceSwatch | undefined>>> | undefined;
+  /** Optional palette swatch map; replaces shipped `THEME_SWATCHES` when provided. */
+  readonly swatches?: Readonly<Partial<Record<P, AppearanceSwatch>>> | undefined;
   /** Searchable collection names mounted in Pagefind. */
   readonly searchable: readonly string[];
   /** URL segment used for paginated pages (`pageSegment`). */
