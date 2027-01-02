@@ -20,10 +20,17 @@ import {
 import { lazyStylesheetsOf } from '../scripts.js';
 
 describe('lazyStylesheetsOf and isBrightness', () => {
-  it('lists every non-default layout and palette stylesheet name', () => {
+  it('lists every non-default layout and palette stylesheet name, skipping palettes with explicit URLs', () => {
     expect(
       lazyStylesheetsOf({ layouts: ['maquis', 'scandola'], palettes: ['maquis', 'calanque', 'scandola'] }),
     ).toEqual(['scandola', 'palette-calanque', 'palette-scandola']);
+    expect(
+      lazyStylesheetsOf({
+        layouts: ['maquis', 'scandola'],
+        palettes: ['maquis', 'calanque', 'bavella'],
+        paletteStylesheets: { bavella: '/palettes/bavella.css' },
+      }),
+    ).toEqual(['scandola', 'palette-calanque']);
     expect(lazyStylesheetsOf({ layouts: ['maquis'], palettes: ['maquis'] })).toEqual([]);
   });
 

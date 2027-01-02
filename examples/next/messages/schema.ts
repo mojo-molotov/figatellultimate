@@ -18,6 +18,7 @@ export const schema = {
     ...siteUiMessageSchema,
     ...blogUiMessageSchema,
     ...sectionsUiMessageSchema,
+    appearance: { ...siteUiMessageSchema.appearance, bavella: _ },
     backToTop: _,
     footer: { ...siteUiMessageSchema.footer, backToTop: _ },
     search: { ...siteUiMessageSchema.search, filter: _ },

@@ -230,6 +230,105 @@ With `stylesheetBase`, a theme only downloads when a reader picks it.
 The choice can be read on the `<html>` tag, for example `data-site-theme="scandola"` and `data-site-palette="calanque"`.  
 Your styles can use it to adapt to a given theme.
 
+## Custom palettes
+
+<Corsicamon who="fiadone" size="mini" mood="thinking">
+  Can I add palettes of my own to the menu, or replace the three shipped ones?
+</Corsicamon>
+
+Yes. Declare palettes of your own in `appearance.palettes`, beside the three shipped ones or instead of them.  
+This site offers “Bavella” in the “Appearance” menu on its [home page](/en), alongside the three shipped palettes.
+
+Each custom palette sets an identifier `name`, a `label` (either a fixed string or a `(t) => t('…')` function), its `stylesheet` URL and, optionally, its five `swatches` colors. Leaving out `label` or `stylesheet` stops startup and names the missing field:
+
+```tsx valid
+// lib/site.tsx
+import { createNextSite } from '@figatellultimate/next16/kit';
+import { THEME_APPEARANCE } from '@figatellultimate/themes';
+
+export const siteKit = createNextSite(siteCore, {
+  /* … */
+  appearance: {
+    ...THEME_APPEARANCE,
+    stylesheetBase: '/themes/',
+    palettes: [
+      ...THEME_APPEARANCE.palettes,
+      {
+        name: 'bavella',
+        label: (t) => t('ui.appearance.bavella'),
+        swatches: {
+          light: '#f4f7f2',
+          dark: '#101913',
+          accent: '#1b6637',
+          nightAccent: '#72d694',
+          bar: '#f4f7f2',
+        },
+        stylesheet: '/palettes/bavella.css',
+      },
+    ],
+  },
+});
+```
+
+```tsx invalid
+// lib/site.tsx
+import { createNextSite } from '@figatellultimate/next16/kit';
+import { THEME_APPEARANCE } from '@figatellultimate/themes';
+
+export const siteKit = createNextSite(siteCore, {
+  /* … */
+  appearance: {
+    ...THEME_APPEARANCE,
+    palettes: [
+      ...THEME_APPEARANCE.palettes,
+      { name: 'bavella', label: 'Bavella' }, // missing `stylesheet`
+    ],
+  },
+});
+
+// Error: createNextSite: custom palette "bavella" is missing a `stylesheet`.
+// Add a `stylesheet` URL pointing to the palette's CSS file (for example `stylesheet: '/palettes/bavella.css'`).
+```
+
+To replace the three shipped palettes, list only your custom objects in `palettes` and map each layout in `ownPalette` to one of their names. The kit then loads the first palette’s stylesheet in `<head>` and no longer asks for the shipped palettes’ message keys.
+
+Put the stylesheet’s rules in the `fig.palette` layer under `:root:where(:not([data-site-palette]), [data-site-palette='bavella'])`, in both light and dark mode, so it pairs with any layout without leaking into other palettes:
+
+```css
+/* public/palettes/bavella.css */
+@layer fig.reset, fig.ui, fig.effects, fig.base, fig.layout, fig.palette;
+
+@layer fig.palette {
+  :root:where(:not([data-site-palette]), [data-site-palette='bavella']) {
+    --fig-fg: #142218;
+    --fig-bg: #f4f7f2;
+    --fig-surface: #e6ede2;
+    --fig-accent: #1b6637;
+    --fig-accent-fg: #ffffff;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-site-palette]), [data-site-palette='bavella']):not([data-theme='light']) {
+      --fig-fg: #edf3ee;
+      --fig-bg: #101913;
+      --fig-surface: #18261d;
+      --fig-accent: #72d694;
+      --fig-accent-fg: #0b1f12;
+    }
+  }
+
+  :root:where(:not([data-site-palette]), [data-site-palette='bavella'])[data-theme='dark'] {
+    --fig-fg: #edf3ee;
+    --fig-bg: #101913;
+    --fig-surface: #18261d;
+    --fig-accent: #72d694;
+    --fig-accent-fg: #0b1f12;
+  }
+}
+```
+
+The stylesheet only downloads when a reader picks the palette, and the inline script in `<head>` loads it render-blocking before first paint on the next visit.
+
 ## Effects
 
 <Corsicamon who="fiadone" size="mini" mood="suspicious">

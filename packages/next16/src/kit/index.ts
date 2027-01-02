@@ -8,6 +8,8 @@ export {
   type BoundLocaleLayoutProps,
   type BoundSiteHeaderProps,
   type CreateNextSiteOptions,
+  type CustomPalette,
+  type NextSiteAppearance,
   type NextSiteEntry,
   type NextSiteFoundEntry,
   type NextSiteKit,
@@ -15,6 +17,7 @@ export {
   type NextSiteSearchFilter,
   type OwnFeed,
   type SiteLocaleMeta,
+  type SitePaletteEntry,
   type SiteStaticLabelKey,
   type SiteTranslator,
 } from './create-site.js';

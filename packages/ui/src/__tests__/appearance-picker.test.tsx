@@ -549,6 +549,40 @@ describe('AppearancePicker', () => {
     ]);
   });
 
+  it.skipIf(inBrowser)(
+    'loads an explicit paletteStylesheets URL without stylesheetBase and renders palettes without swatches',
+    async () => {
+      const user = userEvent.setup();
+
+      render(
+        <AppearancePicker
+          layouts={['maquis']}
+          palettes={['maquis', 'bavella']}
+          ownPalette={{ maquis: 'maquis' }}
+          paletteStylesheets={{ bavella: '/palettes/bavella.css' }}
+          names={{ layouts: { maquis: '«Maquis»' }, palettes: { maquis: '«Maquis»', bavella: '«Bavella»' } }}
+          labels={LABELS}
+          swatches={{
+            maquis: { light: '#ffffff', dark: '#121212', accent: '#1d4ed8', nightAccent: '#7aa2ff', bar: '#ffffff' },
+          }}
+        />,
+      );
+
+      await user.click(screen.getByRole('button', { name: LABELS.trigger }));
+
+      const bavella = option(LABELS.colors, '«Bavella»');
+
+      expect(bavella.querySelector('[data-slot="appearance-swatch"]')).toBeNull();
+      await user.click(bavella);
+      expect(network.requested()).toEqual(['/palettes/bavella.css']);
+      await network.answer('/palettes/bavella.css');
+      await waitFor(() => {
+        expect(root.dataset['sitePalette']).toBe('bavella');
+      });
+      expect(localStorage.getItem(SITE_PALETTE_STORAGE_KEY)).toBe('bavella');
+    },
+  );
+
   it('restores the remembered appearance on remount, when the page reset <html> (a root layout re-rendered)', async () => {
     localStorage.setItem(SITE_THEME_STORAGE_KEY, 'scandola');
     localStorage.setItem(SITE_PALETTE_STORAGE_KEY, 'calanque');

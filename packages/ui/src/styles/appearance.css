@@ -80,6 +80,12 @@
   gap: var(--fig-space);
 }
 
+/* Palettes wrap into even rows when a site offers more than fit on one line. */
+[data-slot='appearance-group'][data-group='palette'] > [data-slot='appearance-options'] {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(auto-fit, minmax(min(5.75rem, 100%), 1fr));
+}
+
 /* The chosen name keeps the text's color, readable in every palette. */
 [data-slot='appearance-option'] {
   display: grid;

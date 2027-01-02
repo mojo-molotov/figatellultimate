@@ -117,9 +117,16 @@ export interface SiteAppearance<L extends string, P extends string> {
   readonly ownPalette: Readonly<Record<L, P>>;
   /**
    * The URL prefix (e.g. `'/themes/'`) serving the other stylesheets lazily: a layout as `<base><layout>.css`, a
-   * palette as `<base>palette-<palette>.css`. None: every stylesheet is loaded upfront.
+   * palette as `<base>palette-<palette>.css`. None: every stylesheet is loaded upfront unless `paletteStylesheets`
+   * gives an explicit URL for a palette.
    */
   readonly stylesheetBase?: string | undefined;
+  /**
+   * Explicit stylesheet URL for individual palettes (e.g. `{ bavella: '/palettes/bavella.css' }`). Overrides
+   * `${stylesheetBase}palette-<palette>.css` when present, and loads lazily and before first paint even when
+   * `stylesheetBase` is omitted.
+   */
+  readonly paletteStylesheets?: Readonly<Partial<Record<P, string>>> | undefined;
   /**
    * A remembered layout the site no longer offers, and what replaced it (e.g. a theme merged into a layout and a
    * palette): turned into it and remembered anew, before the first paint.
@@ -143,32 +150,66 @@ export interface SiteAppearance<L extends string, P extends string> {
  * <script dangerouslySetInnerHTML={{ __html: siteAppearanceScript({ layouts, palettes, ownPalette, stylesheetBase: '/themes/' }) }} />
  */
 export function siteAppearanceScript<L extends string, P extends string>(appearance: SiteAppearance<L, P>): string {
-  const { layouts, palettes, ownPalette, stylesheetBase, moved = {}, storageKeys = {} } = appearance;
+  const {
+    layouts,
+    palettes,
+    ownPalette,
+    stylesheetBase,
+    paletteStylesheets,
+    moved = {},
+    storageKeys = {},
+  } = appearance;
 
   if (layouts.length === 0 || palettes.length === 0) return '';
 
   const layoutKey = literal(storageKeys.layout ?? SITE_THEME_STORAGE_KEY);
   const paletteKey = literal(storageKeys.palette ?? SITE_PALETTE_STORAGE_KEY);
 
-  const sheet =
-    stylesheetBase === undefined
-      ? 'function a(){}'
-      : `function a(n,x,d){var k=document.createElement('link');k.rel='stylesheet';k.href=${literal(stylesheetBase)}+n+'.css';k.dataset.siteThemeSheet=n;k.setAttribute('blocking','render');k.onerror=function(){k.remove();document.documentElement.dataset[x]=d};document.head.appendChild(k)}`;
+  const customSheets: Record<string, string> = {};
+
+  if (paletteStylesheets !== undefined) {
+    for (const palette of palettes) {
+      const href = paletteStylesheets[palette];
+
+      if (href !== undefined) customSheets[palette] = href;
+    }
+  }
+
+  const hasCustomSheets = Object.keys(customSheets).length > 0;
+  const hasSheets = stylesheetBase !== undefined || hasCustomSheets;
+
+  const sheet = hasSheets
+    ? `function a(h,n,x,d){if(!h)return;var k=document.createElement('link');k.rel='stylesheet';k.href=h;k.dataset.siteThemeSheet=n;k.setAttribute('blocking','render');k.onerror=function(){k.remove();document.documentElement.dataset[x]=d};document.head.appendChild(k)}`
+    : 'function a(){}';
+
+  const layoutHref = stylesheetBase === undefined ? '""' : `${literal(stylesheetBase)}+L+'.css'`;
+
+  const paletteHref =
+    hasCustomSheets && stylesheetBase !== undefined
+      ? `(Object.prototype.hasOwnProperty.call(S,P)?S[P]:${literal(stylesheetBase)}+'palette-'+P+'.css')`
+      : hasCustomSheets
+        ? `(Object.prototype.hasOwnProperty.call(S,P)?S[P]:"")`
+        : stylesheetBase !== undefined
+          ? `${literal(stylesheetBase)}+'palette-'+P+'.css'`
+          : '""';
+
+  const sheetMap = hasCustomSheets ? `,S=${literal(customSheets)}` : '';
 
   return (
-    `try{${sheet}var s=localStorage,l=s.getItem(${layoutKey}),p=s.getItem(${paletteKey}),M=${literal(moved)},m=l&&Object.prototype.hasOwnProperty.call(M,l)?M[l]:null;` +
+    `try{${sheet}var s=localStorage,l=s.getItem(${layoutKey}),p=s.getItem(${paletteKey}),M=${literal(moved)},m=l&&Object.prototype.hasOwnProperty.call(M,l)?M[l]:null${sheetMap};` +
     `if(m&&${literal(layouts)}.indexOf(l)<0){l=m.layout;p=m.palette;try{s.setItem(${layoutKey},l);s.setItem(${paletteKey},p)}catch(e){}}` +
     `if(${literal(layouts)}.indexOf(l)<0)l=null;if(${literal(palettes)}.indexOf(p)<0)p=null;` +
     `var L=l||${literal(layouts[0])},P=p||${literal(ownPalette)}[L],r=document.documentElement;` +
     `if(L!==${literal(layouts[0])}||P!==${literal(palettes[0])}){r.dataset.siteTheme=L;r.dataset.sitePalette=P;` +
-    `if(L!==${literal(layouts[0])})a(L,'siteTheme',${literal(layouts[0])});` +
-    `if(P!==${literal(palettes[0])})a('palette-'+P,'sitePalette',${literal(palettes[0])})}}catch(e){}`
+    `if(L!==${literal(layouts[0])})a(${layoutHref},L,'siteTheme',${literal(layouts[0])});` +
+    `if(P!==${literal(palettes[0])})a(${paletteHref},'palette-'+P,'sitePalette',${literal(palettes[0])})}}catch(e){}`
   );
 }
 
 /**
  * Lists the stylesheet names served lazily under `stylesheetBase` for a site's appearance: every non-default layout
- * (`<layout>`) and every non-default palette (`palette-<palette>`).
+ * (`<layout>`) and every non-default palette (`palette-<palette>`) that does not declare its own URL in
+ * `paletteStylesheets`.
  *
  * @param appearance - The site's layouts and palettes (first entry of each is loaded upfront).
  * @returns Frozen list of lazy stylesheet names without the `.css` extension.
@@ -178,10 +219,13 @@ export function siteAppearanceScript<L extends string, P extends string>(appeara
  * // ['scandola', 'palette-calanque', 'palette-scandola']
  */
 export function lazyStylesheetsOf<L extends string, P extends string>(
-  appearance: Pick<SiteAppearance<L, P>, 'layouts' | 'palettes'>,
+  appearance: Pick<SiteAppearance<L, P>, 'layouts' | 'palettes' | 'paletteStylesheets'>,
 ): readonly string[] {
   return Object.freeze([
     ...appearance.layouts.slice(1),
-    ...appearance.palettes.slice(1).map((palette) => `palette-${palette}`),
+    ...appearance.palettes
+      .slice(1)
+      .filter((palette) => appearance.paletteStylesheets?.[palette] === undefined)
+      .map((palette) => `palette-${palette}`),
   ]);
 }

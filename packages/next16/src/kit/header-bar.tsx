@@ -33,6 +33,7 @@ import {
   useSiteTheme,
   type AppearanceLabels,
   type AppearancePickerProps,
+  type AppearanceSwatch,
   type NavbarPosition,
   type NavigationNode,
 } from '@figatellultimate/ui';
@@ -48,7 +49,7 @@ import { NextImage } from './next-interop.js';
 const LAYOUT_PREVIEWS = layoutPreviewsOf(LAYOUT_PREVIEW_SPECS);
 
 /** Serializable labels passed from a server header component to `NextHeaderBar`. */
-export interface NextHeaderLabels<MTooShort = unknown, MFound = MTooShort> {
+export interface NextHeaderLabels<MTooShort = unknown, MFound = MTooShort, P extends string = SitePalette> {
   /** Navbar navigation landmark and mobile menu button labels. */
   readonly navbar: { readonly nav: string; readonly menu: string };
   /** Serializable search labels produced by `searchLabelsFrom`; left out, the header has no search. */
@@ -58,7 +59,7 @@ export interface NextHeaderLabels<MTooShort = unknown, MFound = MTooShort> {
   /** Appearance picker labels (`appearanceLabelsFrom`) and theme/palette option names. */
   readonly appearance: {
     readonly labels: AppearanceLabels;
-    readonly names: AppearancePickerProps<SiteTheme, SitePalette>['names'];
+    readonly names: AppearancePickerProps<SiteTheme, P>['names'];
   };
 }
 
@@ -66,6 +67,7 @@ export interface NextHeaderLabels<MTooShort = unknown, MFound = MTooShort> {
 export interface NextHeaderBarProps<
   KTooShort extends keyof RegisteredTable = keyof RegisteredTable,
   KFound extends keyof RegisteredTable = keyof RegisteredTable,
+  P extends string = SitePalette,
 > {
   readonly locale: string;
   readonly dir?: 'ltr' | 'rtl' | undefined;
@@ -77,9 +79,11 @@ export interface NextHeaderBarProps<
   readonly links: readonly LocaleLink[];
   /** Serializable map from locale code to native display label (e.g. `{ fr: 'Français', en: 'English' }`). */
   readonly localeNames: Readonly<Record<string, string>>;
-  readonly labels: NextHeaderLabels<Precompiled<KTooShort>, Precompiled<KFound>>;
+  readonly labels: NextHeaderLabels<Precompiled<KTooShort>, Precompiled<KFound>, P>;
   /** Site appearance definition passed to `<AppearancePicker>`. */
-  readonly appearance: SiteAppearance<SiteTheme, SitePalette>;
+  readonly appearance: SiteAppearance<SiteTheme, P>;
+  /** Optional swatch overrides or custom palette swatches merged with shipped `THEME_SWATCHES`. */
+  readonly swatches?: Readonly<Partial<Record<P, AppearanceSwatch>>> | undefined;
   /** Paginated listing descriptors per locale so the locale switcher follows `/page/N`. */
   readonly listing?: ListingLocales | undefined;
   /** Searchable collection names mounted in Pagefind. */
@@ -125,6 +129,7 @@ export interface NextHeaderBarProps<
 export function NextHeaderBar<
   KTooShort extends keyof RegisteredTable = keyof RegisteredTable,
   KFound extends keyof RegisteredTable = keyof RegisteredTable,
+  P extends string = SitePalette,
 >({
   locale,
   dir,
@@ -134,6 +139,7 @@ export function NextHeaderBar<
   localeNames,
   labels,
   appearance,
+  swatches,
   listing,
   searchable,
   segment,
@@ -144,9 +150,12 @@ export function NextHeaderBar<
   scandolaSearchCovers = true,
   searchFilter,
   searchInitial,
-}: NextHeaderBarProps<KTooShort, KFound>): ReactNode {
+}: NextHeaderBarProps<KTooShort, KFound, P>): ReactNode {
   const links = usePagedLocaleLinks(serverLinks, { locale, listing, segment });
   const { theme, setTheme } = useTheme();
+
+  const resolvedSwatches: Readonly<Partial<Record<string, AppearanceSwatch>>> =
+    swatches === undefined ? THEME_SWATCHES : { ...THEME_SWATCHES, ...swatches };
 
   return (
     <Navbar
@@ -185,7 +194,7 @@ export function NextHeaderBar<
         names={labels.appearance.names}
         labels={labels.appearance.labels}
         previews={LAYOUT_PREVIEWS}
-        swatches={THEME_SWATCHES}
+        swatches={resolvedSwatches}
         transition={siteThemeTransition}
         paletteTransition={sitePaletteTransition}
         brightness={theme}
