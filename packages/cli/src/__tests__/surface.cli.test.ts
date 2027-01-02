@@ -29,6 +29,8 @@ import { FileSystem } from '@japa/file-system';
 import { cleanup, render, type RenderResult } from 'cli-testing-library';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { ASYNC_TIMEOUT } from '../../../../tooling/timeouts.js';
+
 const PACKAGE = join(import.meta.dirname, '..', '..');
 const OFFLINE = new URL('../../../../tooling/__tests__/fixtures/offline.mjs', import.meta.url).href;
 const BIN = ['--import', OFFLINE, join(PACKAGE, 'dist', 'bin.js')];
@@ -447,6 +449,59 @@ export default defineConfig({
       expect(watch.getStdallStr()).toContain('Stopped watching');
     },
   );
+
+  it('watch refuses nested collection folders and builds after they move apart @allure.label.tag:watch', async () => {
+    const site = new FileSystem(join(PACKAGE, '.tmp', randomUUID()));
+
+    const collections = CONTENT_COLLECTIONS_CONFIG.replace(
+      'content: [pages]',
+      `content: [pages, withFigatellultimate(defineCollection({
+        name: 'guides', directory: 'content/pages/guides', include: '**/*.mdx',
+        schema: v.object({ title: v.string(), content: v.string() }),
+      }))]`,
+    );
+
+    try {
+      await site.create('package.json', JSON.stringify({ type: 'module' }));
+      await site.mkdir('content/pages/guides');
+      await site.create('content/pages/home.mdx', '---\ntitle: Home\n---\nHome.\n');
+      await site.create('content/guides/start.mdx', '---\ntitle: Start\n---\nStart.\n');
+      await site.create('content-collections.ts', collections);
+      await site.create(
+        'figatellultimate.config.ts',
+        FIGATELLULTIMATE_CONFIG.replace(
+          'collections: {',
+          "collections: { guides: defineCollection({ entry: 'guide', base: 'guides', grammar: [locale(), slug()] }),",
+        ),
+      );
+
+      const watch = await render(process.execPath, [...BIN, 'watch'], {
+        cwd: site.basePath,
+        spawnOpts: { env: { ...process.env, NO_COLOR: '1' } },
+      });
+
+      try {
+        expect(await watch.findByText('Watching for changes', {}, { timeout: ASYNC_TIMEOUT })).toBeTruthy();
+        expect(watch.getStdallStr()).toContain('"content/pages/guides", is inside the one of "pages", "content/pages"');
+        expect(watch.getStdallStr()).toContain('put them side by side, e.g. "content/guides" next to "content/pages"');
+        expect(await site.exists('.figatellultimate/pages/index.js')).toBe(false);
+
+        await site.create('content-collections.ts', collections.replace('content/pages/guides', 'content/guides'));
+        await vi.waitFor(
+          async () => {
+            expect(await site.exists('.figatellultimate/pages/entries/fr/home.js')).toBe(true);
+            expect(await site.exists('.figatellultimate/guides/entries/fr/start.js')).toBe(true);
+          },
+          { timeout: ASYNC_TIMEOUT },
+        );
+      } finally {
+        watch.process.kill('SIGTERM');
+        await vi.waitUntil(() => watch.hasExit() !== null, { timeout: ASYNC_TIMEOUT });
+      }
+    } finally {
+      await site.cleanup();
+    }
+  });
 
   it.skipIf(process.platform === 'win32')(
     'watch lists a warning on its first run only, then counts it as unchanged @allure.label.severity:minor @allure.label.tag:watch',

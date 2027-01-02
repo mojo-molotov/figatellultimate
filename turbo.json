@@ -81,6 +81,7 @@
     },
     "@figatellultimate/cli#test": {
       "dependsOn": ["transit", "@figatellultimate/content-collections#build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tooling/timeouts.ts"],
       "env": ["ALLURE"]
     },
     "@figatellultimate/content-collections#test": {
@@ -119,6 +120,7 @@
         "!packages/**/{node_modules,dist,.turbo,.tmp}/**",
         ".github/workflows/scaffold.yml",
         "tooling/scaffold-versions.ts",
+        "tooling/timeouts.ts",
         "examples/next/package.json",
         "examples/next/messages/**"
       ],
@@ -126,7 +128,11 @@
     },
     "test:cli": {
       "env": ["ALLURE"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tooling/__tests__/fixtures/offline.mjs"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tooling/__tests__/fixtures/offline.mjs",
+        "$TURBO_ROOT$/tooling/timeouts.ts"
+      ],
       "dependsOn": ["build", "^build"]
     },
     "//#test:tooling:unit": {
