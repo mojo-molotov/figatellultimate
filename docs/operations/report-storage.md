@@ -13,7 +13,7 @@ The first scenario repeats the cost of adding a dashboard. [December 30](https:/
 
 ## Change by report
 
-The **Assembled Pages site budget** in the [December 26 run](https://github.com/mojo-molotov/figatellultimate/actions/runs/51955641374) and [January 2 run](https://github.com/mojo-molotov/figatellultimate/actions/runs/53268361282) gives uncompressed decimal MB. The readings at 13:39:45 and 07:51:19 UTC are 0.965433 weeks apart. The published tree includes shared history once. Root files showed no change at the displayed precision.
+The **Assembled Pages site budget** in the [December 26 run](https://github.com/mojo-molotov/figatellultimate/actions/runs/51955641374) and [January 2 run](https://github.com/mojo-molotov/figatellultimate/actions/runs/53268361282) gives uncompressed decimal MB. The readings at 13:39:45 and 07:51:19 UTC are 0.965433 weeks apart. The published tree includes shared history once. Root files showed no change at the displayed precision; the Total row comes directly from the budget log, where root files and 0.1 MB rounding account for the 0.1 MB difference from summing the directory rows.
 
 | Directory | Dec 26 MB | Jan 2 MB | MB per week | Share of net growth |
 | --- | ---: | ---: | ---: | ---: |
@@ -34,7 +34,7 @@ The **Assembled Pages site budget** in the [December 26 run](https://github.com/
 | `watch-lab` | 3.0 | 3.0 | 0.00 | 0.0% |
 | `lighthouse` | 131.3 | 116.3 | -15.54 | -18.9% |
 | `_history` | 4.8 | 5.1 | 0.31 | 0.4% |
-| `Total` | 500.3 | 579.6 | 82.14 | 100.0% |
+| **Total** | 500.3 | 579.6 | 82.14 | 100.0% |
 
 Divide each change by the elapsed weeks for the weekly rate and by 79.3 MB for its share. A negative share offsets growth elsewhere. Zero means no visible change at 0.1 MB precision. For each date, add the remaining capacity divided by the unrounded weekly rate to the January 2 reading, in weeks. The second scenario keeps the entire current site and uses only 14.5 MB of growth over the interval.
 

@@ -40,9 +40,8 @@ Sizes are gzip, in kB, of a production build of `examples/next`. Compare only fi
 
 ## The new Ocarina report accounted for 81.7% of the net increase in Pages storage
 - date: 2027-01-02
-- evidence: [Deployment budgets and per-report growth](../../docs/operations/report-storage.md). The assembled site rose from 500.3 to 579.6 MB in 6.76 days. Ocarina added 64.8 MB, CI grew 20 MB and Lighthouse shrank 15 MB. The measured 82.14 MB/week falls to 15.02 MB/week if Ocarina stays flat.
+- evidence: [Deployment budgets and per-report growth](../../docs/operations/report-storage.md). The assembled site rose from 500.3 to 579.6 MB in 6.76 days. Ocarina added 64.8 MB, CI grew 20 MB and Lighthouse shrank 15 MB. The measured 82.14 MB/week falls to 15.02 MB/week if Ocarina stays flat. Earlier 2026-12-25 snapshot: 603.77 MB across 15 branches; CI used 306.23 MB (history 79.50, test results 121.66, widgets 70.10, compressed history 11.55); Lighthouse run 61 JSON fell 44.8% without fullPageScreenshot and 70.4% without screenshots; benchmark profiles fell from 35.84 MB raw to 2.16 MB gzip or 1.78 MB Brotli q3 with tooling/sizes.ts; minifying dashboardData() took combined data.json from 4.45 to 3.64 MB.
 - redo: compare the raw site budgets from two successful reports-site.yml runs. Orphan branch tips lose earlier measurements. The [December 25 analysis](https://github.com/mojo-molotov/figatellultimate/issues/1113#issuecomment-8055554880) predates the smaller CI report and records the compression trials.
-- earlier snapshot: 2026-12-25, 603.77 MB across 15 branches. CI used 306.23 MB (history 79.50, test results 121.66, widgets 70.10, compressed history 11.55). Lighthouse run 61 JSON fell 44.8% without fullPageScreenshot and 70.4% without screenshots. Benchmark profiles fell from 35.84 MB raw to 2.16 gzip or 1.78 Brotli q3 with tooling/sizes.ts. Minifying dashboardData() took combined data.json from 4.45 to 3.64 MB.
 - stale when: report retention, compression or family membership changes.
 
 ## Markdown diagnostics agreed with the parser on 1,000 generated inline examples
