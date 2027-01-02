@@ -779,6 +779,87 @@ No link yet.`,
     ).toBe(true);
   });
 
+  it('scopes owed doc probes to H3 subsections when level is 3 @allure.label.tag:docs', async () => {
+    const h3Root = await createFixture({
+      'examples/next/content/pages/docs/search.mdx': `---
+title: 'Recherche'
+---
+
+## Mise en forme
+
+### Notes
+
+Voir [un exemple](/blog).
+
+### Encadrés
+
+Pas encore de lien.`,
+      'examples/next/content/pages/en/docs/search.mdx': `---
+title: 'Search'
+---
+
+## Formatting
+
+### Footnotes
+
+See [an example](/en/blog).
+
+### Callouts
+
+No link yet.`,
+    });
+
+    const registry: OptionRegistry = {
+      ...fixtureRegistry,
+      'SampleConfig.search': {
+        kind: 'owed',
+        reason: 'Scoped to H3 subsection.',
+        probe: {
+          kind: 'doc-has-any-example-link',
+          doc: 'search',
+          section: { fr: 'Encadrés', en: 'Callouts', level: 3 },
+        },
+      },
+    };
+
+    expect(
+      validatePublicOptions(h3Root, {
+        types: fixtureTypes,
+        registry,
+        allowedOwed: fixtureAllowedOwed,
+      }).errors,
+    ).toEqual([]);
+
+    const linkedH3Root = await createFixture({
+      'examples/next/content/pages/docs/search.mdx': `---
+title: 'Recherche'
+---
+
+## Mise en forme
+
+### Encadrés
+
+Voir [un exemple](/blog).`,
+      'examples/next/content/pages/en/docs/search.mdx': `---
+title: 'Search'
+---
+
+## Formatting
+
+### Callouts
+
+See [an example](/en/blog).`,
+    });
+
+    const linked = validatePublicOptions(linkedH3Root, {
+      types: fixtureTypes,
+      registry,
+      allowedOwed: fixtureAllowedOwed,
+    });
+
+    expect(linked.errors.some((error) => error.includes('SampleConfig.search: still listed as owed'))).toBe(true);
+  });
+
   it('accepts French slugs starting with /en outside the /en/ locale prefix as live example links @allure.label.tag:docs', async () => {
     const frenchEnSlugRoot = await createFixture({
       'examples/next/content/pages/docs/search.mdx': `---
