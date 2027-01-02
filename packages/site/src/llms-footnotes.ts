@@ -1,14 +1,16 @@
 /**
  * Isolates colliding GFM footnote identifiers across pages joined into `llms-full.txt` without touching code blocks,
- * code spans, HTML comments, link destinations or each page's standalone `.md` output.
+ * code spans, HTML comments, link destinations, reference definitions or each page's standalone `.md` output.
  *
- *     pages' Markdown ──> mask code (`withoutCode`), indented code, comments, URLs
+ *     pages' Markdown ──> mask code (`withoutCode`), indented code, comments, URLs, ref defs
  *                     ──> collect definitions & references per page
  *                     ──> rename colliding defined identifiers to fresh page-scoped labels
  *
  * Key design decisions:
- *     - Reuses `withoutCode` from `@figatellultimate/core` with a single-space mask so prose character indices stay
- *       1:1 with the raw Markdown while fenced code blocks and inline code spans cannot match footnote syntax.
+ *     - Reuses `withoutCode` from `@figatellultimate/core` with an inert non-whitespace mask (`\0`) so inline code
+ *       spans preserve 1:1 character offsets without looking like blank lines or leading indentation.
+ *     - Strips blockquote markers in a linear loop rather than a nested regex so deep `> > ...` prefixes never
+ *       backtrack.
  *     - Only identifiers defined on a page whose lowercase key also appears on another page are renamed, leaving
  *       single-page bundles, non-colliding notes, and undefined literal `[^...]` markers untouched.
  *     - Identical `citation-*` definitions (produced from a shared bibliography by `remarkCitations`) keep their
@@ -16,11 +18,13 @@
  *     - Candidate names (`p<n>-<id>`, then `p<n>-<k>-<id>`) are checked case-insensitively against every identifier
  *       seen across all pages so renaming never introduces a new collision.
  *
- * Invariants, checked by `llms.test.ts`:
- *     - Colliding footnote definitions and references resolve to their own page's note under a real GFM parser.
- *     - `[^label]` inside fenced code blocks, indented code blocks, code spans, HTML comments, link destinations,
- *       image alt text, or escaped as `\[^label]` stays verbatim.
- *     - Multi-paragraph continuation lines inside a footnote definition keep rewriting their references.
+ * Invariants, checked by `llms.test.ts` and `packages/content-collections/src/__tests__/footnotes.test.ts`:
+ *     - Colliding footnote definitions (with or without space after `:`) and references resolve to their own page's
+ *       note under a real GFM parser.
+ *     - `[^label]` inside fenced code blocks, indented code blocks (including 8-space blocks inside footnotes), code
+ *       spans, HTML comments, autolinks, reference link definitions, inline/reference image alt text, link
+ *       destinations, or escaped as `\[^label]` stays verbatim.
+ *     - Deeply nested blockquote lines are scanned in linear time.
  *
  * Limitations: operates on GFM Markdown text without a full AST; deeply nested exotic HTML blocks outside comments
  * are not parsed as raw HTML.
@@ -31,7 +35,6 @@ interface FootnoteToken {
   readonly start: number;
   readonly end: number;
   readonly id: string;
-  readonly isDef: boolean;
 }
 
 interface PageFootnotes {
@@ -40,17 +43,43 @@ interface PageFootnotes {
   readonly mentioned: ReadonlySet<string>;
 }
 
-const TOP_DEF_LINE = /^(?<prefix>(?: {0,3}> ?)* {0,3})\[\^(?<label>(?:\\\]|[^\s[\]])+)\]:(?=[ \t\r]|$)/;
-const DEF_LINE = /^(?<prefix>(?: {0,3}> ?)* {0,7})\[\^(?<label>(?:\\\]|[^\s[\]])+)\]:(?=[ \t\r]|$)/;
-const LIST_LINE = /^(?: {0,3}> ?)* {0,3}(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)/;
-const INDENTED_CODE = /^(?: {0,3}> ?)*(?: {4}|\t)/;
-const FOOTNOTE_REF = /\[\^((?:\\\]|[^\s[\]])+)\]/g;
+const QUOTE_STEP = /^ {0,3}> ?/;
+const TOP_DEF_LINE = /^(?<indent> {0,3})\[\^(?<label>(?:\\\]|[^\s[\]\0])+)\]:/;
+const NESTED_DEF_LINE = /^(?<indent> {4,7})\[\^(?<label>(?:\\\]|[^\s[\]\0])+)\]:/;
+const LIST_LINE = /^ {0,3}(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)/;
+const REF_LINK_DEF = /^ {0,3}\[(?!\^)(?:\\[\s\S]|[^[\]\\])+\]:/;
+const FOOTNOTE_REF = /\[\^((?:\\\]|[^\s[\]\0])+)\]/g;
 const HTML_COMMENT = /<!--[\s\S]*?-->/g;
 const AUTOLINK = /<[a-zA-Z][a-zA-Z\d+.-]*:[^\s<>]+>/g;
 const LINK_DESTINATION = /\]\((?:[^()\n]|\([^()\n]*\))*\)/g;
-const IMAGE_ALT = /!\[(?:\\[\s\S]|!(?!\[)|\[(?:\\[\s\S]|[^[\]\\])*\]|[^[\]\\!])*\](?=\()/g;
+const IMAGE_ALT = /!\[(?:\\[\s\S]|!(?!\[)|\[(?:\\[\s\S]|[^[\]\\])*\]|[^[\]\\!])*\](?=[([])/g;
 
-const blank = (segment: string): string => segment.replaceAll(/[^\n\r]/g, ' ');
+const blankSpaces = (segment: string): string => segment.replaceAll(/[^\n\r]/g, ' ');
+const maskInert = (segment: string): string => segment.replaceAll(/[^\n\r]/g, '\0');
+
+function stripQuotes(line: string): { readonly prefixLength: number; readonly rest: string } {
+  let prefixLength = 0;
+
+  for (;;) {
+    const match = QUOTE_STEP.exec(line.slice(prefixLength));
+
+    if (match === null) return { prefixLength, rest: line.slice(prefixLength) };
+
+    prefixLength += match[0].length;
+  }
+}
+
+function leadingColumns(text: string): number {
+  let columns = 0;
+
+  for (const character of text) {
+    if (character === ' ') columns += 1;
+    else if (character === '\t') columns += 4 - (columns % 4);
+    else break;
+  }
+
+  return columns;
+}
 
 function isEscaped(text: string, index: number): boolean {
   let cursor = index;
@@ -60,37 +89,61 @@ function isEscaped(text: string, index: number): boolean {
   return (index - cursor) % 2 === 1;
 }
 
+interface MaskedPage {
+  readonly masked: string;
+  readonly continuationLines: ReadonlySet<number>;
+}
+
 /**
- * Masks code blocks, code spans, indented code blocks, HTML comments, autolinks, image alt text and link destinations
- * with spaces so every remaining character stays at its original index in `markdown`.
+ * Masks code blocks, code spans, indented code blocks, reference link definitions, HTML comments, autolinks, image alt
+ * text and link destinations so every remaining character stays at its original index in `markdown`.
  */
-function maskNonProse(markdown: string): string {
+function maskNonProse(markdown: string): MaskedPage {
   const rawLines = markdown.split('\n');
-  const strippedLines = withoutCode(markdown, ' ').split('\n');
+  const strippedLines = withoutCode(markdown, '\0').split('\n');
 
   const lines = rawLines.map((raw, index) => {
     const stripped = strippedLines[index] ?? '';
 
-    return raw !== '' && stripped === '' ? blank(raw) : stripped;
+    return raw !== '' && stripped === '' ? blankSpaces(raw) : stripped;
   });
 
-  // Mask 4-space indented code blocks that are not continuations of a footnote definition or list item.
+  const continuationLines = new Set<number>();
   let afterBlank = true;
   let inContinuation = false;
   let inIndentedCode = false;
+  let inNestedIndentedCode = false;
 
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
-    const trimmed = line.replace(/^(?: {0,3}> ?)*/, '').trim();
+    const { rest } = stripQuotes(line);
 
-    if (trimmed === '') {
+    if (rest.trim() === '') {
       afterBlank = true;
       continue;
     }
 
-    if (INDENTED_CODE.test(line)) {
-      if (inIndentedCode || (afterBlank && !inContinuation)) {
-        lines[index] = blank(line);
+    const indent = leadingColumns(rest);
+
+    if (inContinuation && indent >= 4) {
+      if (indent >= 8 && (inNestedIndentedCode || afterBlank)) {
+        lines[index] = blankSpaces(line);
+        inNestedIndentedCode = true;
+      } else {
+        inNestedIndentedCode = false;
+        continuationLines.add(index);
+      }
+
+      afterBlank = false;
+      continue;
+    }
+
+    inContinuation = false;
+    inNestedIndentedCode = false;
+
+    if (indent >= 4) {
+      if (inIndentedCode || afterBlank) {
+        lines[index] = blankSpaces(line);
         inIndentedCode = true;
       }
 
@@ -99,32 +152,38 @@ function maskNonProse(markdown: string): string {
     }
 
     inIndentedCode = false;
-    inContinuation = TOP_DEF_LINE.test(line) || LIST_LINE.test(line);
+
+    if (TOP_DEF_LINE.test(rest) || LIST_LINE.test(rest)) inContinuation = true;
+    else if (REF_LINK_DEF.test(rest)) lines[index] = maskInert(line);
+
     afterBlank = false;
   }
 
-  return lines
+  const masked = lines
     .join('\n')
-    .replaceAll(HTML_COMMENT, blank)
-    .replaceAll(AUTOLINK, blank)
-    .replaceAll(IMAGE_ALT, blank)
-    .replaceAll(LINK_DESTINATION, (match) => `]${blank(match.slice(1))}`);
+    .replaceAll(HTML_COMMENT, maskInert)
+    .replaceAll(AUTOLINK, maskInert)
+    .replaceAll(IMAGE_ALT, maskInert)
+    .replaceAll(LINK_DESTINATION, (match) => `]${maskInert(match.slice(1))}`);
+
+  return { masked, continuationLines };
 }
 
 /** Extracts normalized definition bodies (first line plus 4-space continuation lines) for shared-citation checks. */
-function definitionBodyAt(lines: readonly string[], startLine: number, matchLength: number): string {
-  const body = [(lines[startLine] ?? '').slice(matchLength).trim()];
+function definitionBodyAt(lines: readonly string[], startLine: number, contentStart: number): string {
+  const body = [(lines[startLine] ?? '').slice(contentStart).trim()];
 
   for (let index = startLine + 1; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
+    const { rest } = stripQuotes(line);
 
-    if (line.trim() === '') {
+    if (rest.trim() === '') {
       body.push('');
       continue;
     }
 
-    if (INDENTED_CODE.test(line) && !DEF_LINE.test(line)) {
-      body.push(line.trim());
+    if (leadingColumns(rest) >= 4 && !NESTED_DEF_LINE.test(rest)) {
+      body.push(rest.trim());
       continue;
     }
 
@@ -135,7 +194,7 @@ function definitionBodyAt(lines: readonly string[], startLine: number, matchLeng
 }
 
 function scanPage(markdown: string): PageFootnotes {
-  const masked = maskNonProse(markdown);
+  const { masked, continuationLines } = maskNonProse(markdown);
   const rawLines = markdown.split('\n');
   const maskedLines = masked.split('\n');
   const tokens: FootnoteToken[] = [];
@@ -147,20 +206,21 @@ function scanPage(markdown: string): PageFootnotes {
 
   for (let index = 0; index < maskedLines.length; index += 1) {
     const line = maskedLines[index] ?? '';
-    const match = DEF_LINE.exec(line);
+    const { prefixLength, rest } = stripQuotes(line);
+    const match = TOP_DEF_LINE.exec(rest) ?? (continuationLines.has(index) ? NESTED_DEF_LINE.exec(rest) : null);
 
     if (match?.groups?.['label'] !== undefined) {
-      const prefix = match.groups['prefix'] ?? '';
+      const indent = match.groups['indent'] ?? '';
       const label = match.groups['label'];
       const id = label.toLowerCase();
-      const start = offset + prefix.length;
+      const start = offset + prefixLength + indent.length;
       const end = start + label.length + 3;
 
       defStarts.add(start);
-      tokens.push({ start, end, id, isDef: true });
+      tokens.push({ start, end, id });
       mentioned.add(id);
 
-      if (!defined.has(id)) defined.set(id, definitionBodyAt(rawLines, index, match[0].length));
+      if (!defined.has(id)) defined.set(id, definitionBodyAt(rawLines, index, prefixLength + match[0].length));
     }
 
     offset += line.length + 1;
@@ -174,7 +234,7 @@ function scanPage(markdown: string): PageFootnotes {
 
     const id = label.toLowerCase();
 
-    tokens.push({ start, end: start + match[0].length, id, isDef: false });
+    tokens.push({ start, end: start + match[0].length, id });
     mentioned.add(id);
   }
 

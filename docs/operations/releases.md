@@ -15,7 +15,7 @@ Before considering or starting a release, the maintainer decides whether to run 
 Record the decision before release in the **Version Packages pull request description** (or the release tracking comment before approving the `npm` environment):
 
 - **None:** state `Pre-release audit: none`, the skip reason, and the candidate commit SHA.
-- **Partial or full:** state `Pre-release audit: partial (<sides>)` or `full`, the audited commit SHA, and whether all blocking findings are resolved or tracked. Keep the local `.tmp/audit/<YYYY-MM-DD>.md` report reference in the maintainer's local pre-release summary rather than relying on gitignored files as standalone GitHub evidence.
+- **Partial or full:** state `Pre-release audit: partial (<sides>)` or `full`, the audited commit SHA, and whether all blocking findings are resolved or tracked. Keep the local `.tmp/audit/<YYYY-MM-DD>.md` report reference in the maintainer's local pre-release summary only; never cite gitignored `.tmp/` paths in GitHub PR descriptions or comments.
 
 ## Acceptance testing before publication
 
