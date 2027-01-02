@@ -1,0 +1,96 @@
+---
+title: 'Error codes'
+metadescription: 'Every error code thrown by figatellultimate packages: what happened, why it failed, and how to fix it.'
+---
+
+# Error codes
+
+Every error thrown by a `@figatellultimate/*` package carries a stable `code`, a `docsUrl` pointing to its entry on this page, and an actionable message stating what happened, why, and how to fix it.
+
+<Corsicamon who="casu-martzu" size="mini" mood="confused">
+  Can my code catch and inspect these error codes programmatically?
+</Corsicamon>
+
+Yes. Use `isCodedError` from `@figatellultimate/core` to narrow any caught value and read its `code` and `docsUrl` without parsing the message string:
+
+```ts
+// lib/errors.ts
+import { isCodedError } from '@figatellultimate/core';
+
+export function formatFailure(error: unknown): string {
+  if (isCodedError(error)) return `${error.code}: ${error.docsUrl}`;
+  return String(error);
+}
+```
+
+## Configuration and core declarations
+
+| Code                                                            | What happened                                                                                                               | How to fix                                                                                                                    |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| <code id="invalid-config">invalid-config</code>                 | `defineConfig`, `parseConfig`, or `figatellultimate.config.ts` failed validation or could not be loaded.                    | Fix the reported option in `figatellultimate.config.ts` and export `default defineConfig({ … })`.                             |
+| <code id="invalid-locales">invalid-locales</code>               | `defineLocales` received an empty list, duplicate codes, an unknown default locale, or invalid metadata.                    | Pass at least one valid lowercase locale code and ensure `default` is in `list`.                                              |
+| <code id="invalid-collection">invalid-collection</code>         | `defineCollection` received an invalid entry name, grammar, base, route, or folder-pages setting.                           | Fix the reported collection property to match the grammar and naming rules.                                                   |
+| <code id="invalid-taxonomy">invalid-taxonomy</code>             | `defineTaxonomy` received empty or duplicate terms, or invalid `pages`, `messages`, or `content` options.                   | Declare at least one unique trimmed term and valid page or message options.                                                   |
+| <code id="invalid-url-options">invalid-url-options</code>       | `createUrlBuilder` received an invalid `defaultLocale`, `trailingSlash`, or `page` segment option.                          | Pass a valid `UrlOptions` object with lowercase `page` segment and boolean `trailingSlash`.                                   |
+| <code id="invalid-content-source">invalid-content-source</code> | Collections disagree between `figatellultimate.config.ts` and the content source, or a document broke the adapter contract. | Declare matching collections on both sides, keep folders inside the project root, and spread `{ ...document }` in transforms. |
+| <code id="undeclared-taxonomy">undeclared-taxonomy</code>       | A collection’s `references` field names a taxonomy absent from `taxonomies`.                                                | Declare that taxonomy in `taxonomies` or fix the field reference name.                                                        |
+| <code id="undeclared-collection">undeclared-collection</code>   | `analyze` or `planMigration` received an entry belonging to a collection not declared in `collections`.                     | Declare the collection or filter out entries from unknown collections.                                                        |
+| <code id="duplicate-document">duplicate-document</code>         | `assemble` or `streamContent` received two documents with the same collection and source path.                              | Emit each document at most once per collection from the content source.                                                       |
+| <code id="mismatched-url-builder">mismatched-url-builder</code> | `analyze` received a `UrlBuilder` constructed from different locales than its `locales` argument.                           | Build the `UrlBuilder` with the same `Locales` object passed to `analyze`.                                                    |
+| <code id="invalid-source-path">invalid-source-path</code>       | `parseEntryPath` received an absolute path, backslash, `..` segment, or unsupported file extension.                         | Pass a collection-relative POSIX path ending with a configured extension.                                                     |
+
+## Content Collections and MDX
+
+| Code                                                                    | What happened                                                                            | How to fix                                                                         |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| <code id="invalid-code-group">invalid-code-group</code>                 | Two `mdx.codeGroups` entries claim the same tab marker.                                  | Assign each tab marker to a single code group.                                     |
+| <code id="missing-bibliography-entry">missing-bibliography-entry</code> | A citation marker `[@key]` has no non-empty entry in the page’s bibliography.            | Add the source text to the bibliography or escape the literal marker as `\[@key]`. |
+| <code id="unfinished-citation">unfinished-citation</code>               | A citation marker `[@…` was opened without a closing `]` or contains Markdown markup.    | Close the citation with `]` and keep its key plain text.                           |
+| <code id="invalid-shiki-language">invalid-shiki-language</code>         | `shikiLanguages` received an unknown Shiki language name or duplicate language/alias.    | Use bundled Shiki language identifiers and list each language once.                |
+| <code id="unlisted-code-language">unlisted-code-language</code>         | A fenced code block uses a language omitted from a fixed `mdx.highlight.languages` list. | Add the language to `mdx.highlight.languages` or configure a fallback language.    |
+
+## CLI, codegen, and filesystem
+
+| Code                                                                    | What happened                                                                                                                   | How to fix                                                                                        |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| <code id="next-build-failed">next-build-failed</code>                   | `withFigatellultimateNext` stopped `next build` because `figatellultimate build` exited non-zero.                               | Fix the diagnostics printed in the build output above and rerun the build.                        |
+| <code id="stale-generated-code">stale-generated-code</code>             | A generated typed getter could not find an entry for a valid query because generated modules are stale.                         | Run `figatellultimate build` to regenerate `.figatellultimate/`.                                  |
+| <code id="codegen-declaration-failed">codegen-declaration-failed</code> | TypeScript could not emit `.d.ts` declarations for a generated module.                                                          | Check the reported TypeScript diagnostic and your collection schema types.                        |
+| <code id="invalid-filesystem-path">invalid-filesystem-path</code>       | A generated file, copy destination, lister directory, Pagefind segment, or scaffold path escapes its root or crosses a symlink. | Pass a clean relative POSIX path contained inside the target root without null bytes or symlinks. |
+
+## Facets, search, and UI components
+
+| Code                                                                    | What happened                                                                                                                   | How to fix                                                                                             |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| <code id="invalid-faceted-collection">invalid-faceted-collection</code> | `defineFacetedCollection` received invalid URL param names, colliding facet/param names, or a non-positive `perPage`.           | Use distinct `[A-Za-z0-9_-]+` names for `params.page` and `params.sort` and an integer `perPage >= 1`. |
+| <code id="invalid-batch-size">invalid-batch-size</code>                 | A batch or pagination helper received a non-integer or `< 1` batch size.                                                        | Pass a positive integer (`>= 1`) as the batch size.                                                    |
+| <code id="missing-component-context">missing-component-context</code>   | A compound UI part (`<Navbar>`, `<SearchBox>`, `<FacetOptionsContent>`, or pagination part) rendered outside its root provider. | Render the part inside its matching root component.                                                    |
+| <code id="listing-fetch-failed">listing-fetch-failed</code>             | The browser loader received a non-OK HTTP status while fetching a static listing index.                                         | Ensure the listing route is prerendered and reachable at the configured URL.                           |
+| <code id="invalid-search-options">invalid-search-options</code>         | `createSearch` received invalid options (empty locale, non-positive limits, or invalid sort/base).                              | Pass valid `createSearch` options matching the type contract.                                          |
+
+## Next.js kit and site helpers
+
+| Code                                                                | What happened                                                                                                               | How to fix                                                                                            |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| <code id="missing-next-intl">missing-next-intl</code>               | `withPrecompiledMessages` could not resolve `next-intl` or `use-intl` from the app directory.                               | Install `next-intl` in the application’s dependencies.                                                |
+| <code id="invalid-security-header">invalid-security-header</code>   | A security header name, value, path pattern, CSP directive, source, or nonce contained CR/LF, `:`, `;`, `,`, or whitespace. | Pass valid header names, one CSP source per item, and non-empty nonces free of delimiters.            |
+| <code id="invalid-listing-payload">invalid-listing-payload</code>   | A fetched static blog listing or section batch JSON payload did not match the expected structure.                           | Rebuild the site with `figatellultimate build` so static JSON payloads match the current runtime.     |
+| <code id="missing-listing-index">missing-listing-index</code>       | A paginated blog folder or taxonomy listing has no `index` segment configured.                                              | Declare `index` in the collection’s `folderPages` or the taxonomy’s `pages`.                          |
+| <code id="invalid-agent-identifier">invalid-agent-identifier</code> | `agentCatalogOf` received a `site.origin` without a valid domain or a resource name breaking ARD identifier syntax.         | Set `site.origin` to a valid domain URL and use `:`-joined alphanumeric/dot/dash/underscore segments. |
+| <code id="invalid-title-template">invalid-title-template</code>     | `formatTitle` encountered an unknown `{placeholder}` token in `titleTemplate`.                                              | Use only `{title}` and `{name}` placeholders in `titleTemplate`.                                      |
+| <code id="invalid-llms-document">invalid-llms-document</code>       | `llmsTxtOf` or `llmsFullOf` received an empty site title or an empty section title.                                         | Provide a non-empty `title` for the document H1 and each file-list H2 section.                        |
+| <code id="invalid-web-manifest">invalid-web-manifest</code>         | `webManifestOf` received a blank `name`, `startUrl`, or icon with empty `src`, invalid `sizes`, or non-image `type`.        | Provide non-empty `name`/`startUrl` and valid `WxH`/`any` icon sizes and `image/*` MIME types.        |
+| <code id="invalid-sitemap-options">invalid-sitemap-options</code>   | `sitemapChunksOf` received a `maxUrls` value that is not a positive safe integer.                                           | Pass a positive safe integer (default `50000`) for `maxUrls`.                                         |
+| <code id="invalid-message-key">invalid-message-key</code>           | `precompiled` received a key pointing to a message group or missing entry rather than a leaf message.                       | Pass a leaf key from the generated message table.                                                     |
+
+## Scaffolder
+
+| Code                                                                  | What happened                                                                                                                             | How to fix                                                                     |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| <code id="invalid-scaffold-feature">invalid-scaffold-feature</code>   | A scaffolder feature definition has an invalid id, empty summary, bad npm package name, unknown reference, conflict, or dependency cycle. | Fix the feature declaration in the scaffolder registry.                        |
+| <code id="invalid-scaffold-plan">invalid-scaffold-plan</code>         | A resolved scaffold plan has escaping paths, two features writing the same file/script, or a package missing from the versions table.     | Resolve the feature conflict or rebuild the versions table.                    |
+| <code id="missing-scaffold-versions">missing-scaffold-versions</code> | The scaffolder’s `versions.json` table is missing or not a JSON object.                                                                   | Build `@figatellultimate/scaffold` first so `dist/versions.json` is generated. |
+
+<Corsicamon who="casu-martzu" size="big" mood="grinning" caption="Casu Martzu congratulates you!">
+  Every thrown error now leads straight to its cause and its fix.
+</Corsicamon>

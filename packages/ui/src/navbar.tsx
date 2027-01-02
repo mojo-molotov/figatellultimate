@@ -237,10 +237,24 @@ interface NavbarContext {
 
 const Context = createContext<NavbarContext | null>(null);
 
+const NAVBAR_CONTEXT_CODE = 'missing-component-context';
+const NAVBAR_CONTEXT_DOCS = `https://figatellultimate.vercel.app/en/docs/errors#${NAVBAR_CONTEXT_CODE}`;
+
 function use(part: string): NavbarContext {
   const value = useContext(Context);
 
-  if (value === null) throw new Error(`<${part}> must be rendered inside <Navbar>.`);
+  if (value === null) {
+    const error = new Error(
+      `<${part}> must be rendered inside <Navbar>. Wrap it inside a <Navbar> root. [${NAVBAR_CONTEXT_CODE}] (${NAVBAR_CONTEXT_DOCS})`,
+    );
+
+    Object.defineProperties(error, {
+      code: { value: NAVBAR_CONTEXT_CODE, enumerable: true, configurable: false, writable: false },
+      docsUrl: { value: NAVBAR_CONTEXT_DOCS, enumerable: true, configurable: false, writable: false },
+    });
+
+    throw error;
+  }
 
   return value;
 }

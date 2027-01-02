@@ -31,6 +31,8 @@
  *     - The output follows the spec's grammar whatever the texts hold (a property).
  *     - A Markdown URL leads back to its page (a round trip).
  */
+import { createError } from '@figatellultimate/core';
+
 import { scopePageFootnotes } from './llms-footnotes.js';
 import { absoluteOn, oneLine, text } from './shared.js';
 import type { MetadataFields, MountedUrl, Site } from './types.js';
@@ -467,7 +469,11 @@ export function pageUrlOfMarkdown(url: string): string | undefined {
 function heading(title: string): string {
   const name = oneLine(title);
 
-  if (name === '') throw new Error('llms.txt needs a title: its H1, the site’s name, is the one part it requires.');
+  if (name === '')
+    throw createError(
+      'invalid-llms-document',
+      'llms.txt needs a title: its H1, the site’s name, is the one part it requires.',
+    );
 
   return `# ${name}`;
 }
@@ -493,7 +499,11 @@ export function llmsTxtOf(input: LlmsInput): string {
   const list = (title: string, links: readonly LlmsLink[]): string[] => {
     const name = oneLine(title);
 
-    if (name === '') throw new Error('An llms.txt file list needs a title: its H2.');
+    if (name === '')
+      throw createError(
+        'invalid-llms-document',
+        'An llms.txt file list needs a title: its H2. Pass a non-empty section title.',
+      );
 
     return links.length === 0 ? [] : [[`## ${name}`, '', ...links.map(link)].join('\n')];
   };

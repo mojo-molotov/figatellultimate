@@ -17,6 +17,8 @@
  *     - `start_url` defaults to `'/'`, optional omitted members are left out, and invalid inputs throw `RangeError`.
  */
 
+import { createRangeError } from '@figatellultimate/core';
+
 /** One icon descriptor inside a Web App Manifest. */
 export interface WebManifestIcon {
   readonly src: string;
@@ -58,21 +60,25 @@ const IMAGE_MIME = /^image\/[a-z0-9.+-]+$/i;
 
 function validateIcon(icon: WebManifestIcon, index: number): WebManifestIcon {
   if (icon.src.trim() === '') {
-    throw new RangeError(`Expected icon[${String(index)}].src to be a non-empty string.`);
+    throw createRangeError('invalid-web-manifest', `Expected icon[${String(index)}].src to be a non-empty string.`);
   }
 
   if (icon.sizes !== undefined) {
     const tokens = icon.sizes.trim().split(/\s+/);
 
     if (tokens.length === 0 || tokens.some((token) => !ICON_SIZE_TOKEN.test(token))) {
-      throw new RangeError(
+      throw createRangeError(
+        'invalid-web-manifest',
         `Expected icon[${String(index)}].sizes to contain space-separated WxH dimensions or "any", received "${icon.sizes}".`,
       );
     }
   }
 
   if (icon.type !== undefined && !IMAGE_MIME.test(icon.type.trim())) {
-    throw new RangeError(`Expected icon[${String(index)}].type to be an image MIME type, received "${icon.type}".`);
+    throw createRangeError(
+      'invalid-web-manifest',
+      `Expected icon[${String(index)}].type to be an image MIME type, received "${icon.type}".`,
+    );
   }
 
   return Object.freeze({
@@ -102,13 +108,13 @@ export function webManifestOf(input: WebManifestInput): WebManifest {
   const name = input.name.trim();
 
   if (name === '') {
-    throw new RangeError('Expected manifest name to be a non-empty string.');
+    throw createRangeError('invalid-web-manifest', 'Expected manifest name to be a non-empty string.');
   }
 
   const startUrl = (input.startUrl ?? '/').trim();
 
   if (startUrl === '') {
-    throw new RangeError('Expected manifest startUrl to be a non-empty string.');
+    throw createRangeError('invalid-web-manifest', 'Expected manifest startUrl to be a non-empty string.');
   }
 
   const icons = Object.freeze((input.icons ?? []).map((icon, index) => validateIcon(icon, index)));

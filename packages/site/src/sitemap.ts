@@ -16,6 +16,8 @@
  *     - `sitemapIndexXmlOf` emits valid sitemaps.org 0.9 `<sitemapindex>` XML with escaped `<loc>` and optional
  *       `<lastmod>`.
  */
+import { createRangeError } from '@figatellultimate/core';
+
 import { xmlText } from './shared.js';
 import type { SitemapEntry } from './types.js';
 
@@ -43,7 +45,10 @@ export function sitemapChunksOf(
   maxUrls: number = SITEMAP_MAX_URLS,
 ): readonly (readonly SitemapEntry[])[] {
   if (!Number.isSafeInteger(maxUrls) || maxUrls < 1) {
-    throw new RangeError(`Expected maxUrls to be a positive safe integer, received ${String(maxUrls)}.`);
+    throw createRangeError(
+      'invalid-sitemap-options',
+      `Expected maxUrls to be a positive safe integer, received ${String(maxUrls)}.`,
+    );
   }
 
   if (entries.length === 0) return Object.freeze([]);

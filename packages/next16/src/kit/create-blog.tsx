@@ -19,6 +19,7 @@
  *     - Without tag pages or series, their routes answer 404.
  *     - `own` renders a post as the blog's route does, its children added.
  */
+import { createError } from '@figatellultimate/core';
 import { pageItems } from '@figatellultimate/facets';
 import { notFound } from 'next/navigation.js';
 import { absoluteUrl, listingLocalesOf, type ListingLocales } from '@figatellultimate/site';
@@ -235,7 +236,8 @@ export function createNextBlog<
 
     if (unindexed.length === 0) return;
 
-    throw new Error(
+    throw createError(
+      'missing-listing-index',
       `createNextBlog: ${unindexed.join(', ')} paginate${unindexed.length === 1 ? 's' : ''} posts with no listing ` +
         `index: declare \`index\` in the \`${collection}\` collection's folderPages, or in its authors' or tags' pages.`,
     );

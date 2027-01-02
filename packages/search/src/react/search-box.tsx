@@ -28,7 +28,7 @@
  *     - The highlight is announced once per change.
  *     - A result is named by its title, place and date, and described by its excerpt.
  */
-import { parseContentDate } from '@figatellultimate/core';
+import { createError, parseContentDate } from '@figatellultimate/core';
 
 import type { Search, SearchResult, SearchSort } from '../index.js';
 import { isSafeRelativeUrl } from '../safe-url.js';
@@ -206,7 +206,11 @@ const Context = createContext<SearchBoxContext | null>(null);
 function use(part: string): SearchBoxContext {
   const value = useContext(Context);
 
-  if (value === null) throw new Error(`<${part}> must be rendered inside <SearchBox>.`);
+  if (value === null)
+    throw createError(
+      'missing-component-context',
+      `<${part}> must be rendered inside <SearchBox>. Wrap it inside a <SearchBox> provider.`,
+    );
 
   return value;
 }

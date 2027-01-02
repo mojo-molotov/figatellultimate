@@ -232,6 +232,23 @@ export type {
   TypeSource,
 } from './content/ports.js';
 export {
+  attachErrorCode,
+  createError,
+  createRangeError,
+  createTypeError,
+  DIAGNOSTICS_DOCS_URL,
+  diagnosticDocUrl,
+  ERROR_CODES,
+  errorDocUrl,
+  ERRORS_DOCS_URL,
+  FigatellultimateError,
+  formatCodedMessage,
+  isCodedError,
+  isErrorCode,
+  type CodedError,
+  type ErrorCode,
+} from './shared/errors.js';
+export {
   andThen,
   combine,
   err,

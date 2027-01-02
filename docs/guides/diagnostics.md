@@ -1,8 +1,8 @@
-# Diagnostic codes reference
+# Diagnostic and error codes reference
 
-Every content and message diagnostic emitted by `figatellultimate build`, `figatellultimate check`, and `figatellultimate watch` carries a stable code. Use this reference to understand why a diagnostic fired and how to fix it.
+Every content diagnostic, CLI problem, search problem, and thrown package error carries a stable kebab-case code and a link to its published documentation anchor on [figatellultimate.vercel.app/en/docs/diagnostics](https://figatellultimate.vercel.app/en/docs/diagnostics) or [figatellultimate.vercel.app/en/docs/errors](https://figatellultimate.vercel.app/en/docs/errors).
 
-> For JSON output with structured `code`, `severity`, `file`, `message`, and `hint` fields, pass `--json` to `figatellultimate build`, `check`, `inspect`, or `search`.
+> For JSON output with structured `code`, `docsUrl`, `severity`, `file`, `message`, and `hint` fields, pass `--json` to `figatellultimate build`, `check`, `inspect`, or `search`.
 
 ## Paths, naming, and URLs
 
@@ -122,3 +122,60 @@ Every content and message diagnostic emitted by `figatellultimate build`, `figat
 | `missing-plural-category` | An ICU plural expression omits categories used by this locale. | Add the missing plural categories if those counts can occur. |
 | `unknown-navigation-label` | A navigation label key in `figatellultimate.config.ts` does not exist in a locale's messages. | Add the message key or fix the label in the config. |
 | `unknown-term-list-message` | The `title` or `description` a taxonomy's `pages.root` gives to the list of its terms does not exist in the messages. | Add the message key or fix it in the config. |
+
+## CLI and search
+
+| Code | What happened | How to fix |
+| --- | --- | --- |
+| `invalid-usage` | A CLI command, argument, or flag combination is missing or unrecognized. | Follow the usage hint and command help printed below the message. |
+| `write-failed` | The CLI could not write generated modules to the output directory. | Check directory permissions, disk space, and the `output` path in `figatellultimate.config.ts`. |
+| `unexpected-failure` | An unhandled internal error occurred while running a CLI command. | Inspect the error details and report the bug if it persists. |
+| `missing-built-page` | `figatellultimate search` could not find the prerendered HTML file for a mounted searchable page. | Build the site statically first so every mounted URL is prerendered before indexing. |
+| `empty-search-content` | A built HTML page contains no `data-pagefind-body` content to index. | Mark the main entry content container with `data-pagefind-body`. |
+| `pagefind-error` | Pagefind failed while indexing a built HTML page. | Inspect the reported Pagefind error for that HTML file and fix its markup. |
+| `foreign-output` | The `--out` folder passed to `figatellultimate search` holds files other than Pagefind bundles. | Point `--out` at a dedicated directory because search indexing replaces it whole. |
+
+## Runtime, configuration, and API error codes
+
+Every thrown error across `@figatellultimate/*` packages sets `error.code`, `error.docsUrl`, and appends `[<code>] (<docsUrl>)` to `error.message`.
+
+| Code | What happened | How to fix |
+| --- | --- | --- |
+| `invalid-config` | `defineConfig`, `parseConfig`, or `figatellultimate.config.ts` failed validation or could not be loaded. | Fix the reported option in `figatellultimate.config.ts` and export `default defineConfig({ ... })`. |
+| `invalid-locales` | `defineLocales` received an empty list, duplicate codes, an unknown default locale, or invalid metadata. | Pass at least one valid lowercase locale code and ensure `default` is in `list`. |
+| `invalid-collection` | `defineCollection` received an invalid entry name, grammar, base, route, or folder-pages setting. | Fix the reported collection property to match the grammar and naming rules. |
+| `invalid-taxonomy` | `defineTaxonomy` received empty or duplicate terms, or invalid `pages`, `messages`, or `content` options. | Declare at least one unique trimmed term and valid page or message options. |
+| `invalid-url-options` | `createUrlBuilder` received an invalid `defaultLocale`, `trailingSlash`, or `page` segment option. | Pass a valid `UrlOptions` object with lowercase `page` segment and boolean `trailingSlash`. |
+| `invalid-content-source` | Collections disagree between `figatellultimate.config.ts` and the content source, or a document broke the adapter contract. | Declare matching collections on both sides, keep folders inside the project root, and spread `{ ...document }` in transforms. |
+| `undeclared-taxonomy` | A collection's `references` field names a taxonomy absent from `taxonomies`. | Declare that taxonomy in `taxonomies` or fix the field reference name. |
+| `undeclared-collection` | `analyze` or `planMigration` received an entry belonging to a collection not declared in `collections`. | Declare the collection or filter out entries from unknown collections. |
+| `duplicate-document` | `assemble` or `streamContent` received two documents with the same collection and source path. | Emit each document at most once per collection from the content source. |
+| `mismatched-url-builder` | `analyze` received a `UrlBuilder` constructed from different locales than its `locales` argument. | Build the `UrlBuilder` with the same `Locales` object passed to `analyze`. |
+| `invalid-source-path` | `parseEntryPath` received an absolute path, backslash, `..` segment, or unsupported file extension. | Pass a collection-relative POSIX path ending with a configured extension. |
+| `invalid-code-group` | Two `mdx.codeGroups` entries claim the same tab marker. | Assign each tab marker to a single code group. |
+| `missing-bibliography-entry` | A citation marker `[@key]` has no non-empty entry in the page's bibliography. | Add the source text to the bibliography or escape the literal marker as `\[@key]`. |
+| `unfinished-citation` | A citation marker `[@...` was opened without a closing `]` or contains Markdown markup. | Close the citation with `]` and keep its key plain text. |
+| `invalid-shiki-language` | `shikiLanguages` received an unknown Shiki language name or duplicate language/alias. | Use bundled Shiki language identifiers and list each language once. |
+| `unlisted-code-language` | A fenced code block uses a language omitted from a fixed `mdx.highlight.languages` list. | Add the language to `mdx.highlight.languages` or configure a fallback language. |
+| `next-build-failed` | `withFigatellultimateNext` stopped `next build` because `figatellultimate build` exited non-zero. | Fix the diagnostics printed in the build output above and rerun the build. |
+| `stale-generated-code` | A generated typed getter could not find an entry for a valid query because generated modules are stale. | Run `figatellultimate build` to regenerate `.figatellultimate/`. |
+| `codegen-declaration-failed` | TypeScript could not emit `.d.ts` declarations for a generated module. | Check the reported TypeScript diagnostic and your collection schema types. |
+| `invalid-filesystem-path` | A generated file, copy destination, lister directory, Pagefind segment, or scaffold path escapes its root or crosses a symlink. | Pass a clean relative POSIX path contained inside the target root without null bytes or symlinks. |
+| `invalid-faceted-collection` | `defineFacetedCollection` received invalid URL param names, colliding facet/param names, or a non-positive `perPage`. | Use distinct `[A-Za-z0-9_-]+` names for `params.page` and `params.sort` and an integer `perPage >= 1`. |
+| `invalid-batch-size` | A batch or pagination helper received a non-integer or `< 1` batch size. | Pass a positive integer (`>= 1`) as the batch size. |
+| `missing-component-context` | A compound UI part (`<Navbar>`, `<SearchBox>`, `<FacetOptionsContent>`, or pagination part) rendered outside its root provider. | Render the part inside its matching root component. |
+| `listing-fetch-failed` | The browser loader received a non-OK HTTP status while fetching a static listing index. | Ensure the listing route is prerendered and reachable at the configured URL. |
+| `invalid-search-options` | `createSearch` received invalid options (empty locale, non-positive limits, or invalid sort/base). | Pass valid `createSearch` options matching the type contract. |
+| `missing-next-intl` | `withPrecompiledMessages` could not resolve `next-intl` or `use-intl` from the app directory. | Install `next-intl` in the application's dependencies. |
+| `invalid-security-header` | A security header name, value, path pattern, CSP directive, source, or nonce contained CR/LF, `:`, `;`, `,`, or whitespace. | Pass valid header names, one CSP source per item, and non-empty nonces free of delimiters. |
+| `invalid-listing-payload` | A fetched static blog listing or section batch JSON payload did not match the expected structure. | Rebuild the site with `figatellultimate build` so static JSON payloads match the current runtime. |
+| `missing-listing-index` | A paginated blog folder or taxonomy listing has no `index` segment configured. | Declare `index` in the collection's `folderPages` or the taxonomy's `pages`. |
+| `invalid-agent-identifier` | `agentCatalogOf` received a `site.origin` without a valid domain or a resource name breaking ARD identifier syntax. | Set `site.origin` to a valid domain URL and use `:`-joined alphanumeric/dot/dash/underscore segments. |
+| `invalid-title-template` | `formatTitle` encountered an unknown `{placeholder}` token in `titleTemplate`. | Use only `{title}` and `{name}` placeholders in `titleTemplate`. |
+| `invalid-llms-document` | `llmsTxtOf` or `llmsFullOf` received an empty site title or an empty section title. | Provide a non-empty `title` for the document H1 and each file-list H2 section. |
+| `invalid-web-manifest` | `webManifestOf` received a blank `name`, `startUrl`, or icon with empty `src`, invalid `sizes`, or non-image `type`. | Provide non-empty `name`/`startUrl` and valid `WxH`/`any` icon sizes and `image/*` MIME types. |
+| `invalid-sitemap-options` | `sitemapChunksOf` received a `maxUrls` value that is not a positive safe integer. | Pass a positive safe integer (default `50000`) for `maxUrls`. |
+| `invalid-message-key` | `precompiled` received a key pointing to a message group or missing entry rather than a leaf message. | Pass a leaf key from the generated message table. |
+| `invalid-scaffold-feature` | A scaffolder feature definition has an invalid id, empty summary, bad npm package name, unknown reference, conflict, or dependency cycle. | Fix the feature declaration in the scaffolder registry. |
+| `invalid-scaffold-plan` | A resolved scaffold plan has escaping paths, two features writing the same file/script, or a package missing from the versions table. | Resolve the feature conflict or rebuild the versions table. |
+| `missing-scaffold-versions` | The scaffolder's `versions.json` table is missing or not a JSON object. | Build `@figatellultimate/scaffold` first so `dist/versions.json` is generated. |

@@ -21,6 +21,8 @@
  *     - Identifiers match ARD's pattern (a property).
  *     - A name the identifier could not hold throws.
  */
+import { createError } from '@figatellultimate/core';
+
 import { absoluteOn, oneLine } from './shared.js';
 import type { Site } from './types.js';
 
@@ -82,7 +84,10 @@ export function agentCatalogOf(input: {
   const domain = /^[a-z][a-z0-9+.-]*:\/\/([^/:?#]+)/i.exec(input.site.origin)?.[1] ?? '';
 
   if (!DOMAIN.test(domain))
-    throw new Error(`"${input.site.origin}" has no domain an ARD identifier can be anchored to.`);
+    throw createError(
+      'invalid-agent-identifier',
+      `"${input.site.origin}" has no domain an ARD identifier can be anchored to. Set site.origin to a valid domain URL such as "https://example.com".`,
+    );
 
   const name = input.site.name === undefined ? '' : oneLine(input.site.name);
 
@@ -92,7 +97,8 @@ export function agentCatalogOf(input: {
     entries: Object.freeze(
       input.resources.map((resource): AgentCatalogEntry => {
         if (!NAME.test(resource.name))
-          throw new Error(
+          throw createError(
+            'invalid-agent-identifier',
             `"${resource.name}" cannot end an ARD identifier: segments of letters, digits, dots, dashes and underscores, joined by ":".`,
           );
 

@@ -10,9 +10,15 @@
  */
 import { readFileSync } from 'node:fs';
 
+import { FigatellultimateError } from '@figatellultimate/core';
+
 /** The package was built without its versions table: a packaging error, never a user's. */
-export class MissingVersionsError extends Error {
+export class MissingVersionsError extends FigatellultimateError {
   override readonly name = 'MissingVersionsError';
+
+  constructor(message: string, options?: ErrorOptions) {
+    super('missing-scaffold-versions', message, options);
+  }
 }
 
 /**

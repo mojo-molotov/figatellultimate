@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 
 import {
   entryIndexing,
+  errorDocUrl,
   publishedTimeOf,
   readingOf,
   relatedOf,
@@ -270,7 +271,7 @@ function addGetters(file: ModuleBuilder, model: CollectionModel): void {
     returnType: `Promise<${type}>`,
     statements: [
       'const item = byQuery.get(lookupKey(query));',
-      `if (item === undefined) throw new Error(\`No ${type} for \${JSON.stringify(query)}: the generated code is out of date (run figatellultimate build).\`);`,
+      `if (item === undefined) throw Object.assign(new Error(\`No ${type} for \${JSON.stringify(query)}: the generated code is out of date (run figatellultimate build). [stale-generated-code] (${errorDocUrl('stale-generated-code')})\`), { code: 'stale-generated-code' as const, docsUrl: '${errorDocUrl('stale-generated-code')}' });`,
       'return entryOf(item);',
     ],
   });

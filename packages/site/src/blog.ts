@@ -3,6 +3,7 @@
  * listings. Field names are driven by `MetadataFields` (generated `metadataFields.<collection>`), never hardcoded;
  * applications supply only their translated labels.
  */
+import { createError } from '@figatellultimate/core';
 import { CARD_CHUNK, indexStrategyOf, ranksOf, termsOf } from '@figatellultimate/facets';
 
 import { archiveOf, type ArchiveYear } from './archive.js';
@@ -403,7 +404,10 @@ export function pagedListingOf(
   segment: string,
 ): PagedListing {
   if (page.index === undefined)
-    throw new Error(`${page.url} has no listing index: declare \`index\` in its folderPages or its taxonomy's pages.`);
+    throw createError(
+      'missing-listing-index',
+      `${page.url} has no listing index: declare \`index\` in its folderPages or its taxonomy's pages.`,
+    );
 
   return Object.freeze({
     page: page.page,

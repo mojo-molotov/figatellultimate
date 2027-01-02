@@ -229,7 +229,7 @@ describe('figatellultimate search, end to end', () => {
 
     expect(code).toBe(EXIT.content);
     expect(output).toMatch(
-      /"code": "foreign-output",\s+"file": "site",\s+"message": "the output folder site holds other files: ./,
+      /"code": "foreign-output",\s+"docsUrl": "https:\/\/figatellultimate\.vercel\.app\/en\/docs\/diagnostics#foreign-output",\s+"file": "site",\s+"message": "the output folder site holds other files: ./,
     );
     expect(output).not.toContain('"url"');
   });

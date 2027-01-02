@@ -191,7 +191,15 @@ describe('figatellultimate: help and usage', () => {
       command: 'build',
       ok: false,
       exitCode: 2,
-      problems: [{ severity: 'error', code: 'invalid-config', message, hint }],
+      problems: [
+        {
+          severity: 'error',
+          code: 'invalid-config',
+          docsUrl: 'https://figatellultimate.vercel.app/en/docs/errors#invalid-config',
+          message,
+          hint,
+        },
+      ],
       notes: [],
       result: null,
     });

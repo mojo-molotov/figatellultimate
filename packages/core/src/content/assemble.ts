@@ -26,6 +26,7 @@
  *     - Only automatically mounted entries above the common length threshold get a warning.
  */
 import { parseContentDate } from '../shared/dates.js';
+import { createTypeError } from '../shared/errors.js';
 import { publishedTimeOf } from './published-time.js';
 import { relatedTargetOf } from './related-key.js';
 import { INHERIT_FIELD } from '../shared/inherit-field.js';
@@ -596,7 +597,10 @@ export function resolveTaxonomies(
   for (const [name, collection] of Object.entries(collections)) {
     for (const [field, taxonomy] of Object.entries(collection.references)) {
       if (!Object.hasOwn(taxonomies, taxonomy)) {
-        throw new TypeError(`Collection "${name}": field "${field}" references an undeclared taxonomy "${taxonomy}".`);
+        throw createTypeError(
+          'undeclared-taxonomy',
+          `Collection "${name}": field "${field}" references an undeclared taxonomy "${taxonomy}". Declare "${taxonomy}" in taxonomies or fix the field reference.`,
+        );
       }
     }
   }
@@ -995,7 +999,11 @@ export function assemble(input: AssembleInput): Assembly {
   const documents = new Map<string, SourceDocument>();
 
   for (const document of input.documents) {
-    if (documents.has(idOf(document))) throw new TypeError(`assemble: duplicated document "${document.sourcePath}".`);
+    if (documents.has(idOf(document)))
+      throw createTypeError(
+        'duplicate-document',
+        `assemble: duplicated document "${document.sourcePath}". Pass each document once per collection.`,
+      );
 
     documents.set(idOf(document), document);
   }

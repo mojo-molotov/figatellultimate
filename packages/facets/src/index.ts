@@ -88,9 +88,17 @@ export type {
   View,
 } from './types.js';
 
+import { facetsErrorDocUrl, formatFacetsError } from './errors.js';
+
 /** Thrown by `defineFacetedCollection` on an invalid declaration: the only case where the engine throws. */
 export class FacetedCollectionError extends Error {
   override readonly name = 'FacetedCollectionError';
+  readonly code = 'invalid-faceted-collection' as const;
+  readonly docsUrl: string = facetsErrorDocUrl('invalid-faceted-collection');
+
+  constructor(message: string, options?: ErrorOptions) {
+    super(formatFacetsError('invalid-faceted-collection', message), options);
+  }
 }
 
 /** A URL parameter's name: letters, digits, `-` and `_`, so that it is never encoded. */

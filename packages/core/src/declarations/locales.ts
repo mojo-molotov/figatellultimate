@@ -8,11 +8,16 @@
  *     - Labels and directions.
  *     - Invalid declarations throw.
  */
+import { FigatellultimateError } from '../shared/errors.js';
 import { recordFrom } from '../shared/records.js';
 
 /** Thrown by `defineLocales` on an invalid declaration (invalid configuration is the only case where core throws). */
-export class InvalidLocalesError extends Error {
+export class InvalidLocalesError extends FigatellultimateError {
   override readonly name = 'InvalidLocalesError';
+
+  constructor(message: string, options?: ErrorOptions) {
+    super('invalid-locales', message, options);
+  }
 }
 
 /**

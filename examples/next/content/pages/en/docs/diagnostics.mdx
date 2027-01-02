@@ -1,0 +1,149 @@
+---
+title: 'Diagnostic codes'
+metadescription: 'Every diagnostic code emitted by figatellultimate build, check, watch, and search: what happened and how to fix it.'
+---
+
+# Diagnostic codes
+
+Every content, message, CLI, and search diagnostic emitted by `figatellultimate build`, `figatellultimate check`, `figatellultimate watch`, and `figatellultimate search` carries a stable code and links directly to its entry below.
+
+<Corsicamon who="fiadone" size="mini" mood="confused">
+  Can CI scripts read these codes and links without scraping terminal colors?
+</Corsicamon>
+
+Yes. Pass `--json` to `figatellultimate build`, `check`, `inspect`, or `search` to get a single JSON document where each item includes `code`, `docsUrl`, `severity`, `file`, `message`, and `hint`.
+
+## Paths, naming, and URLs
+
+| Code                                                              | What happened                                                      | How to fix                                                               |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| <code id="invalid-name">invalid-name</code>                       | Name breaks lowercase letters, digits, and dashes rule.            | Rename to the suggested sanitized name.                                  |
+| <code id="name-too-long">name-too-long</code>                     | Folder or file name exceeds max length.                            | Shorten the segment to fit the limit.                                    |
+| <code id="unexpected-depth">unexpected-depth</code>               | File sits at an unsupported folder depth.                          | Move the file to match the collection grammar.                           |
+| <code id="index-forbidden">index-forbidden</code>                 | `index.mdx` placed where index files are forbidden.                | Give the file a regular slug name.                                       |
+| <code id="untidy-name">untidy-name</code>                         | Name has consecutive dashes or a trailing dash.                    | Rename to the suggested name and redirect if published.                  |
+| <code id="own-root">own-root</code>                               | Taxonomy root route disagrees with `pages.root`.                   | Align `pages.root` (`'own'`, `'list'`, or `'none'`) with your app route. |
+| <code id="ugly-index">ugly-index</code>                           | A file sits next to a folder with the same name.                   | Move the file inside that folder as `index.mdx`.                         |
+| <code id="key-collision">key-collision</code>                     | Two files resolve to the same entry key in one locale.             | Keep one file/format and remove or rename the other.                     |
+| <code id="case-collision">case-collision</code>                   | Two paths differ only by letter case.                              | Rename one file for case-insensitive filesystems.                        |
+| <code id="url-collision">url-collision</code>                     | Two entries resolve to the same URL.                               | Rename one of the conflicting entries.                                   |
+| <code id="folder-page-collision">folder-page-collision</code>     | Entry shares the URL of a generated folder page.                   | Rename the file or adjust `folderPages` levels.                          |
+| <code id="listing-index-collision">listing-index-collision</code> | Listing index collides with paginated `pages/<n>` batch URL.       | Rename the folder to avoid the pagination segment.                       |
+| <code id="term-page-collision">term-page-collision</code>         | Entry or folder page shares a taxonomy term URL.                   | Move the entry or change `pages.base` on the taxonomy.                   |
+| <code id="route-shadowed">route-shadowed</code>                   | In split-routes mode, another route prefix catches this URL first. | Move the page, change collection base, or set `splitRoutes: false`.      |
+| <code id="migration-identity">migration-identity</code>           | Migrated file reparses to a different locale/key identity.         | Rename the file or adjust locale notation to keep identity.              |
+| <code id="unused-reservation">unused-reservation</code>           | Declared `reserved` pattern matches no entry.                      | Fix or remove the pattern from `reserved`.                               |
+| <code id="unused-test-only">unused-test-only</code>               | Declared `testOnly` pattern matches no entry.                      | Fix or remove the pattern from `testOnly`.                               |
+
+## Localization and inheritance
+
+| Code                                                                | What happened                                               | How to fix                                                |
+| ------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------- |
+| <code id="unknown-locale">unknown-locale</code>                     | Folder at locale position is not a declared locale.         | Move the file or declare the locale in `defineLocales`.   |
+| <code id="missing-locale">missing-locale</code>                     | Under explicit notation, file is outside any locale folder. | Move it under a declared locale folder.                   |
+| <code id="duplicate-default-locale">duplicate-default-locale</code> | Default locale mixes implicit and explicit copies.          | Keep only one copy.                                       |
+| <code id="missing-translation">missing-translation</code>           | Strict collection is missing a locale translation.          | Add the translated file or set `strict: false`.           |
+| <code id="unknown-inherit-locale">unknown-inherit-locale</code>     | `inherit:` names an undeclared locale.                      | Name a declared locale or remove `inherit:`.              |
+| <code id="missing-inherit-source">missing-inherit-source</code>     | `inherit:` points to a missing locale version.              | Add the source locale file or write fields directly.      |
+| <code id="inherit-cycle">inherit-cycle</code>                       | Locale versions inherit from each other in a loop.          | Remove `inherit:` from at least one version.              |
+| <code id="missing-shared-field">missing-shared-field</code>         | Required shared field has no default-locale entry.          | Add the default-locale version or set the field directly. |
+
+## Frontmatter, sources, and schemas
+
+| Code                                                                  | What happened                                                                     | How to fix                                                     |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| <code id="missing-frontmatter-field">missing-frontmatter-field</code> | Required frontmatter field is missing.                                            | Add the field to the file’s frontmatter.                       |
+| <code id="invalid-frontmatter-field">invalid-frontmatter-field</code> | Frontmatter field failed schema validation.                                       | Correct the field value to match the schema.                   |
+| <code id="invalid-frontmatter">invalid-frontmatter</code>             | Frontmatter block failed schema validation.                                       | Fix the YAML/frontmatter syntax and fields.                    |
+| <code id="invalid-draft-flag">invalid-draft-flag</code>               | Draft field is not a boolean.                                                     | Set it to `true` or `false`.                                   |
+| <code id="invalid-metadata-field">invalid-metadata-field</code>       | Mapped metadata field has an invalid type or format.                              | Fix the frontmatter value or `metadata` mapping.               |
+| <code id="unwritten-field">unwritten-field</code>                     | Configured option names a field no file writes.                                   | Fix the field spelling or write it in content files.           |
+| <code id="stripped-field">stripped-field</code>                       | Files write a configured field that the schema strips.                            | Declare the field in the schema in `content-collections.ts`.   |
+| <code id="unreadable-source">unreadable-source</code>                 | Content source could not read or transform the file.                              | Fix file encoding, syntax, or permissions.                     |
+| <code id="missing-document">missing-document</code>                   | Content source produced no document for the file.                                 | Check YAML syntax or `include`/`exclude` globs.                |
+| <code id="extension-mismatch">extension-mismatch</code>               | `content-collections.ts` and `figatellultimate.config.ts` disagree on extensions. | Align supported extensions in both config files.               |
+| <code id="cannot-list-directory">cannot-list-directory</code>         | Collection directory could not be listed.                                         | Verify directory path and permissions.                         |
+| <code id="nested-directories">nested-directories</code>               | Two collections share or nest their directories.                                  | Place collection folders side by side and set each `base`.     |
+| <code id="empty-metadata-field">empty-metadata-field</code>           | Metadata title, description, or image is empty.                                   | Fill the field in or remove the line.                          |
+| <code id="long-article">long-article</code>                           | Article exceeds the configured length threshold.                                  | Split it into shorter articles or a series.                    |
+| <code id="shallow-git-history">shallow-git-history</code>             | Shallow git clone hides modification dates.                                       | Fetch full history (`fetch-depth: 0`) or set frontmatter date. |
+
+## Taxonomies and related entries
+
+| Code                                                                    | What happened                                                  | How to fix                                                      |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------- |
+| <code id="unknown-taxonomy-term">unknown-taxonomy-term</code>           | Frontmatter references an undeclared taxonomy term.            | Fix the typo or declare the term in config.                     |
+| <code id="duplicate-taxonomy-term">duplicate-taxonomy-term</code>       | Same taxonomy term listed twice in one field.                  | Remove the duplicate term.                                      |
+| <code id="invalid-taxonomy-reference">invalid-taxonomy-reference</code> | Taxonomy field is not a term string or list.                   | Use a valid term or list such as `tags: [a, b]`.                |
+| <code id="invalid-taxonomy-order">invalid-taxonomy-order</code>         | Taxonomy order field is not a positive integer.                | Set it to a positive integer such as `1`.                       |
+| <code id="orphan-taxonomy-order">orphan-taxonomy-order</code>           | Entry sets taxonomy order without a matching term.             | Add the term reference or remove the order field.               |
+| <code id="duplicate-taxonomy-order">duplicate-taxonomy-order</code>     | Two entries in one term share the same order number.           | Give each entry a unique order number.                          |
+| <code id="unknown-term-content">unknown-term-content</code>             | Term-content file names an undeclared term.                    | Rename the file or declare the term.                            |
+| <code id="invalid-related-field">invalid-related-field</code>           | Related field is not a list of entry keys.                     | Use a list such as `related: [news/launch]`.                    |
+| <code id="duplicate-related-entry">duplicate-related-entry</code>       | Same key appears twice in related entries.                     | Remove the duplicate key.                                       |
+| <code id="self-related-entry">self-related-entry</code>                 | Entry lists itself as related.                                 | Remove its own key from the list.                               |
+| <code id="unknown-related-entry">unknown-related-entry</code>           | Related key names a missing, untranslated, or unmounted entry. | Use a valid mounted translated `<key>` or `<collection>:<key>`. |
+
+## MDX and media assets
+
+| Code                                                                    | What happened                                                               | How to fix                                                                     |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| <code id="missing-mdx-component">missing-mdx-component</code>           | `mdx.clientComponents` points to a missing module.                          | Create the module or fix its path in config.                                   |
+| <code id="unsupported-mdx-esm">unsupported-mdx-esm</code>               | MDX file uses unsupported `import` or `export`.                             | Declare components in `mdx.clientComponents` and move metadata to frontmatter. |
+| <code id="unsupported-mdx-expression">unsupported-mdx-expression</code> | MDX expression does not evaluate to static text, number, or empty.          | Simplify the expression or move logic into a component.                        |
+| <code id="unsupported-mdx-prop">unsupported-mdx-prop</code>             | MDX component prop cannot evaluate to static JSON data.                     | Pass static JSON values or compute inside the component.                       |
+| <code id="missing-image">missing-image</code>                           | Referenced local image is missing from `public/` or has an unescaped space. | Add the image, fix the root-relative path, or encode spaces.                   |
+| <code id="unused-folder-image">unused-folder-image</code>               | `folderPages.images` declares an image for an empty folder.                 | Fix the folder path or remove the entry.                                       |
+| <code id="folder-image-fallback">folder-image-fallback</code>           | Folder page fell back to newest entry’s image or none.                      | Declare a custom cover under `folderPages.images` if desired.                  |
+
+## Indexing, links, and SEO
+
+| Code                                                            | What happened                                                      | How to fix                                                        |
+| --------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| <code id="collection-noindex">collection-noindex</code>         | Collection sets `indexed: false`.                                  | Set `noindex: false` on entries to index or update config.        |
+| <code id="taxonomy-noindex">taxonomy-noindex</code>             | Taxonomy pages set `indexed: false`.                               | Change `indexed` if taxonomy pages should be crawled.             |
+| <code id="indexing-mismatch">indexing-mismatch</code>           | Some locales of a page are indexable while others are `noindex`.   | Give every locale consistent `noindex`/`robots` directives.       |
+| <code id="dead-link">dead-link</code>                           | Internal link points to no page or heading on the site.            | Update the link to an existing page URL or heading anchor.        |
+| <code id="invalid-redirects-file">invalid-redirects-file</code> | `redirects.json` is not a list of `{ "from", "to" }`.              | Fix the JSON format or remove the file.                           |
+| <code id="invalid-redirect">invalid-redirect</code>             | Redirect is malformed, duplicate, loops, chains, or misses a page. | Point it directly at an existing page or remove it.               |
+| <code id="doubtful-redirect">doubtful-redirect</code>           | Redirect target is non-content, chains an alias, or hides a page.  | Verify the route, use a full URL, or remove the hiding redirect.  |
+| <code id="missing-redirect">missing-redirect</code>             | Renamed page has no redirect from its old URL.                     | Add the suggested redirect unless never published.                |
+| <code id="unknown-canonical">unknown-canonical</code>           | Canonical override points to a nonexistent site path.              | Use a valid page path or remove the override.                     |
+| <code id="canonical-elsewhere">canonical-elsewhere</code>       | Page points canonical elsewhere or hides it with `noindex`.        | Confirm whether to keep `canonical` or `noindex`.                 |
+| <code id="entry-noindex">entry-noindex</code>                   | Entry carries `noindex` directives.                                | Keep for hidden pages or remove to publish in discovery surfaces. |
+
+## Messages and ICU
+
+| Code                                                                    | What happened                                                         | How to fix                                                        |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| <code id="missing-message-module">missing-message-module</code>         | Declared locale has no message module file.                           | Create the locale module with all default keys.                   |
+| <code id="unknown-message-module">unknown-message-module</code>         | Message module does not match any declared locale.                    | Declare the locale or remove the file.                            |
+| <code id="unreadable-message-module">unreadable-message-module</code>   | Node could not load a message module.                                 | Use valid erasable TypeScript (no `enum` or `namespace`).         |
+| <code id="unreadable-messages-folder">unreadable-messages-folder</code> | Messages folder could not be listed.                                  | Check permissions and `messages.directory` in config.             |
+| <code id="invalid-message-module">invalid-message-module</code>         | Message module export is not a nested object of strings.              | Export a default object whose leaves are strings.                 |
+| <code id="missing-message">missing-message</code>                       | Required message key is missing in a locale.                          | Add the translation in every locale.                              |
+| <code id="unknown-message">unknown-message</code>                       | Locale defines a key absent from default locale or content.           | Remove the extra key or add it to the default locale first.       |
+| <code id="unused-message">unused-message</code>                         | Declared message key is never referenced by the app.                  | Remove it or mark `// figatellultimate-keep: <reason>` in schema. |
+| <code id="invalid-message-syntax">invalid-message-syntax</code>         | Message contains invalid ICU syntax.                                  | Fix the syntax at the reported character offset.                  |
+| <code id="message-arguments-mismatch">message-arguments-mismatch</code> | Translation uses different ICU placeholders than default locale.      | Match the default locale’s placeholder names.                     |
+| <code id="message-argument-conflict">message-argument-conflict</code>   | Placeholder used in incompatible ICU formats.                         | Split into distinct placeholders or add `other` to select.        |
+| <code id="missing-plural-other">missing-plural-other</code>             | ICU plural omits mandatory `other` branch.                            | Add an `other {…}` branch.                                        |
+| <code id="missing-plural-category">missing-plural-category</code>       | ICU plural omits categories used by this locale.                      | Add the missing plural categories.                                |
+| <code id="unknown-navigation-label">unknown-navigation-label</code>     | Navigation label key missing from locale messages.                    | Add the message key or fix the config label.                      |
+| <code id="unknown-term-list-message">unknown-term-list-message</code>   | Taxonomy `pages.root` title or description key missing from messages. | Add the message key or fix `pages.root` in config.                |
+
+## CLI and search
+
+| Code                                                        | What happened                                                     | How to fix                                                |
+| ----------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------- |
+| <code id="invalid-usage">invalid-usage</code>               | CLI command, argument, or flag combination is invalid.            | Follow the usage hint and printed help.                   |
+| <code id="write-failed">write-failed</code>                 | CLI could not write generated modules to disk.                    | Check permissions, disk space, and `output` path.         |
+| <code id="unexpected-failure">unexpected-failure</code>     | Unhandled internal error during CLI execution.                    | Inspect the details and report the bug if persistent.     |
+| <code id="missing-built-page">missing-built-page</code>     | `figatellultimate search` could not find a prerendered HTML page. | Build the site statically before running search indexing. |
+| <code id="empty-search-content">empty-search-content</code> | Built HTML page has no `data-pagefind-body` content.              | Mark the main entry container with `data-pagefind-body`.  |
+| <code id="pagefind-error">pagefind-error</code>             | Pagefind failed while indexing a built page.                      | Check the Pagefind error message for that HTML file.      |
+| <code id="foreign-output">foreign-output</code>             | `--out` folder holds files other than Pagefind bundles.           | Point `--out` at a dedicated directory.                   |
+
+<Corsicamon who="fiadone" size="big" mood="grinning" caption="Fiadone congratulates you!">
+  Every diagnostic code now opens directly onto its cause and fix.
+</Corsicamon>

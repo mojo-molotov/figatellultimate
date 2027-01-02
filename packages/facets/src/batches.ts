@@ -17,12 +17,17 @@
  *     - The batch path is the same on the server and in the browser.
  */
 
+import { withFacetsErrorCode } from './errors.js';
+
 /** Pages a batch holds, by default: ten pages of a listing in one small request. */
 export const PAGES_PER_BATCH = 10;
 
 function assertBatchSize(size: number): void {
   if (!Number.isInteger(size) || size < 1)
-    throw new RangeError(`batch size must be a positive integer, received ${String(size)}.`);
+    throw withFacetsErrorCode(
+      new RangeError(`batch size must be a positive integer, received ${String(size)}.`),
+      'invalid-batch-size',
+    );
 }
 
 const positiveInt = (value: number): number => (Number.isFinite(value) ? Math.max(1, Math.trunc(value)) : 1);

@@ -16,6 +16,8 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 
+import { createRangeError } from '@figatellultimate/core';
+
 /**
  * The folders where `next build` wrote the prerendered pages, one per route under an adapter.
  *
@@ -140,7 +142,10 @@ export function copyIntoOutput(options: {
   const rel = relative(staticRoot, destination);
 
   if (rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
-    throw new RangeError(`copyIntoOutput: destination "${options.to}" escapes "${staticRoot}".`);
+    throw createRangeError(
+      'invalid-filesystem-path',
+      `copyIntoOutput: destination "${options.to}" escapes "${staticRoot}". Pass a relative path inside the static output directory.`,
+    );
   }
 
   // A missing source throws here, before the previous copy is removed.

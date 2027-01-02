@@ -25,7 +25,7 @@
  *     - Every feature asked for is planned, after the features it requires, and none conflicts with another.
  *     - `implied` lists exactly the features planned but not asked for.
  */
-import { andThen, err, ok, type Result } from '@figatellultimate/core';
+import { andThen, err, FigatellultimateError, ok, type Result } from '@figatellultimate/core';
 
 import type { Feature, FeatureRegistry, PlannedFile, Selection } from '../features/define.js';
 import type { SourceEdit } from '../features/edits.js';
@@ -64,8 +64,12 @@ export interface Plan<Id extends string = string> {
 }
 
 /** A plan no user can fix: the features or the versions table are wrong. */
-export class InvalidPlanError extends Error {
+export class InvalidPlanError extends FigatellultimateError {
   override readonly name = 'InvalidPlanError';
+
+  constructor(message: string, options?: ErrorOptions) {
+    super('invalid-scaffold-plan', message, options);
+  }
 }
 
 /**

@@ -17,6 +17,7 @@
 import type { Collection } from '../declarations/collection.js';
 import type { EntryDescriptor } from './descriptor.js';
 import type { WarningDiagnostic } from '../shared/diagnostics.js';
+import { createTypeError } from '../shared/errors.js';
 import type { Locales } from '../declarations/locales.js';
 import { checkIndexPosition, checkName } from './parse/checks.js';
 import { DEFAULT_EXTENSIONS, extensionOf, type Context, type ErrorDiagnostic } from './parse/context.js';
@@ -34,8 +35,9 @@ function assertSourcePath(sourcePath: string, extensions: readonly string[]): vo
     sourcePath.split('/').every((part) => part !== '' && part !== '.' && part !== '..');
 
   if (!valid) {
-    throw new TypeError(
-      `parseEntryPath expects a relative POSIX path ending with ${extensions.join(' or ')}, received "${sourcePath}".`,
+    throw createTypeError(
+      'invalid-source-path',
+      `parseEntryPath expects a relative POSIX path ending with ${extensions.join(' or ')}, received "${sourcePath}". Use forward slashes without leading "/" or ".." segments.`,
     );
   }
 }
