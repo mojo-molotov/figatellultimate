@@ -869,37 +869,42 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
 
   // Observe a zero-height gauge so adding rows cannot resize the observed element.
   const tracks = new ResizeObserver((entries) => {
-    for (const { target, contentRect } of entries) {
-      const track = target.nextElementSibling;
+    // Changing the grid's height during delivery would notify its ancestor observer too late.
+    requestAnimationFrame(() => {
+      for (const { target, contentRect } of entries) {
+        if (!target.isConnected) continue;
 
-      if (!track || !contentRect.width) continue;
+        const track = target.nextElementSibling;
 
-      const cars = [...track.querySelectorAll('.pipe-car')];
-      const locomotive = track.querySelector('.pipe-engine');
+        if (!track || !contentRect.width) continue;
 
-      if (!locomotive) continue;
+        const cars = [...track.querySelectorAll('.pipe-car')];
+        const locomotive = track.querySelector('.pipe-engine');
 
-      // Each 24px car takes a 5px gap. Leave 16px on either side for turns.
-      const detour = cars.length * 29 + 40 > contentRect.width;
-      const space = contentRect.width - (detour ? 32 : 0);
-      const capacity = Math.max(1, Math.floor((space + 5) / 29));
-      const last = Math.max(1, Math.floor((space - 40) / 29));
+        if (!locomotive) continue;
 
-      track.classList.toggle('detour', detour);
-      track.replaceChildren();
+        // Each 24px car takes a 5px gap. Leave 16px on either side for turns.
+        const detour = cars.length * 29 + 40 > contentRect.width;
+        const space = contentRect.width - (detour ? 32 : 0);
+        const capacity = Math.max(1, Math.floor((space + 5) / 29));
+        const last = Math.max(1, Math.floor((space - 40) / 29));
 
-      while (cars.length > last) {
-        const row = rt.el('span', 'pipe-row');
+        track.classList.toggle('detour', detour);
+        track.replaceChildren();
 
-        row.append(...cars.splice(0, Math.min(capacity, cars.length - 1)));
-        track.append(row);
+        while (cars.length > last) {
+          const row = rt.el('span', 'pipe-row');
+
+          row.append(...cars.splice(0, Math.min(capacity, cars.length - 1)));
+          track.append(row);
+        }
+
+        const end = rt.el('span', 'pipe-row');
+
+        end.append(...cars, locomotive);
+        track.append(end);
       }
-
-      const end = rt.el('span', 'pipe-row');
-
-      end.append(...cars, locomotive);
-      track.append(end);
-    }
+    });
   });
 
   const trainTrack = (cars: readonly FlowStep[]): HTMLElement => {
