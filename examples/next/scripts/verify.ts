@@ -1364,6 +1364,7 @@ for (const url of ['/', '/en/docs/cli']) {
   check(html.includes('data-slot="appearance-trigger"'), `${url}: no appearance button in the header`);
   check(!html.includes('data-slot="site-theme"'), `${url}: the footer still has the former theme picker`);
   check(html.includes('/themes/'), `${url}: siteAppearanceScript missing the lazy stylesheets' prefix`);
+  check(html.includes('/palettes/bavella.css'), `${url}: siteAppearanceScript missing custom bavella palette`);
 }
 
 const noindex = mountedUrls.filter((item) => !item.indexed);
@@ -2091,6 +2092,16 @@ check(
   !existsSync(join(import.meta.dirname, '..', '.next/server/app/themes/calanque.css.body')),
   '/themes/calanque.css: the former theme still served',
 );
+
+// The example's own custom palette stylesheet lives in `public/palettes/bavella.css` and is gated on its name.
+{
+  const bavellaCss = readFileSync(join(import.meta.dirname, '..', 'public', 'palettes', 'bavella.css'), 'utf8');
+
+  check(
+    /\[data-site-palette=['"]?bavella['"]?\]/.test(bavellaCss),
+    '/palettes/bavella.css: custom palette stylesheet missing or ungated',
+  );
+}
 
 // The picker's swatches are each palette's own colors: its page by day and by night, each one's accent, its navbar by
 // day (its own bar's color, the page's otherwise), as its stylesheet sets them (the maquis palette's, the design

@@ -1378,6 +1378,64 @@ scenario('Appearance', 'Picker transitions and keyboard dismissal', async (_brow
   await picker.close();
 });
 
+// Custom palette declared in `createNextSite`: selectable by keyboard, survives reload and applies before first paint.
+scenario('Appearance', 'Custom palette keyboard selection and pre-paint reload', async (browser) => {
+  const custom = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+
+  await custom.goto(`${base}/`, { waitUntil: 'networkidle' });
+  await custom.locator('header [data-slot="appearance-trigger"]').click();
+  await custom.getByRole('dialog').waitFor();
+
+  const scandolaOption = custom.locator(
+    '[data-slot="appearance-group"][data-group="palette"] [data-slot="appearance-option"][value="scandola"]',
+  );
+
+  const bavellaOption = custom.locator(
+    '[data-slot="appearance-group"][data-group="palette"] [data-slot="appearance-option"][value="bavella"]',
+  );
+
+  await scandolaOption.focus();
+  await custom.keyboard.press('ArrowRight');
+  check(
+    await bavellaOption.evaluate((button) => button === document.activeElement),
+    'custom palette bavella was not reached with ArrowRight',
+  );
+  await custom.keyboard.press('Enter');
+  await custom.waitForFunction(() => document.documentElement.dataset['sitePalette'] === 'bavella');
+  await custom.waitForFunction(
+    () => getComputedStyle(document.documentElement).getPropertyValue('--fig-bg').trim() === '#f4f7f2',
+  );
+
+  const reloaded = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+
+  await reloaded.addInitScript(() => {
+    localStorage.setItem('figatellultimate-site-palette', 'bavella');
+  });
+  await reloaded.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
+
+  const prePaint = await reloaded.evaluate(() => {
+    const link = document.head.querySelector<HTMLLinkElement>('link[data-site-theme-sheet="palette-bavella"]');
+
+    return {
+      palette: document.documentElement.dataset['sitePalette'],
+      href: link?.getAttribute('href'),
+      blocking: link?.getAttribute('blocking'),
+      bg: getComputedStyle(document.documentElement).getPropertyValue('--fig-bg').trim(),
+    };
+  });
+
+  check(
+    prePaint.palette === 'bavella' &&
+      prePaint.href === '/palettes/bavella.css' &&
+      prePaint.blocking === 'render' &&
+      prePaint.bg === '#f4f7f2',
+    `custom palette bavella did not apply before first paint on reload: ${JSON.stringify(prePaint)}`,
+  );
+
+  await custom.close();
+  await reloaded.close();
+});
+
 // A search result's line, too long for one line, breaks between its trail and its date, the date never leaving its
 // dot at its line's start, with every look (a cover's result indented as the others).
 scenario('Search', 'Date and separator wrapping', async (browser) => {
@@ -6200,7 +6258,7 @@ scenario('Accessibility', 'Full pages pass axe', async (browser) => {
   const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
   const article = '/blog/academy/linting/rule-written-then-checked';
 
-  type Look = readonly ['maquis' | 'scandola', 'maquis' | 'calanque' | 'scandola'];
+  type Look = readonly ['maquis' | 'scandola', 'maquis' | 'calanque' | 'scandola' | 'bavella'];
 
   const audits: readonly (readonly [string, Look, 'light' | 'dark'])[] = [
     ...[
@@ -6220,7 +6278,7 @@ scenario('Accessibility', 'Full pages pass axe', async (browser) => {
     ...['/', '/blog', '/archive'].map((url) => [url, ['scandola', 'scandola'], 'dark'] as const),
     // Every layout with every palette, light and dark: any combination a visitor can pick.
     ...(['maquis', 'scandola'] as const).flatMap((layout) =>
-      (['maquis', 'calanque', 'scandola'] as const).flatMap((palette) =>
+      (['maquis', 'calanque', 'scandola', 'bavella'] as const).flatMap((palette) =>
         (['light', 'dark'] as const).flatMap((scheme) => [
           [article, [layout, palette], scheme] as const,
           ['/docs/content', [layout, palette], scheme] as const,

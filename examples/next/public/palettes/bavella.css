@@ -1,0 +1,85 @@
+/*
+ * Example site custom palette (`bavella`): limestone paper and Corsican pine green in light mode, deep forest night
+ * and luminous sage in dark mode. Gated on `[data-site-palette='bavella']` inside `@layer fig.palette` so it pairs
+ * cleanly with any layout (`maquis` or `scandola`) and never leaks onto other palettes.
+ */
+
+@layer fig.reset, fig.ui, fig.effects, fig.base, fig.layout, fig.palette;
+
+@layer fig.palette {
+  :root:where(:not([data-site-palette]), [data-site-palette='bavella']) {
+    --fig-fg: #142218;
+    --fig-bg: #f4f7f2;
+    --fig-surface: #e6ede2;
+    --fig-muted: #3d5243;
+    --fig-border: #bdd0bf;
+    --fig-control-border: #5c7563;
+    --fig-accent: #1b6637;
+    --fig-accent-fg: #ffffff;
+    --fig-mark-bg: #d3ecd9;
+    --fig-mark-fg: #142218;
+    --fig-shadow: 0 2px 10px rgb(20 34 24 / 0.1);
+    scrollbar-color: var(--fig-accent) var(--fig-bg);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-site-palette]), [data-site-palette='bavella']):not([data-theme='light']) {
+      --fig-fg: #edf3ee;
+      --fig-bg: #101913;
+      --fig-surface: #18261d;
+      --fig-muted: #a8bfb0;
+      --fig-border: #2a4032;
+      --fig-control-border: #6b8e78;
+      --fig-accent: #72d694;
+      --fig-accent-fg: #0b1f12;
+      --fig-mark-bg: #1f4b30;
+      --fig-mark-fg: #edf3ee;
+      --fig-shadow: 0 4px 16px rgb(0 0 0 / 0.35);
+      --scandola-raised: #203327;
+    }
+  }
+
+  :root:where(:not([data-site-palette]), [data-site-palette='bavella'])[data-theme='dark'] {
+    --fig-fg: #edf3ee;
+    --fig-bg: #101913;
+    --fig-surface: #18261d;
+    --fig-muted: #a8bfb0;
+    --fig-border: #2a4032;
+    --fig-control-border: #6b8e78;
+    --fig-accent: #72d694;
+    --fig-accent-fg: #0b1f12;
+    --fig-mark-bg: #1f4b30;
+    --fig-mark-fg: #edf3ee;
+    --fig-shadow: 0 4px 16px rgb(0 0 0 / 0.35);
+    --scandola-raised: #203327;
+  }
+
+  /* Keep Shiki light-theme tokens over a crisp white surface on light mode. */
+  @media (prefers-color-scheme: light) {
+    :root:where(:not([data-site-palette]), [data-site-palette='bavella']):not([data-theme='dark'])
+      [data-slot='code-block-pre'].shiki {
+      background-color: #ffffff;
+    }
+  }
+
+  :root:where(:not([data-site-palette]), [data-site-palette='bavella'])[data-theme='light']
+    [data-slot='code-block-pre'].shiki {
+    background-color: #ffffff;
+  }
+
+  @media print {
+    :root:where(:not([data-site-palette]), [data-site-palette='bavella']):is([data-theme], :not([data-theme])) {
+      --fig-fg: #142218;
+      --fig-bg: #ffffff;
+      --fig-surface: #f2f5f0;
+      --fig-muted: #3d5243;
+      --fig-border: #cbd5cd;
+      --fig-control-border: #5c7563;
+      --fig-accent: #1b6637;
+      --fig-accent-fg: #ffffff;
+      --fig-mark-bg: #fde68a;
+      --fig-mark-fg: #142218;
+      --fig-shadow: none;
+    }
+  }
+}

@@ -259,6 +259,7 @@ const ui = {
     maquis: 'Maquis',
     calanque: 'Calanque',
     scandola: 'Scandola',
+    bavella: 'Bavella',
   },
   footer: { nav: 'Site map', made: 'Made with', love: 'love', backToTop: 'Back to top' },
   pager: { nav: 'Previous and next pages', previous: 'Previous', next: 'Next' },

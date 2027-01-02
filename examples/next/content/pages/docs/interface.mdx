@@ -232,6 +232,105 @@ Avec `stylesheetBase`, un thème ne se télécharge que lorsqu’un lecteur le c
 Le choix se lit sur la balise `<html>`, par exemple `data-site-theme="scandola"` et `data-site-palette="calanque"`.  
 Vos styles peuvent s’en servir pour s’adapter à un thème précis.
 
+## Palettes personnalisées
+
+<Corsicamon who="fiadone" size="mini" mood="thinking">
+  Je peux ajouter mes propres palettes au menu, ou remplacer les trois palettes livrées&nbsp;?
+</Corsicamon>
+
+Oui. Déclarez vos propres palettes dans `appearance.palettes`, à côté des trois palettes livrées ou à leur place.  
+Ce site propose ainsi «&nbsp;Bavella&nbsp;» dans le menu «&nbsp;Apparence&nbsp;» de sa [page d’accueil](/), en plus des trois palettes livrées.
+
+Chaque palette personnalisée précise un identifiant `name`, un libellé `label` (texte fixe ou fonction `(t) => t('…')`), l’URL de sa feuille de style `stylesheet` et, si besoin, ses cinq couleurs d’aperçu `swatches`. Un libellé ou une feuille de style manquant arrête le chargement avec le champ à corriger&nbsp;:
+
+```tsx valid
+// lib/site.tsx
+import { createNextSite } from '@figatellultimate/next16/kit';
+import { THEME_APPEARANCE } from '@figatellultimate/themes';
+
+export const siteKit = createNextSite(siteCore, {
+  /* … */
+  appearance: {
+    ...THEME_APPEARANCE,
+    stylesheetBase: '/themes/',
+    palettes: [
+      ...THEME_APPEARANCE.palettes,
+      {
+        name: 'bavella',
+        label: (t) => t('ui.appearance.bavella'),
+        swatches: {
+          light: '#f4f7f2',
+          dark: '#101913',
+          accent: '#1b6637',
+          nightAccent: '#72d694',
+          bar: '#f4f7f2',
+        },
+        stylesheet: '/palettes/bavella.css',
+      },
+    ],
+  },
+});
+```
+
+```tsx invalid
+// lib/site.tsx
+import { createNextSite } from '@figatellultimate/next16/kit';
+import { THEME_APPEARANCE } from '@figatellultimate/themes';
+
+export const siteKit = createNextSite(siteCore, {
+  /* … */
+  appearance: {
+    ...THEME_APPEARANCE,
+    palettes: [
+      ...THEME_APPEARANCE.palettes,
+      { name: 'bavella', label: 'Bavella' }, // `stylesheet` manquant
+    ],
+  },
+});
+
+// Error: createNextSite: custom palette "bavella" is missing a `stylesheet`.
+// Add a `stylesheet` URL pointing to the palette's CSS file (for example `stylesheet: '/palettes/bavella.css'`).
+```
+
+Pour remplacer les trois palettes livrées, listez uniquement vos objets dans `palettes` et associez chaque mise en page dans `ownPalette` à l’un de leurs noms. Le kit charge alors la feuille de style de la première palette dès le `<head>` et n’exige plus les clés de traduction des palettes livrées.
+
+La feuille de style place ses règles dans la couche `fig.palette` sous le sélecteur `:root:where(:not([data-site-palette]), [data-site-palette='bavella'])`, en clair comme en sombre, afin de s’associer à n’importe quelle mise en page sans déborder sur les autres palettes&nbsp;:
+
+```css
+/* public/palettes/bavella.css */
+@layer fig.reset, fig.ui, fig.effects, fig.base, fig.layout, fig.palette;
+
+@layer fig.palette {
+  :root:where(:not([data-site-palette]), [data-site-palette='bavella']) {
+    --fig-fg: #142218;
+    --fig-bg: #f4f7f2;
+    --fig-surface: #e6ede2;
+    --fig-accent: #1b6637;
+    --fig-accent-fg: #ffffff;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-site-palette]), [data-site-palette='bavella']):not([data-theme='light']) {
+      --fig-fg: #edf3ee;
+      --fig-bg: #101913;
+      --fig-surface: #18261d;
+      --fig-accent: #72d694;
+      --fig-accent-fg: #0b1f12;
+    }
+  }
+
+  :root:where(:not([data-site-palette]), [data-site-palette='bavella'])[data-theme='dark'] {
+    --fig-fg: #edf3ee;
+    --fig-bg: #101913;
+    --fig-surface: #18261d;
+    --fig-accent: #72d694;
+    --fig-accent-fg: #0b1f12;
+  }
+}
+```
+
+La feuille de style ne se télécharge que lorsqu’un lecteur choisit la palette, et le script placé dans `<head>` la charge avant le premier affichage au rechargement suivant.
+
 ## Effets
 
 <Corsicamon who="fiadone" size="mini" mood="suspicious">
