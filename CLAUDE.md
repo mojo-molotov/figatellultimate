@@ -24,6 +24,7 @@ Task procedures live in `.claude/skills/<name>/SKILL.md`; file-scoped rules live
 ## Workflow
 
 - **Branching**: branch `feature/<name>` or `fix/<name>` from `dev`; merge trains via `tooling/train-merge.ts` and batches to `main` via `tooling/main-merge.ts` (`gitflow` skill).
+- **Milestones**: at the start of each roadmap cycle and after closing issues, close every milestone that reaches 100% ([issue delivery](.claude/skills/issue-delivery/SKILL.md#close-completed-milestones)).
 - **Claims**: `pnpm claim <n>` before working on an issue or taking over a pull request or a train; exit 1 means it is not free, read why (`issue-delivery` skill).
 - **A feature is three things in one PR**: its code, its documentation, and its demonstration on a page of `examples/next` that the documentation links to, or the reason why no page can show it (`.claude/rules/public-contracts.md`).
 - **Ship**: **commit and push finished work without asking**, on its own branch, with a PR targeting `dev`.
