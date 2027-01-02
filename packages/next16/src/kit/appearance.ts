@@ -48,7 +48,7 @@ export interface NextSiteAppearance<
 /** Normalized appearance state produced by `resolveSiteAppearance` for `NextLocaleDocument` and `NextSiteHeader`. */
 export interface ResolvedSiteAppearance<T> {
   readonly appearance: SiteAppearance<SiteTheme, string>;
-  readonly swatches: Readonly<Record<string, AppearanceSwatch | undefined>>;
+  readonly swatches: Readonly<Record<string, AppearanceSwatch>>;
   readonly paletteLabels: (
     t: T,
     translateShipped: (palette: SitePalette) => string,
@@ -163,7 +163,7 @@ export function resolveSiteAppearance<T>(
   const paletteNames: string[] = [];
   const seen = new Set<string>();
   const paletteStylesheets: Record<string, string> = {};
-  const swatches: Record<string, AppearanceSwatch | undefined> = {};
+  const swatches: Record<string, AppearanceSwatch> = {};
 
   const labelResolvers: readonly (
     | { readonly kind: 'shipped'; readonly name: SitePalette }
@@ -247,7 +247,6 @@ export function resolveSiteAppearance<T>(
     const rawSwatches: unknown = Reflect.get(entry, 'swatches');
 
     if (rawSwatches !== undefined) swatches[rawName] = validateSwatches(rawName, rawSwatches);
-    else if (isShippedPalette(rawName)) swatches[rawName] = undefined;
 
     const resolveLabel: string | ((t: T) => unknown) =
       typeof rawLabel === 'function'

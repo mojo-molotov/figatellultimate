@@ -30,6 +30,7 @@ import {
   type NextLocaleDocumentProps,
 } from '../index.js';
 import { createNextMdxComponents } from '../mdx.js';
+import { NextSiteHeader, type NextSiteHeaderProps } from '../site-header.js';
 import { createNextArchiveBatches, createNextSectionBatches, createNextSiteCore } from '../routes.js';
 import { createNextSections, NextArchivePages } from '../sections.js';
 import { loadSectionBatch } from '../section-loaders.js';
@@ -1018,7 +1019,7 @@ describe('@figatellultimate/next16/kit: site', () => {
       }
     });
 
-    it('omits the shipped swatch when a custom palette reuses a shipped palette name without swatches', async () => {
+    it('omits the shipped swatch when a custom palette reuses a shipped palette name without swatches, including across RSC serialization', async () => {
       const siteKit = createNextSite(makeCore(), {
         appearance: {
           layouts: ['maquis', 'scandola'],
@@ -1029,7 +1030,22 @@ describe('@figatellultimate/next16/kit: site', () => {
         mdx: { render: () => <p>Rendered</p> },
       });
 
-      hydrateHeader(await siteKit.SiteHeader({ locale: 'en', url: '/docs' }));
+      const headerElement = await siteKit.SiteHeader({ locale: 'en', url: '/docs' });
+
+      if (!isValidElement<NextSiteHeaderProps<string, string, string, string>>(headerElement)) {
+        throw new Error('Expected siteKit.SiteHeader to return a React element');
+      }
+
+      // React Flight strips undefined-valued object keys when reviving props on the client.
+      const revivedSwatches = Object.fromEntries(
+        Object.entries(headerElement.props.swatches ?? {}).filter(([, value]) => value !== undefined),
+      );
+
+      expect(Object.hasOwn(revivedSwatches, 'maquis')).toBe(false);
+      expect(Object.hasOwn(revivedSwatches, 'calanque')).toBe(true);
+
+      hydrateHeader(<NextSiteHeader {...headerElement.props} swatches={revivedSwatches} />);
+
       fireEvent.click(screen.getByRole('button', { name: 'ui.appearance.trigger' }));
 
       const paletteGroup = screen.getByRole('group', { name: 'ui.appearance.colors' });
