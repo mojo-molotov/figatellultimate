@@ -1113,8 +1113,9 @@ describe('GitHub Actions', () => {
 
   it('publishes to npm by hand only, what was verified, the right to publish given to one job @allure.label.tag:security', async () => {
     const release = readFileSync(join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
-    const [head = '', ...jobs] = release.split(/^(?= {2}\w+:\n {4}name: )/m);
+    const [head = '', ...jobs] = release.split(/^(?= {2}[\w-]+:\n {4}name: )/m);
     const publish = jobs.find((job) => job.startsWith('  publish:')) ?? '';
+    const releases = jobs.find((job) => job.startsWith('  releases:')) ?? '';
     const published = jobs.find((job) => job.startsWith('  published:')) ?? '';
     const announce = jobs.find((job) => job.startsWith('  announce:')) ?? '';
 
@@ -1125,6 +1126,7 @@ describe('GitHub Actions', () => {
       'pack',
       'verify',
       'publish',
+      'releases',
       'published',
       'announce',
     ]);
@@ -1140,6 +1142,19 @@ describe('GitHub Actions', () => {
     expect(publish).toMatch(/^ {4}if: inputs\.mode == 'release'$/m);
     expect(publish).toContain('environment: npm');
     expect(publish).toContain('--ignore-scripts');
+    // GitHub releases must be created with SBOMs attached before publication (Immutable Releases reject post-publish uploads).
+    expect(publish).toContain('create-github-releases: false');
+    expect(publish).toContain('push-git-tags: true');
+    expect(publish).toContain('published: ${{ steps.publish.outputs.published }}');
+    expect(publish).toContain('published-packages: ${{ steps.publish.outputs.published-packages }}');
+
+    // Releases run outside `publish` so SBOM attachment never shares a job with trusted publishing.
+    expect(releases).toContain('needs: [pack, publish]');
+    expect(releases).toMatch(/^ {4}if: inputs\.mode == 'release' && needs\.publish\.outputs\.published == 'true'$/m);
+    expect(releases).toContain('contents: write');
+    expect(releases).not.toContain('id-token');
+    expect(releases).toContain('PUBLISHED_PACKAGES: ${{ needs.publish.outputs.published-packages }}');
+    expect(releases).toContain('node tooling/release/github-releases.mts "$RUNNER_TEMP/sbom"');
 
     // npm's trusted publishing: one job holds the right, in one workflow, and no token or shared cache comes near it.
     expect(
@@ -1184,8 +1199,8 @@ describe('GitHub Actions', () => {
     expect(create?.run).toContain('npm create "figatellultimate@$version" site -- --yes');
     expect(build).toEqual({ 'working-directory': '${{ runner.temp }}/site', run: 'npm run build' });
     expect(browse?.run).toBe('node tooling/site-a11y.ts "$RUNNER_TEMP/site" --navigation');
-    // Nothing is announced before npm serves it.
-    expect(announce).toContain('needs: [published]');
+    // Nothing is announced before npm serves it and the GitHub releases exist.
+    expect(announce).toContain('needs: [published, releases]');
     expect(announce).toContain('node tooling/release/announce.mts --post');
     expect(release.match(/discussions: write/g)).toHaveLength(1);
     expect(published).not.toContain('id-token');
