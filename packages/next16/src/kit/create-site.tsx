@@ -42,7 +42,7 @@ import {
   type Person,
   type SeriesRef,
 } from '@figatellultimate/site';
-import type { SitePalette, SiteTheme } from '@figatellultimate/themes';
+import type { SitePalette } from '@figatellultimate/themes';
 import type { TocOptions } from '@figatellultimate/toc';
 import {
   appearanceLabelsFrom,
@@ -54,12 +54,17 @@ import {
   type MdxHeadingLevel,
   type NavbarPosition,
 } from '@figatellultimate/ui';
-import type { SiteAppearance } from '@figatellultimate/ui/scripts';
 import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation.js';
 import type { ReactNode } from 'react';
 
+import {
+  resolveSiteAppearance,
+  type CustomPalette,
+  type NextSiteAppearance,
+  type SitePaletteEntry,
+} from './appearance.js';
 import type { FeedTerms } from '../feed-posts.js';
 import { NextEntryPage } from './entry-page.js';
 import { isLoadedEntryOf } from './loaded-entry.js';
@@ -79,7 +84,15 @@ import type { RequiredMessages } from './required-messages.js';
 import { NextSiteHeader } from './site-header.js';
 import { NextSiteShell } from './site-shell.js';
 
-export type { NextSiteEntry, NextSiteFoundEntry, NextSiteLookupResult, SiteLocaleMeta };
+export type {
+  CustomPalette,
+  NextSiteAppearance,
+  NextSiteEntry,
+  NextSiteFoundEntry,
+  NextSiteLookupResult,
+  SiteLocaleMeta,
+  SitePaletteEntry,
+};
 
 /** The heading levels linking to themselves when `mdx.headingLinks` is left out: `h2` to `h4`. */
 const DEFAULT_HEADING_LINKS = [2, 3, 4] as const;
@@ -139,10 +152,25 @@ export type NextSiteSearchFilter<T> =
       readonly scopes: (t: T) => readonly SearchBoxFilterOption[];
     };
 
+/** Static message keys consumed by `createNextSite` regardless of which palettes are offered. */
+type SiteBaseStaticLabelKey = Exclude<
+  SiteStaticLabelKey,
+  'ui.appearance.maquis' | 'ui.appearance.calanque' | 'ui.appearance.scandola'
+>;
+
+/** Message keys required by `createNextSite` for the shipped palettes included in `appearance.palettes`. */
+type SiteRequiredLabelKey<Shipped extends SitePalette = never> =
+  SiteBaseStaticLabelKey | `ui.appearance.${Shipped}` | 'ui.image.open';
+
 /** UI options of `createNextSite`. */
-export interface CreateNextSiteOptions<L extends string, T> {
-  /** Theme layouts, palettes and stylesheet base path. */
-  readonly appearance: SiteAppearance<SiteTheme, SitePalette>;
+export interface CreateNextSiteOptions<
+  L extends string,
+  T,
+  Shipped extends SitePalette = SitePalette,
+  Custom extends string = string,
+> {
+  /** Theme layouts, shipped or custom palettes, and optional stylesheet base path. */
+  readonly appearance: NextSiteAppearance<Shipped, Custom, T>;
   /** Heading depths included in the table of contents. Defaults to `h2` through `h3`. */
   readonly toc?: TocOptions | undefined;
   /** MDX rendering and custom shortcodes. */
@@ -339,12 +367,47 @@ export function createNextSite<
   Compiler extends SearchCompiledLoader<Precompiled<KTooShort>, Precompiled<KFound>>,
   KTooShort extends keyof RegisteredTable = keyof RegisteredTable,
   KFound extends keyof RegisteredTable = keyof RegisteredTable,
+  const Custom extends string = never,
 >(
   core: NextSiteCore<L, Base, C, K, Found, T, Compiler>,
-  options: CreateNextSiteOptions<L, T> & RequiredMessages<T, SiteStaticLabelKey | 'ui.image.open'>,
+  options: CreateNextSiteOptions<L, T, never, Custom> & RequiredMessages<T, SiteRequiredLabelKey>,
+): NextSiteKit<L, Base, C, K, Found, T, Compiler>;
+export function createNextSite<
+  L extends string,
+  Base extends string,
+  C extends string,
+  K extends string,
+  Found extends NextSiteLookupResult<L, C>,
+  T extends SiteTranslator<K>,
+  Compiler extends SearchCompiledLoader<Precompiled<KTooShort>, Precompiled<KFound>>,
+  KTooShort extends keyof RegisteredTable = keyof RegisteredTable,
+  KFound extends keyof RegisteredTable = keyof RegisteredTable,
+  const Shipped extends SitePalette = SitePalette,
+  const Custom extends string = never,
+>(
+  core: NextSiteCore<L, Base, C, K, Found, T, Compiler>,
+  options: CreateNextSiteOptions<L, T, Shipped, Custom> & RequiredMessages<T, SiteRequiredLabelKey<NoInfer<Shipped>>>,
+): NextSiteKit<L, Base, C, K, Found, T, Compiler>;
+export function createNextSite<
+  L extends string,
+  Base extends string,
+  C extends string,
+  K extends string,
+  Found extends NextSiteLookupResult<L, C>,
+  T extends SiteTranslator<K>,
+  Compiler extends SearchCompiledLoader<Precompiled<KTooShort>, Precompiled<KFound>>,
+  KTooShort extends keyof RegisteredTable = keyof RegisteredTable,
+  KFound extends keyof RegisteredTable = keyof RegisteredTable,
+  Shipped extends SitePalette = SitePalette,
+  Custom extends string = string,
+>(
+  core: NextSiteCore<L, Base, C, K, Found, T, Compiler>,
+  options: CreateNextSiteOptions<L, T, Shipped, Custom> & RequiredMessages<T, SiteRequiredLabelKey<Shipped>>,
 ): NextSiteKit<L, Base, C, K, Found, T, Compiler> {
   const { site, locales, urls, addresses, navigationOf, i18n, llms, hasAgents, isEntry } = core;
-  const { appearance, mdx, toc, search, header, footer, head, backToTop } = options;
+  const { appearance: rawAppearance, mdx, toc, search, header, footer, head, backToTop } = options;
+  const resolvedAppearance = resolveSiteAppearance(rawAppearance);
+  const { appearance, swatches } = resolvedAppearance;
   const searchable = searchableCollectionsOf(urls.mounted);
   const indexedByUrl = new Map(urls.mounted.map((item) => [item.url, item.indexed !== false]));
 
@@ -447,16 +510,13 @@ export function createNextSite<
             labels: appearanceLabelsFrom(t),
             names: {
               layouts: { maquis: t('ui.appearance.centered'), scandola: t('ui.appearance.full') },
-              palettes: {
-                maquis: t('ui.appearance.maquis'),
-                calanque: t('ui.appearance.calanque'),
-                scandola: t('ui.appearance.scandola'),
-              },
+              palettes: resolvedAppearance.paletteLabels(t, (palette) => t(`ui.appearance.${palette}`)),
             },
           },
         }}
         breadcrumbLabel={t('ui.breadcrumb.nav')}
         appearance={appearance}
+        swatches={swatches}
         searchable={searchable}
         searchFilter={searchFilter}
         searchInitial={search?.initial}

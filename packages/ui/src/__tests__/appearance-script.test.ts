@@ -111,6 +111,39 @@ describe('siteAppearanceScript', () => {
     },
   );
 
+  it('loads an explicit palette stylesheet before first paint, beside stylesheetBase or without it', () => {
+    localStorage.setItem(SITE_PALETTE_STORAGE_KEY, 'bavella');
+    run(
+      siteAppearanceScript({
+        layouts: ['maquis', 'scandola'],
+        palettes: ['maquis', 'calanque', 'bavella'],
+        ownPalette: { maquis: 'maquis', scandola: 'calanque' },
+        stylesheetBase: '/themes/',
+        paletteStylesheets: { bavella: '/palettes/bavella.css' },
+      }),
+    );
+
+    expect([root.dataset['siteTheme'], root.dataset['sitePalette']]).toEqual(['maquis', 'bavella']);
+    expect(sheets()).toEqual([['/palettes/bavella.css', 'render']]);
+
+    for (const link of document.head.querySelectorAll('link[data-site-theme-sheet]')) link.remove();
+
+    delete root.dataset['siteTheme'];
+    delete root.dataset['sitePalette'];
+
+    run(
+      siteAppearanceScript({
+        layouts: ['maquis'],
+        palettes: ['olive', 'bavella'],
+        ownPalette: { maquis: 'olive' },
+        paletteStylesheets: { olive: '/palettes/olive.css', bavella: '/palettes/bavella.css' },
+      }),
+    );
+
+    expect([root.dataset['siteTheme'], root.dataset['sitePalette']]).toEqual(['maquis', 'bavella']);
+    expect(sheets()).toEqual([['/palettes/bavella.css', 'render']]);
+  });
+
   it.each([
     ['appearance', siteAppearanceScript(APPEARANCE)],
     ['brightness', themeScript],

@@ -62,6 +62,7 @@ describe('inline scripts', () => {
           layouts: ['maquis', 'calanque', HOSTILE],
           palettes: ['maquis', HOSTILE],
           ownPalette: { maquis: 'maquis', calanque: 'maquis', [HOSTILE]: HOSTILE },
+          paletteStylesheets: { [HOSTILE]: `/palettes/${HOSTILE}.css` },
           storageKeys: { layout: HOSTILE, palette: HOSTILE },
         }),
       () => {
