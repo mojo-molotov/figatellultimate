@@ -11,12 +11,17 @@
  *     - The options are resolved and validated, the page segment a name (`url.test.ts`).
  */
 import type { Locales } from '../declarations/locales.js';
+import { FigatellultimateError } from '../shared/errors.js';
 import { isValidName } from '../shared/names.js';
 import type { EntryDescriptor } from './descriptor.js';
 
 /** Thrown by `createUrlBuilder` on invalid options (invalid configuration is the only case where core throws). */
-export class InvalidUrlOptionsError extends Error {
+export class InvalidUrlOptionsError extends FigatellultimateError {
   override readonly name = 'InvalidUrlOptionsError';
+
+  constructor(message: string, options?: ErrorOptions) {
+    super('invalid-url-options', message, options);
+  }
 }
 
 /** The project's URL options: whether the default locale is prefixed, trailing slashes, and the page segment. */

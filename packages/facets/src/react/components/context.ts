@@ -4,6 +4,8 @@
  */
 import { createContext, useContext, type Context } from 'react';
 
+import { withFacetsErrorCode } from '../../errors.js';
+
 /**
  * A context whose absence is a usage error: a part rendered outside its root.
  *
@@ -22,7 +24,11 @@ export function createPartContext<T>(root: string): {
     use(part) {
       const value = useContext(context);
 
-      if (value === null) throw new Error(`<${part}> must be rendered inside <${root}>.`);
+      if (value === null)
+        throw withFacetsErrorCode(
+          new Error(`<${part}> must be rendered inside <${root}>. Wrap it inside <${root}>.`),
+          'missing-component-context',
+        );
 
       return value;
     },

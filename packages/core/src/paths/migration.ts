@@ -8,6 +8,7 @@
 import type { Collection } from '../declarations/collection.js';
 import type { Locales, LocaleNotation } from '../declarations/locales.js';
 import { diagnostic, type Diagnostic } from '../shared/diagnostics.js';
+import { createTypeError } from '../shared/errors.js';
 import { err, ok, type Result } from '../shared/result.js';
 import { suggest } from '../shared/suggest.js';
 import { analyze } from './analyze.js';
@@ -139,7 +140,10 @@ export function planMigration(input: MigrationInput): Result<MigrationPlan, Migr
     const collection = collections[entry.collection];
 
     if (collection === undefined) {
-      throw new TypeError(`planMigration: entry of an undeclared collection "${entry.collection}".`);
+      throw createTypeError(
+        'undeclared-collection',
+        `planMigration: entry of an undeclared collection "${entry.collection}". Declare "${entry.collection}" in collections.`,
+      );
     }
 
     const to = entryPathOf(collection, migrated, entry);

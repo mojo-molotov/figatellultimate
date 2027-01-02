@@ -1,0 +1,151 @@
+---
+featuredPictureUrl: /covers/placeholder-102.jpeg
+title: 'Codes de diagnostic'
+metadescription: 'Chaque code de diagnostic émis par figatellultimate build, check, watch et search : ce qui s’est passé et comment corriger.'
+order: 20
+---
+
+# Codes de diagnostic
+
+Chaque diagnostic de contenu, de message, de ligne de commande ou de recherche émis par `figatellultimate build`, `figatellultimate check`, `figatellultimate watch` et `figatellultimate search` porte un code stable et pointe vers son entrée ci-dessous.
+
+<Corsicamon who="fiadone" size="mini" mood="confused">
+  Les scripts de CI peuvent-ils lire ces codes et leurs liens sans analyser les couleurs du terminal&nbsp;?
+</Corsicamon>
+
+Oui. Passez `--json` à `figatellultimate build`, `check`, `inspect` ou `search` pour recevoir un unique document JSON où chaque entrée contient `code`, `docsUrl`, `severity`, `file`, `message` et `hint`.
+
+## Chemins, nommage et URL
+
+| Code                                                              | Ce qui s’est passé                                         | Comment corriger                                                      |
+| ----------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------- |
+| <code id="invalid-name">invalid-name</code>                       | Le nom enfreint la règle (minuscules, chiffres et tirets). | Renommez selon la suggestion proposée.                                |
+| <code id="name-too-long">name-too-long</code>                     | Le nom de dossier ou de fichier dépasse la limite.         | Raccourcissez le segment pour respecter la limite.                    |
+| <code id="unexpected-depth">unexpected-depth</code>               | Le fichier se trouve à une profondeur non acceptée.        | Déplacez-le pour correspondre à la grammaire de la collection.        |
+| <code id="index-forbidden">index-forbidden</code>                 | Un `index.mdx` est placé là où il est interdit.            | Donnez un nom de slug ordinaire au fichier.                           |
+| <code id="untidy-name">untidy-name</code>                         | Le nom contient deux tirets suivis ou un tiret final.      | Renommez selon la suggestion et redirigez si déjà publié.             |
+| <code id="own-root">own-root</code>                               | La route racine de taxonomie contredit `pages.root`.       | Alignez `pages.root` (`'own'`, `'list'` ou `'none'`) sur votre route. |
+| <code id="ugly-index">ugly-index</code>                           | Un fichier côtoie un dossier du même nom.                  | Déplacez le fichier dans ce dossier en `index.mdx`.                   |
+| <code id="key-collision">key-collision</code>                     | Deux fichiers donnent la même clé dans une langue.         | Gardez un seul fichier/format et retirez ou renommez l’autre.         |
+| <code id="case-collision">case-collision</code>                   | Deux chemins ne diffèrent que par la casse.                | Renommez un fichier pour les systèmes insensibles à la casse.         |
+| <code id="url-collision">url-collision</code>                     | Deux entrées produisent la même URL.                       | Renommez une des entrées en conflit.                                  |
+| <code id="folder-page-collision">folder-page-collision</code>     | Une entrée partage l’URL d’une page de dossier.            | Renommez le fichier ou ajustez les niveaux de `folderPages`.          |
+| <code id="listing-index-collision">listing-index-collision</code> | L’index de liste entre en conflit avec un lot `pages/<n>`. | Renommez le dossier pour éviter le segment de pagination.             |
+| <code id="term-page-collision">term-page-collision</code>         | Une entrée ou page de dossier partage l’URL d’un terme.    | Déplacez l’entrée ou changez `pages.base` de la taxonomie.            |
+| <code id="route-shadowed">route-shadowed</code>                   | En routes séparées, un autre préfixe capture cette URL.    | Déplacez la page, changez `base` ou passez `splitRoutes: false`.      |
+| <code id="migration-identity">migration-identity</code>           | Un fichier migré change d’identité langue/clé.             | Renommez le fichier ou ajustez la notation de langue.                 |
+| <code id="unused-reservation">unused-reservation</code>           | Un motif `reserved` ne correspond à aucune entrée.         | Corrigez ou retirez le motif de `reserved`.                           |
+| <code id="unused-test-only">unused-test-only</code>               | Un motif `testOnly` ne correspond à aucune entrée.         | Corrigez ou retirez le motif de `testOnly`.                           |
+
+## Langues et héritage
+
+| Code                                                                | Ce qui s’est passé                                            | Comment corriger                                                |
+| ------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------- |
+| <code id="unknown-locale">unknown-locale</code>                     | Le dossier à la position de langue n’est pas déclaré.         | Déplacez le fichier ou déclarez la langue dans `defineLocales`. |
+| <code id="missing-locale">missing-locale</code>                     | En notation explicite, le fichier est hors dossier de langue. | Placez-le sous un dossier de langue déclaré.                    |
+| <code id="duplicate-default-locale">duplicate-default-locale</code> | La langue par défaut mêle copies implicite et explicite.      | Ne conservez qu’une seule copie.                                |
+| <code id="missing-translation">missing-translation</code>           | Une collection stricte manque une traduction.                 | Ajoutez le fichier traduit ou passez `strict: false`.           |
+| <code id="unknown-inherit-locale">unknown-inherit-locale</code>     | `inherit:` nomme une langue non déclarée.                     | Nommez une langue déclarée ou retirez `inherit:`.               |
+| <code id="missing-inherit-source">missing-inherit-source</code>     | `inherit:` vise une version absente.                          | Ajoutez la version source ou écrivez les champs directement.    |
+| <code id="inherit-cycle">inherit-cycle</code>                       | Plusieurs versions héritent l’une de l’autre en boucle.       | Retirez `inherit:` d’au moins une version.                      |
+| <code id="missing-shared-field">missing-shared-field</code>         | Un champ partagé requis n’a pas de version par défaut.        | Ajoutez la version par défaut ou écrivez le champ directement.  |
+
+## Frontmatter, sources et schémas
+
+| Code                                                                  | Ce qui s’est passé                                                                     | Comment corriger                                                   |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| <code id="missing-frontmatter-field">missing-frontmatter-field</code> | Un champ de frontmatter requis est absent.                                             | Ajoutez le champ au frontmatter du fichier.                        |
+| <code id="invalid-frontmatter-field">invalid-frontmatter-field</code> | Un champ de frontmatter échoue à la validation du schéma.                              | Corrigez la valeur pour respecter le schéma.                       |
+| <code id="invalid-frontmatter">invalid-frontmatter</code>             | Le bloc de frontmatter échoue à la validation.                                         | Corrigez la syntaxe YAML et les champs.                            |
+| <code id="invalid-draft-flag">invalid-draft-flag</code>               | Le champ brouillon n’est pas un booléen.                                               | Mettez `true` ou `false`.                                          |
+| <code id="invalid-metadata-field">invalid-metadata-field</code>       | Un champ de métadonnées a un type ou format inattendu.                                 | Corrigez la valeur ou le mappage `metadata`.                       |
+| <code id="unwritten-field">unwritten-field</code>                     | Une option nomme un champ qu’aucun fichier n’écrit.                                    | Corrigez l’orthographe ou écrivez le champ dans le contenu.        |
+| <code id="stripped-field">stripped-field</code>                       | Les fichiers écrivent un champ retiré par le schéma.                                   | Déclarez le champ dans le schéma de `content-collections.ts`.      |
+| <code id="unreadable-source">unreadable-source</code>                 | La source de contenu ne peut pas lire ou transformer le fichier.                       | Corrigez l’encodage, la syntaxe ou les permissions.                |
+| <code id="missing-document">missing-document</code>                   | La source n’a produit aucun document pour ce fichier.                                  | Vérifiez le YAML ou les motifs `include`/`exclude`.                |
+| <code id="extension-mismatch">extension-mismatch</code>               | `content-collections.ts` et `figatellultimate.config.ts` divergent sur les extensions. | Alignez la liste des extensions dans les deux fichiers.            |
+| <code id="cannot-list-directory">cannot-list-directory</code>         | Impossible de lister le dossier de la collection.                                      | Vérifiez le chemin et les permissions du dossier.                  |
+| <code id="nested-directories">nested-directories</code>               | Deux collections partagent ou imbriquent leurs dossiers.                               | Placez les dossiers côte à côte et réglez chaque `base`.           |
+| <code id="empty-metadata-field">empty-metadata-field</code>           | Un titre, une description ou une image de métadonnées est vide.                        | Remplissez le champ ou retirez la ligne.                           |
+| <code id="long-article">long-article</code>                           | Un article dépasse le seuil de longueur configuré.                                     | Découpez-le en articles plus courts ou en série.                   |
+| <code id="shallow-git-history">shallow-git-history</code>             | Un clone git superficiel masque les dates de modification.                             | Récupérez tout l’historique (`fetch-depth: 0`) ou écrivez la date. |
+
+## Taxonomies et entrées liées
+
+| Code                                                                    | Ce qui s’est passé                                                | Comment corriger                                                     |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------- |
+| <code id="unknown-taxonomy-term">unknown-taxonomy-term</code>           | Le frontmatter cite un terme non déclaré.                         | Corrigez la faute ou déclarez le terme dans la configuration.        |
+| <code id="duplicate-taxonomy-term">duplicate-taxonomy-term</code>       | Un même terme apparaît deux fois dans un champ.                   | Retirez le doublon.                                                  |
+| <code id="invalid-taxonomy-reference">invalid-taxonomy-reference</code> | Le champ de taxonomie n’est ni un terme ni une liste.             | Utilisez un terme ou une liste comme `tags: [a, b]`.                 |
+| <code id="invalid-taxonomy-order">invalid-taxonomy-order</code>         | Le champ d’ordre n’est pas un entier positif.                     | Mettez un entier positif tel que `1`.                                |
+| <code id="orphan-taxonomy-order">orphan-taxonomy-order</code>           | L’entrée fixe un ordre sans appartenir à la taxonomie.            | Ajoutez le terme ou retirez le champ d’ordre.                        |
+| <code id="duplicate-taxonomy-order">duplicate-taxonomy-order</code>     | Deux entrées d’un même terme ont le même numéro d’ordre.          | Donnez un numéro unique à chaque entrée.                             |
+| <code id="unknown-term-content">unknown-term-content</code>             | Un fichier de contenu de terme nomme un terme inconnu.            | Renommez le fichier ou déclarez le terme.                            |
+| <code id="invalid-related-field">invalid-related-field</code>           | Le champ d’entrées liées n’est pas une liste de clés.             | Utilisez une liste comme `related: [news/launch]`.                   |
+| <code id="duplicate-related-entry">duplicate-related-entry</code>       | Une même clé figure deux fois dans les entrées liées.             | Retirez la clé en double.                                            |
+| <code id="self-related-entry">self-related-entry</code>                 | Une entrée se cite elle-même dans les entrées liées.              | Retirez sa propre clé de la liste.                                   |
+| <code id="unknown-related-entry">unknown-related-entry</code>           | Une clé liée vise une entrée absente, non traduite ou non montée. | Utilisez une clé montée et traduite `<key>` ou `<collection>:<key>`. |
+
+## MDX et médias
+
+| Code                                                                    | Ce qui s’est passé                                                 | Comment corriger                                                                          |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| <code id="missing-mdx-component">missing-mdx-component</code>           | `mdx.clientComponents` pointe vers un module absent.               | Créez le module ou corrigez son chemin en configuration.                                  |
+| <code id="unsupported-mdx-esm">unsupported-mdx-esm</code>               | Un fichier MDX contient un `import` ou `export` interdit.          | Déclarez les composants dans `mdx.clientComponents` et passez les données en frontmatter. |
+| <code id="unsupported-mdx-expression">unsupported-mdx-expression</code> | Une expression MDX ne s’évalue pas en texte, nombre fini ou vide.  | Simplifiez l’expression ou déplacez la logique dans un composant.                         |
+| <code id="unsupported-mdx-prop">unsupported-mdx-prop</code>             | Une prop MDX ne s’évalue pas en JSON statique.                     | Passez des valeurs JSON statiques ou calculez dans le composant.                          |
+| <code id="missing-image">missing-image</code>                           | Une image locale manque dans `public/` ou contient un espace brut. | Ajoutez l’image, corrigez le chemin racine ou encodez l’espace.                           |
+| <code id="unused-folder-image">unused-folder-image</code>               | `folderPages.images` déclare une image pour un dossier vide.       | Corrigez le chemin du dossier ou retirez l’entrée.                                        |
+| <code id="folder-image-fallback">folder-image-fallback</code>           | Une page de dossier reprend l’image du dernier article ou aucune.  | Déclarez une couverture dans `folderPages.images` si souhaité.                            |
+
+## Indexation, liens et référencement
+
+| Code                                                            | Ce qui s’est passé                                                        | Comment corriger                                                        |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| <code id="collection-noindex">collection-noindex</code>         | La collection déclare `indexed: false`.                                   | Écrivez `noindex: false` sur une entrée ou changez la configuration.    |
+| <code id="taxonomy-noindex">taxonomy-noindex</code>             | Les pages de taxonomie déclarent `indexed: false`.                        | Changez `indexed` si ces pages doivent être indexées.                   |
+| <code id="indexing-mismatch">indexing-mismatch</code>           | Certaines langues d’une page sont indexables et d’autres `noindex`.       | Harmonisez `noindex`/`robots` entre toutes les langues.                 |
+| <code id="dead-link">dead-link</code>                           | Un lien mort vise une page ou une ancre absente du site.                  | Corrigez l’adresse vers une page ou un titre existant.                  |
+| <code id="invalid-redirects-file">invalid-redirects-file</code> | `redirects.json` n’est pas une liste de `{ "from", "to" }`.               | Corrigez le fichier JSON ou supprimez-le.                               |
+| <code id="invalid-redirect">invalid-redirect</code>             | Une redirection est malformée, en double, boucle, chaîne ou vise le vide. | Pointez-la directement vers une page existante ou retirez-la.           |
+| <code id="doubtful-redirect">doubtful-redirect</code>           | Une redirection vise une route hors contenu, un alias ou masque une page. | Vérifiez la route, utilisez une URL complète ou retirez la redirection. |
+| <code id="missing-redirect">missing-redirect</code>             | Une page renommée n’a pas de redirection depuis l’ancienne adresse.       | Ajoutez la redirection proposée si la page a été publiée.               |
+| <code id="unknown-canonical">unknown-canonical</code>           | Un lien canonique interne vise un chemin inexistant.                      | Utilisez une adresse valide du site ou retirez la surcharge.            |
+| <code id="canonical-elsewhere">canonical-elsewhere</code>       | Une page pointe son canonique ailleurs ou le masque par `noindex`.        | Vérifiez si vous souhaitez conserver `canonical` ou `noindex`.          |
+| <code id="entry-noindex">entry-noindex</code>                   | Une entrée porte une directive `noindex`.                                 | Conservez-la pour masquer la page ou retirez-la pour la publier.        |
+
+## Messages et ICU
+
+| Code                                                                    | Ce qui s’est passé                                                         | Comment corriger                                                           |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| <code id="missing-message-module">missing-message-module</code>         | Une langue déclarée n’a pas de module de messages.                         | Créez le module avec toutes les clés de la langue par défaut.              |
+| <code id="unknown-message-module">unknown-message-module</code>         | Un module de messages ne correspond à aucune langue déclarée.              | Déclarez la langue ou supprimez le fichier.                                |
+| <code id="unreadable-message-module">unreadable-message-module</code>   | Node n’a pas pu charger un module de messages.                             | Utilisez du TypeScript effaçable (ni `enum`, ni `namespace`).              |
+| <code id="unreadable-messages-folder">unreadable-messages-folder</code> | Impossible de lister le dossier des messages.                              | Vérifiez les permissions et `messages.directory` en configuration.         |
+| <code id="invalid-message-module">invalid-message-module</code>         | L’export par défaut n’est pas un objet de chaînes.                         | Exportez un objet par défaut dont les feuilles sont des chaînes.           |
+| <code id="missing-message">missing-message</code>                       | Une clé de message requise manque dans une langue.                         | Ajoutez la traduction manquante dans chaque langue.                        |
+| <code id="unknown-message">unknown-message</code>                       | Une langue définit une clé absente par défaut ou du contenu.               | Retirez la clé ou ajoutez-la d’abord à la langue par défaut.               |
+| <code id="unused-message">unused-message</code>                         | Une clé de message déclarée n’est jamais lue par l’application.            | Retirez-la ou annotez `// figatellultimate-keep: <raison>` dans le schéma. |
+| <code id="invalid-message-syntax">invalid-message-syntax</code>         | Un message contient une syntaxe ICU invalide.                              | Corrigez la syntaxe à l’index de caractère indiqué.                        |
+| <code id="message-arguments-mismatch">message-arguments-mismatch</code> | Une traduction utilise d’autres arguments ICU que la langue par défaut.    | Reprenez exactement les noms d’arguments par défaut.                       |
+| <code id="message-argument-conflict">message-argument-conflict</code>   | Un argument ICU est utilisé sous deux formes incompatibles.                | Séparez en deux arguments ou ajoutez `other` au choix.                     |
+| <code id="missing-plural-other">missing-plural-other</code>             | Un pluriel ICU omet la branche `other` obligatoire.                        | Ajoutez une branche `other {…}`.                                           |
+| <code id="missing-plural-category">missing-plural-category</code>       | Un pluriel ICU omet des catégories propres à cette langue.                 | Ajoutez les catégories de pluriel manquantes.                              |
+| <code id="unknown-navigation-label">unknown-navigation-label</code>     | Un libellé de navigation manque dans les messages d’une langue.            | Ajoutez la clé de message ou corrigez la configuration.                    |
+| <code id="unknown-term-list-message">unknown-term-list-message</code>   | Une clé `title` ou `description` de `pages.root` manque dans les messages. | Ajoutez la clé de message ou corrigez `pages.root`.                        |
+
+## Ligne de commande et recherche
+
+| Code                                                        | Ce qui s’est passé                                                    | Comment corriger                                                  |
+| ----------------------------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| <code id="invalid-usage">invalid-usage</code>               | Commande, argument ou combinaison d’options invalide.                 | Suivez l’indice et l’aide affichés.                               |
+| <code id="write-failed">write-failed</code>                 | Impossible d’écrire les modules générés sur disque.                   | Vérifiez les permissions, l’espace disque et le dossier `output`. |
+| <code id="unexpected-failure">unexpected-failure</code>     | Erreur interne non gérée lors d’une commande.                         | Consultez les détails et signalez le problème s’il persiste.      |
+| <code id="missing-built-page">missing-built-page</code>     | `figatellultimate search` ne trouve pas la page HTML pré-rendue.      | Construisez le site statiquement avant d’indexer la recherche.    |
+| <code id="empty-search-content">empty-search-content</code> | Une page HTML construite ne contient aucun bloc `data-pagefind-body`. | Marquez le conteneur principal avec `data-pagefind-body`.         |
+| <code id="pagefind-error">pagefind-error</code>             | Pagefind a échoué lors de l’indexation d’une page.                    | Consultez le message Pagefind de ce fichier HTML.                 |
+| <code id="foreign-output">foreign-output</code>             | Le dossier `--out` contient d’autres fichiers que des index Pagefind. | Choisissez un dossier `--out` dédié.                              |
+
+<Corsicamon who="fiadone" size="big" mood="grinning" caption="Fiadone vous félicite&nbsp;!">
+  Chaque code de diagnostic ouvre désormais directement sa cause et sa correction.
+</Corsicamon>

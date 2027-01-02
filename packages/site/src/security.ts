@@ -26,6 +26,8 @@
  *       `X-Frame-Options` cannot say: it stays as asked, for the browsers that know only it.
  */
 
+import { createRangeError } from '@figatellultimate/core';
+
 /** Supported Content-Security-Policy directives mapped to ordered source lists. */
 export type CspDirectives = Readonly<Record<string, readonly string[]>>;
 
@@ -57,7 +59,7 @@ const CSP_DIRECTIVE_NAME = /^[a-z0-9-]+$/i;
 
 function assertHeaderValue(label: string, value: string): string {
   if (HEADER_UNSAFE.test(value)) {
-    throw new RangeError(`Expected ${label} not to contain CR or LF characters.`);
+    throw createRangeError('invalid-security-header', `Expected ${label} not to contain CR or LF characters.`);
   }
 
   return value;
@@ -78,7 +80,10 @@ export function contentSecurityPolicyOf(directives: CspDirectives = {}): string 
 
   for (const [written, sources] of Object.entries(directives)) {
     if (!CSP_DIRECTIVE_NAME.test(written)) {
-      throw new RangeError(`Expected CSP directive name to match /^[a-z0-9-]+$/i, received "${written}".`);
+      throw createRangeError(
+        'invalid-security-header',
+        `Expected CSP directive name to match /^[a-z0-9-]+$/i, received "${written}".`,
+      );
     }
 
     const name = written.toLowerCase();
@@ -92,7 +97,10 @@ export function contentSecurityPolicyOf(directives: CspDirectives = {}): string 
       assertHeaderValue(`CSP directive "${name}"`, source);
 
       if (/[;,]/.test(source)) {
-        throw new RangeError(`Expected CSP source in "${name}" not to contain ";" or ",": write one source per item.`);
+        throw createRangeError(
+          'invalid-security-header',
+          `Expected CSP source in "${name}" not to contain ";" or ",": write one source per item.`,
+        );
       }
     }
 
@@ -159,7 +167,7 @@ export function formatHeadersFile(headers: Readonly<Record<string, string>>, pat
   assertHeaderValue('path pattern', pathPattern);
 
   if (pathPattern.trim().length === 0) {
-    throw new RangeError('Expected path pattern not to be empty.');
+    throw createRangeError('invalid-security-header', 'Expected path pattern not to be empty.');
   }
 
   const lines = [pathPattern];
@@ -168,7 +176,7 @@ export function formatHeadersFile(headers: Readonly<Record<string, string>>, pat
     assertHeaderValue('header name', key);
 
     if (key.includes(':') || key.trim().length === 0) {
-      throw new RangeError(`Expected valid HTTP header name, received "${key}".`);
+      throw createRangeError('invalid-security-header', `Expected valid HTTP header name, received "${key}".`);
     }
 
     assertHeaderValue(`header "${key}"`, value);
@@ -193,14 +201,14 @@ export function formatVercelHeaders(headers: Readonly<Record<string, string>>, s
   assertHeaderValue('source pattern', source);
 
   if (source.trim().length === 0) {
-    throw new RangeError('Expected source pattern not to be empty.');
+    throw createRangeError('invalid-security-header', 'Expected source pattern not to be empty.');
   }
 
   const entries = Object.entries(headers).map(([key, value]) => {
     assertHeaderValue('header name', key);
 
     if (key.includes(':') || key.trim().length === 0) {
-      throw new RangeError(`Expected valid HTTP header name, received "${key}".`);
+      throw createRangeError('invalid-security-header', `Expected valid HTTP header name, received "${key}".`);
     }
 
     assertHeaderValue(`header "${key}"`, value);

@@ -14,7 +14,7 @@
 import { readdir } from 'node:fs/promises';
 import { isAbsolute, join, relative, sep } from 'node:path';
 
-import { err, ok, type PathLister } from '@figatellultimate/core';
+import { createTypeError, err, ok, type PathLister } from '@figatellultimate/core';
 
 import { errorCode } from './errors.js';
 
@@ -27,7 +27,10 @@ function assertProjectDirectory(directory: string): void {
     directory.split('/').every((part) => part !== '..');
 
   if (!valid) {
-    throw new TypeError(`PathLister expects a project-relative POSIX directory, received "${directory}".`);
+    throw createTypeError(
+      'invalid-filesystem-path',
+      `PathLister expects a project-relative POSIX directory, received "${directory}". Use forward slashes without leading "/" or ".." segments.`,
+    );
   }
 }
 

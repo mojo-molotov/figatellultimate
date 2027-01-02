@@ -5,6 +5,7 @@
  */
 import {
   CODE_GROUP_MESSAGES,
+  diagnosticDocUrl,
   type Diagnostic,
   type OwnRootDiagnostic,
   type RouteShadowedDiagnostic,
@@ -708,6 +709,8 @@ function fileOf(d: Diagnostic, directories: Readonly<Record<string, string>>): s
 export interface Problem extends Explanation {
   readonly severity: Diagnostic['severity'];
   readonly code: string;
+  /** Published documentation URL for this diagnostic or error code. */
+  readonly docsUrl?: string | undefined;
   /** The file to fix, from the project's root; `null` or left out when the problem is in no file. */
   readonly file?: string | null | undefined;
   /** The collection it is about; left out for a taxonomy, the configuration and the redirect table. */
@@ -740,6 +743,7 @@ export function problemsOf(
     ...diagnostics.map((d) => ({
       severity: d.severity,
       code: d.code,
+      docsUrl: diagnosticDocUrl(d.code),
       file: fileOf(d, directories),
       ...subjectOf(d),
       ...explain(d),
@@ -749,6 +753,7 @@ export function problemsOf(
     ...(messages?.diagnostics ?? []).map((d) => ({
       severity: d.severity,
       code: d.code,
+      docsUrl: diagnosticDocUrl(d.code),
       file: `${messages?.directory ?? 'messages'}/${d.file}`,
       key: d.key,
       ...explainMessage(d),
@@ -837,6 +842,8 @@ export function reportLines(
 
     if (first.explanation.hint !== undefined) lines.push(`    ${style.cyan('→')} ${first.explanation.hint}`);
 
+    lines.push(`    ${style.dim(diagnosticDocUrl(first.d.code))}`);
+
     for (const item of group) lines.push(`    ${style.dim('·')} ${item.location}`);
   }
 
@@ -851,6 +858,8 @@ export function reportLines(
     lines.push(`  ${mark(item.d)} ${item.explanation.message}  ${style.dim(`[${item.d.code}]`)}`);
 
     if (item.explanation.hint !== undefined) lines.push(`    ${style.cyan('→')} ${item.explanation.hint}`);
+
+    lines.push(`    ${style.dim(diagnosticDocUrl(item.d.code))}`);
   }
 
   return lines;

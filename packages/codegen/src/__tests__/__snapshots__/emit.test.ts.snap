@@ -120,7 +120,7 @@ export function isBlogPostQuery(value) {
 export async function getBlogPost(query) {
     const item = byQuery.get(lookupKey(query));
     if (item === undefined)
-        throw new Error(\`No BlogPost for \${JSON.stringify(query)}: the generated code is out of date (run figatellultimate build).\`);
+        throw Object.assign(new Error(\`No BlogPost for \${JSON.stringify(query)}: the generated code is out of date (run figatellultimate build). [stale-generated-code] (https://figatellultimate.vercel.app/en/docs/errors#stale-generated-code)\`), { code: 'stale-generated-code', docsUrl: 'https://figatellultimate.vercel.app/en/docs/errors#stale-generated-code' });
     return entryOf(item);
 }
 /** A BlogPost from untrusted strings (URL params): \`undefined\` when it does not exist. */

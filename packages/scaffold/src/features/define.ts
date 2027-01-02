@@ -23,6 +23,8 @@
  *     - Every rule above throws on its own mistake.
  */
 
+import { FigatellultimateError } from '@figatellultimate/core';
+
 import type { Probe, SourceEdit } from './edits.js';
 
 /** A section gives the site pages (pages, blog, landing pages); an addon adds a capability to them. */
@@ -101,8 +103,12 @@ export interface FeatureRegistry<Id extends string = string> {
 }
 
 /** A mistake in a feature or a registry: a programming error of the scaffolder, never of its user. */
-export class InvalidFeatureError extends Error {
+export class InvalidFeatureError extends FigatellultimateError {
   override readonly name = 'InvalidFeatureError';
+
+  constructor(message: string, options?: ErrorOptions) {
+    super('invalid-scaffold-feature', message, options);
+  }
 }
 
 const FEATURE_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;

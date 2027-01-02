@@ -54,6 +54,7 @@ import { randomUUID } from 'node:crypto';
 import { access, mkdir, mkdtemp, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve, sep } from 'node:path';
 
+import { createTypeError } from '@figatellultimate/core';
 import * as pagefind from 'pagefind';
 
 import { withMarkers, type SearchPage } from './markers.js';
@@ -204,13 +205,21 @@ async function foreignNames(outputDirectory: string): Promise<string[]> {
  * @throws {TypeError} When `segment` holds a null byte or resolves outside `root`.
  */
 function assertContained(root: string, segment: string, label: string): string {
-  if (segment.includes('\0')) throw new TypeError(`${label} must not contain null bytes.`);
+  if (segment.includes('\0'))
+    throw createTypeError(
+      'invalid-filesystem-path',
+      `${label} must not contain null bytes. Pass a clean relative path segment.`,
+    );
 
   const base = resolve(root);
   const prefix = base.endsWith(sep) ? base : `${base}${sep}`;
   const destination = resolve(base, segment);
 
-  if (!destination.startsWith(prefix)) throw new TypeError(`${label} escapes its output directory: "${segment}".`);
+  if (!destination.startsWith(prefix))
+    throw createTypeError(
+      'invalid-filesystem-path',
+      `${label} escapes its output directory: "${segment}". Pass a path contained within the output directory.`,
+    );
 
   return destination;
 }

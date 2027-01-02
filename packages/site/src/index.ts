@@ -57,6 +57,7 @@
  *     - A home page is recognized by its URL, `/` or `/<locale>`: a site mounting its home elsewhere gets the
  *       ordinary `title · name`.
  */
+import { createError, createTypeError } from '@figatellultimate/core';
 import { pageNumberOf } from '@figatellultimate/facets';
 
 import type {
@@ -205,7 +206,10 @@ export function formatTitle(title: string | undefined, site: Site): string | und
 
     if (key === 'name') return name;
 
-    throw new TypeError(`Unknown title template placeholder "${placeholder}": use "{title}" or "{name}".`);
+    throw createTypeError(
+      'invalid-title-template',
+      `Unknown title template placeholder "${placeholder}": use "{title}" or "{name}".`,
+    );
   });
 }
 
@@ -698,7 +702,10 @@ export function splitSectionBatches<T extends { readonly card: boolean }>(
   batchSize: number,
 ): readonly (readonly T[])[] {
   if (!Number.isInteger(batchSize) || batchSize < 1)
-    throw new Error(`splitSectionBatches requires a positive integer batchSize, got ${String(batchSize)}.`);
+    throw createError(
+      'invalid-batch-size',
+      `splitSectionBatches requires a positive integer batchSize, got ${String(batchSize)}.`,
+    );
 
   const batches: (readonly T[])[] = [];
   let current: T[] = [];
@@ -749,7 +756,10 @@ export function pagedSectionsOf<K extends string>(
   batchSize: number,
 ): readonly PagedSection[] {
   if (!Number.isInteger(batchSize) || batchSize < 1)
-    throw new Error(`pagedSectionsOf requires a positive integer batchSize, got ${String(batchSize)}.`);
+    throw createError(
+      'invalid-batch-size',
+      `pagedSectionsOf requires a positive integer batchSize, got ${String(batchSize)}.`,
+    );
 
   const found: PagedSection[] = [];
 

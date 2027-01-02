@@ -18,6 +18,7 @@
  *     - A strict collection reports each missing (entry, locale) once; a lenient one reports none.
  */
 import { matchesReservation, type Collection } from '../declarations/collection.js';
+import { createTypeError } from '../shared/errors.js';
 import {
   compareDiagnostics,
   compareText as compare,
@@ -451,7 +452,10 @@ export function analyze(input: AnalyzeInput): Analysis {
   const urls = input.urls ?? createUrlBuilder(locales);
 
   if (!sameLocales(urls.locales, locales)) {
-    throw new TypeError('analyze: the URL builder was created with other locales than the ones given to analyze.');
+    throw createTypeError(
+      'mismatched-url-builder',
+      'analyze: the URL builder was created with other locales than the ones given to analyze. Pass a UrlBuilder built from the same locales.',
+    );
   }
 
   const extensions = input.extensions ?? DEFAULT_EXTENSIONS;
@@ -466,8 +470,9 @@ export function analyze(input: AnalyzeInput): Analysis {
     const collection = collections[source.collection];
 
     if (collection === undefined) {
-      throw new TypeError(
-        `analyze: source "${source.sourcePath}" names an undeclared collection "${source.collection}".`,
+      throw createTypeError(
+        'undeclared-collection',
+        `analyze: source "${source.sourcePath}" names an undeclared collection "${source.collection}". Declare "${source.collection}" in collections or filter out unknown sources.`,
       );
     }
 

@@ -252,13 +252,16 @@ describe('report', () => {
     expect(reportLines(diagnostics, { blog: 'content/blog' })).toEqual([
       '✖ 3 files: required frontmatter field "title" is missing  [missing-frontmatter-field]',
       '    → add `title:` to the frontmatter',
+      '    https://figatellultimate.vercel.app/en/docs/diagnostics#missing-frontmatter-field',
       '    · content/blog/a.mdx',
       '    · content/blog/b.mdx',
       '    · content/blog/c.mdx',
       'content/blog/cat/index.mdx',
       '  ✖ index.mdx is not allowed directly under a category  [index-forbidden]',
       '    → give the file a regular name',
+      '    https://figatellultimate.vercel.app/en/docs/diagnostics#index-forbidden',
       '  ✖ field "draft" must be true or false  [invalid-draft-flag]',
+      '    https://figatellultimate.vercel.app/en/docs/diagnostics#invalid-draft-flag',
     ]);
     expect(countDiagnostics(diagnostics)).toEqual({ errors: 5, warnings: 0, infos: 0, files: 4 });
   });
@@ -309,7 +312,9 @@ describe('report: messages', () => {
     expect(reportLines(diagnostics, { blog: 'content/blog' })).toEqual([
       'blog (collection)',
       '  ℹ the folder "maquis/corsicamon" shows its newest entry\'s image: none declared in folderPages.images  [folder-image-fallback]',
+      '    https://figatellultimate.vercel.app/en/docs/diagnostics#folder-image-fallback',
       '  ℹ the folder "news" shows no image: none declared in folderPages.images, and its entries have no image field  [folder-image-fallback]',
+      '    https://figatellultimate.vercel.app/en/docs/diagnostics#folder-image-fallback',
     ]);
     expect(countDiagnostics(diagnostics)).toEqual({ errors: 0, warnings: 0, infos: 2, files: 1 });
   });
@@ -353,15 +358,19 @@ describe('report: messages', () => {
     expect(reportLines(diagnostics, { blog: 'content/blog', pages: 'content/pages' })).toEqual([
       'authors (taxonomy)',
       '  ℹ taxonomy pages under /authors have indexed: false — marked noindex and omitted from sitemap  [taxonomy-noindex]',
+      '    https://figatellultimate.vercel.app/en/docs/diagnostics#taxonomy-noindex',
       'blog (collection)',
       '  ℹ "blog" has indexed: false: search engines are asked not to index 4 of its entries, left out of the sitemap and llms.txt (1 indexed all the same, with noindex: false)  [collection-noindex]',
       '    → to have an entry indexed, write noindex: false in its frontmatter (the field the collection declares in metadata.noindex)',
+      '    https://figatellultimate.vercel.app/en/docs/diagnostics#collection-noindex',
       'content/pages/archive.mdx',
       '  ℹ marked "noindex" — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]',
       '    → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted',
+      '    https://figatellultimate.vercel.app/en/docs/diagnostics#entry-noindex',
       'content/pages/en/about.mdx',
       '  ▲ search engines may index this page in fr, but not in en  [indexing-mismatch]',
       '    → give every language the same noindex, or the same robots',
+      '    https://figatellultimate.vercel.app/en/docs/diagnostics#indexing-mismatch',
     ]);
     expect(countDiagnostics(diagnostics)).toEqual({ errors: 0, warnings: 1, infos: 3, files: 4 });
   });
@@ -385,10 +394,13 @@ describe('report: messages', () => {
       'content/blog/news/launch.mdx',
       '  ℹ names another address as its original — search engines are sent there, the sitemap leaves it out  [canonical-elsewhere]',
       '    → they may ignore this hint: to keep the page out of their results for certain, mark it noindex',
+      '    https://figatellultimate.vercel.app/en/docs/diagnostics#canonical-elsewhere',
       '  ℹ names another address as its original — hidden by noindex, so its canonical is not announced  [canonical-elsewhere]',
       '    → to send search engines to the original instead, remove noindex',
+      '    https://figatellultimate.vercel.app/en/docs/diagnostics#canonical-elsewhere',
       '  ✖ field "canonical" names "/blog/news/lanch" as the original, but no page of this site has this address  [unknown-canonical]',
       '    → did you mean "/blog/news/launch"?',
+      '    https://figatellultimate.vercel.app/en/docs/diagnostics#unknown-canonical',
     ]);
   });
 
@@ -497,11 +509,13 @@ describe('report: messages', () => {
     expect(reportLines([content], { blog: 'content/blog' }, undefined, messages)).toEqual([
       '✖ 3 files: "content.blog.patch-notes.dashboard" is missing (a group of messages)  [missing-message]',
       '    → the content requires it in every locale: translate the folder or term',
+      '    https://figatellultimate.vercel.app/en/docs/diagnostics#missing-message',
       '    · i18n/fr.ts',
       '    · i18n/en.ts',
       '    · i18n/ar.ts',
       'content/blog/x.mdx',
       '  ✖ field "draft" must be true or false  [invalid-draft-flag]',
+      '    https://figatellultimate.vercel.app/en/docs/diagnostics#invalid-draft-flag',
     ]);
     expect(countDiagnostics([content], messages.diagnostics)).toEqual({ errors: 4, warnings: 0, infos: 0, files: 4 });
   });

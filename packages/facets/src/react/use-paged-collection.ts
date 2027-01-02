@@ -42,6 +42,7 @@
  *     - An action chosen before the index is applied once it arrives, after a failed load too.
  *     - A page a batch holds is shown without the server, and is never loaded ahead.
  */
+import { withFacetsErrorCode } from '../errors.js';
 import {
   isDefaultView,
   PAGES_PER_BATCH,
@@ -407,7 +408,13 @@ export function createIndexLoader<I>(
     if (known !== undefined) return known;
 
     const index = fetchOf(url).then(async (response) => {
-      if (!response.ok) throw new Error(`${url}: the index answered ${String(response.status)}.`);
+      if (!response.ok)
+        throw withFacetsErrorCode(
+          new Error(
+            `${url}: the index answered ${String(response.status)}. Verify the static listing route is built and reachable.`,
+          ),
+          'listing-fetch-failed',
+        );
 
       return parse(await response.json());
     });

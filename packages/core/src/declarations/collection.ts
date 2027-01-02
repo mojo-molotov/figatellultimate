@@ -34,12 +34,17 @@ import type {
   SegmentNames,
   SegmentPart,
 } from './grammar.js';
+import { FigatellultimateError } from '../shared/errors.js';
 import { isValidName } from '../shared/names.js';
 import { INHERIT_FIELD } from '../shared/inherit-field.js';
 
 /** Thrown by `defineCollection` on an invalid declaration (invalid configuration is the only case where core throws). */
-export class InvalidCollectionError extends Error {
+export class InvalidCollectionError extends FigatellultimateError {
   override readonly name = 'InvalidCollectionError';
+
+  constructor(message: string, options?: ErrorOptions) {
+    super('invalid-collection', message, options);
+  }
 }
 
 /** The schema.org types of a collection's entries. */

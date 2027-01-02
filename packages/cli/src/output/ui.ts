@@ -12,6 +12,7 @@ import type { Writable } from 'node:stream';
 import { styleText } from 'node:util';
 
 import { intro, log, note, outro, spinner } from '@clack/prompts';
+import { diagnosticDocUrl } from '@figatellultimate/core';
 
 import { PLAIN, type Problem, type Styler } from './report.js';
 
@@ -49,10 +50,14 @@ const text = (ui: TextUi): Ui => ({
   problems: (title, lines) => {
     ui.block(title, lines);
   },
-  problem: ({ message, hint }) => {
+  problem: ({ code, message, hint, docsUrl }) => {
+    const url = docsUrl ?? diagnosticDocUrl(code);
+
     ui.error(message);
 
     if (hint !== undefined) ui.info(`${ui.style.cyan('→')} ${hint}`);
+
+    ui.info(ui.style.dim(`[${code}] ${url}`));
   },
   result: (_value, blocks) => {
     for (const { title, lines } of blocks) ui.block(title, lines);
@@ -210,7 +215,7 @@ export function createJsonUi(): {
         problems.push(...found);
       },
       problem: (found) => {
-        problems.push({ severity: 'error', ...found });
+        problems.push({ severity: 'error', docsUrl: diagnosticDocUrl(found.code), ...found });
       },
       result: (value) => {
         result = value;

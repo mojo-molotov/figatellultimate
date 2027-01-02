@@ -57,11 +57,16 @@ import { canonicalDiagnostics } from './canonical.js';
 import { routeShadowings } from './routes.js';
 import { termPageCollisions, termPagesOf } from './term-pages.js';
 import { extensionMismatches, fileExtension, isContentFile, strippedFields, unwrittenFields } from './declared.js';
+import { createError, createTypeError, FigatellultimateError } from '../shared/errors.js';
 import { completeFrontmatter, type WrittenVersion } from './inherit.js';
 
 /** Thrown when figatellultimate's collections and the delegated tool's do not match (invalid configuration). */
-export class InvalidContentSourceError extends Error {
+export class InvalidContentSourceError extends FigatellultimateError {
   override readonly name = 'InvalidContentSourceError';
+
+  constructor(message: string, options?: ErrorOptions) {
+    super('invalid-content-source', message, options);
+  }
 }
 
 /**
@@ -289,7 +294,11 @@ export async function* streamContent(input: LoadContentInput): AsyncGenerator<Co
     const { document } = event;
     const id = idOf(document);
 
-    if (seen.has(id)) throw new TypeError(`streamContent: duplicated document "${document.sourcePath}".`);
+    if (seen.has(id))
+      throw createTypeError(
+        'duplicate-document',
+        `streamContent: duplicated document "${document.sourcePath}". Emit each document once per collection.`,
+      );
 
     seen.add(id);
     const descriptor = descriptors.get(id);
@@ -427,7 +436,11 @@ export async function loadContent(input: LoadContentInput): Promise<Assembly> {
   }
 
   // `streamContent` always ends with its summary; an absent one would be a broken invariant of this module.
-  if (summary === undefined) throw new Error('streamContent ended without a summary.');
+  if (summary === undefined)
+    throw createError(
+      'invalid-content-source',
+      'streamContent ended without a summary: ensure the content source finishes streaming cleanly.',
+    );
 
   const order = new Map(summary.analysis.entries.map((descriptor, index) => [idOf(descriptor), index]));
   const rank = (entry: Entry): number => order.get(idOf(entry.descriptor)) ?? 0;

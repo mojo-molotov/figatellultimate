@@ -29,11 +29,16 @@ export type { MdxEvaluation } from './content/ports.js';
 import type { Taxonomy } from './declarations/taxonomy.js';
 import { DEFAULT_EXTENSIONS } from './paths/parse/context.js';
 import { InvalidUrlOptionsError, resolveUrlOptions, type UrlOptions } from './paths/url.js';
+import { FigatellultimateError } from './shared/errors.js';
 import { ok } from './shared/result.js';
 
 /** Thrown by `defineConfig` on an invalid configuration (invalid configuration is the only case where core throws). */
-export class InvalidConfigError extends Error {
+export class InvalidConfigError extends FigatellultimateError {
   override readonly name = 'InvalidConfigError';
+
+  constructor(message: string, options?: ErrorOptions) {
+    super('invalid-config', message, options);
+  }
 }
 
 /** The single declaration of a figatellultimate project (`figatellultimate.config.ts`). */

@@ -35,6 +35,7 @@
  *     - `result.anchor` is the best matching heading's id from Pagefind's `sub_results`, when present.
  */
 import {
+  createTypeError,
   PAGEFIND_COLLECTION_FILTER,
   PAGEFIND_DATE_META,
   PAGEFIND_SCOPE_FILTER,
@@ -406,7 +407,7 @@ const importBundle = (url: string): Promise<unknown> =>
   import(/* webpackIgnore: true */ /* turbopackIgnore: true */ /* @vite-ignore */ url);
 
 function check(condition: boolean, message: string): void {
-  if (!condition) throw new TypeError(`createSearch: ${message}`);
+  if (!condition) throw createTypeError('invalid-search-options', `createSearch: ${message}`);
 }
 
 /**

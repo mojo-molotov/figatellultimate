@@ -17,6 +17,8 @@
 import { lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, resolve, sep } from 'node:path';
 
+import { createError } from '@figatellultimate/core';
+
 /** A project's folder, as applying a plan sees it. Paths are relative and POSIX. */
 export interface FilePort {
   /** The file's content, or `undefined` when there is none. */
@@ -46,14 +48,20 @@ export function createNodeFiles(root: string): FilePort {
       isAbsolute(path) ||
       parts.some((part) => part === '' || part === '.' || part === '..')
     ) {
-      throw new Error(`Scaffold path is outside the project root or invalid: ${JSON.stringify(path)}.`);
+      throw createError(
+        'invalid-filesystem-path',
+        `Scaffold path is outside the project root or invalid: ${JSON.stringify(path)}. Use a relative POSIX path inside the project.`,
+      );
     }
 
     const target = resolve(base, ...parts);
     const prefix = base.endsWith(sep) ? base : `${base}${sep}`;
 
     if (target === base || !target.startsWith(prefix)) {
-      throw new Error(`Scaffold path points outside the project root: ${JSON.stringify(path)}.`);
+      throw createError(
+        'invalid-filesystem-path',
+        `Scaffold path points outside the project root: ${JSON.stringify(path)}. Use a relative path inside the project.`,
+      );
     }
 
     return target;
@@ -69,7 +77,10 @@ export function createNodeFiles(root: string): FilePort {
 
       try {
         if ((await lstat(current)).isSymbolicLink()) {
-          throw new Error(`Scaffold path crosses a symbolic link inside the project root: ${current}.`);
+          throw createError(
+            'invalid-filesystem-path',
+            `Scaffold path crosses a symbolic link inside the project root: ${current}. Replace the symlink with a regular directory or file.`,
+          );
         }
       } catch (error) {
         if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return;

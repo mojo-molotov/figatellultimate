@@ -64,6 +64,9 @@ export function precompileMessages(messages: AbstractIntlMessages): PrecompiledM
   );
 }
 
+const INVALID_MESSAGE_KEY_CODE = 'invalid-message-key';
+const INVALID_MESSAGE_KEY_DOCS = `https://figatellultimate.vercel.app/en/docs/errors#${INVALID_MESSAGE_KEY_CODE}`;
+
 /**
  * One precompiled message, for a client component to format with values only the browser knows.
  *
@@ -84,7 +87,18 @@ export function precompiled<K extends Extract<keyof RegisteredTable, string>>(
   for (const part of key.split('.'))
     node = typeof node === 'object' && !Array.isArray(node) && Object.hasOwn(node, part) ? node[part] : undefined;
 
-  if (typeof node !== 'string' && !Array.isArray(node)) throw new Error(`"${key}" is not a message.`);
+  if (typeof node !== 'string' && !Array.isArray(node)) {
+    const error = new Error(
+      `"${key}" is not a message. Pass a leaf key from the generated message schema. [${INVALID_MESSAGE_KEY_CODE}] (${INVALID_MESSAGE_KEY_DOCS})`,
+    );
+
+    Object.defineProperties(error, {
+      code: { value: INVALID_MESSAGE_KEY_CODE, enumerable: true, configurable: false, writable: false },
+      docsUrl: { value: INVALID_MESSAGE_KEY_DOCS, enumerable: true, configurable: false, writable: false },
+    });
+
+    throw error;
+  }
 
   return { key, message: node };
 }

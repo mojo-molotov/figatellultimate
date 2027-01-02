@@ -10,6 +10,7 @@
  *     split (beyond it)                  ──> { base, terms, items: [slug, tags, authors, byDate, byTitle] }
  *                                              + <index>/cards/<n>: CARD_CHUNK cards by default position
  */
+import { createTypeError } from '@figatellultimate/core';
 import { createIndexLoader } from '@figatellultimate/facets/react';
 import type { CardData, PostItem, SectionData } from '@figatellultimate/site/blog';
 
@@ -17,7 +18,10 @@ const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 function fail(expected: string): never {
-  throw new TypeError(`Invalid listing payload: expected ${expected}.`);
+  throw createTypeError(
+    'invalid-listing-payload',
+    `Invalid listing payload: expected ${expected}. Rebuild the static listing index with figatellultimate build.`,
+  );
 }
 
 function asRecord(value: unknown, label: string): Readonly<Record<string, unknown>> {

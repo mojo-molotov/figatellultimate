@@ -20,6 +20,7 @@
 import { useSharedRef } from '@figatellultimate/dismiss/react';
 import type { Command } from 'cmdk';
 import { Popover, VisuallyHidden } from 'radix-ui';
+import { withFacetsErrorCode } from '../../errors.js';
 import {
   createContext,
   useCallback,
@@ -76,7 +77,11 @@ const NavigationContext = createContext<Navigation | null>(null);
 function useNavigation(): Navigation {
   const value = useContext(NavigationContext);
 
-  if (value === null) throw new Error('Facet options must be rendered inside <FacetOptionsContent>.');
+  if (value === null)
+    throw withFacetsErrorCode(
+      new Error('Facet options must be rendered inside <FacetOptionsContent>. Wrap them inside <FacetOptionsContent>.'),
+      'missing-component-context',
+    );
 
   return value;
 }

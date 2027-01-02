@@ -62,6 +62,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { createBuilder } from '@content-collections/core';
 import picomatch from 'picomatch';
 import {
+  createTypeError,
   DEFAULT_MDX_EVALUATION,
   err,
   InvalidContentSourceError,
@@ -147,13 +148,19 @@ function documentPath(meta: unknown): string | undefined {
  */
 function toDocument(collection: string, document: unknown): SourceDocument {
   if (!isRecord(document))
-    throw new TypeError(`Content Collections delivered a non-object document in "${collection}"`);
+    throw createTypeError(
+      'invalid-content-source',
+      `Content Collections delivered a non-object document in "${collection}": ensure the collection transform returns an object.`,
+    );
 
   const { _meta, content, [WRITTEN]: written, ...data } = document;
   const sourcePath = documentPath(_meta);
 
   if (sourcePath === undefined)
-    throw new TypeError(`Content Collections delivered a document without _meta.filePath in "${collection}"`);
+    throw createTypeError(
+      'invalid-content-source',
+      `Content Collections delivered a document without _meta.filePath in "${collection}": spread the original document ({ ...document, ... }) in the transform.`,
+    );
 
   if (!isRecord(written) || !isRecord(written['frontmatter']) || typeof written['valid'] !== 'boolean') {
     throw new InvalidContentSourceError(

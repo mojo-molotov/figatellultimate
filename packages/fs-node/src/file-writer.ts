@@ -19,7 +19,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, rm, rmdir, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, sep } from 'node:path';
 
-import { err, GENERATED_HEADER, ok, type ListError, type Result } from '@figatellultimate/core';
+import { createTypeError, err, GENERATED_HEADER, ok, type ListError, type Result } from '@figatellultimate/core';
 
 import { errorCode } from './errors.js';
 
@@ -49,7 +49,10 @@ function assertInsideOutput(path: string): void {
     path.split('/').every((part) => part !== '..' && part !== '' && part !== '.');
 
   if (!valid)
-    throw new TypeError(`Generated file paths must be relative POSIX paths inside the output, received "${path}".`);
+    throw createTypeError(
+      'invalid-filesystem-path',
+      `Generated file paths must be relative POSIX paths inside the output, received "${path}". Use forward slashes without leading "/" or ".." segments.`,
+    );
 }
 
 async function readIfExists(path: string): Promise<string | undefined> {

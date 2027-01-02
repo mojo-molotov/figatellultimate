@@ -5,6 +5,7 @@
  * `sectionBatchesRoute` (`@figatellultimate/next16`) / `sectionBatchItemsOf` (`@figatellultimate/site`) with
  * zero-dependency structural guards, caching once per URL via `createIndexLoader`.
  */
+import { createTypeError } from '@figatellultimate/core';
 import { createIndexLoader } from '@figatellultimate/facets/react';
 import type { ArchiveBatchItem, SectionBatchItem } from '@figatellultimate/site';
 
@@ -12,7 +13,10 @@ const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 function fail(expected: string): never {
-  throw new TypeError(`Invalid section batch payload: expected ${expected}.`);
+  throw createTypeError(
+    'invalid-listing-payload',
+    `Invalid section batch payload: expected ${expected}. Rebuild the section batches with figatellultimate build.`,
+  );
 }
 
 function asString(value: unknown, label: string): string {

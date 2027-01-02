@@ -14,12 +14,17 @@
  *     - Deep copies frozen, the caller's object untouched.
  *     - Invalid declarations throw.
  */
+import { FigatellultimateError } from '../shared/errors.js';
 import { isValidName, sanitizeName } from '../shared/names.js';
 import { messageFieldsProblem } from './collection.js';
 
 /** Thrown by `defineTaxonomy` on an invalid declaration (invalid configuration is the only case where core throws). */
-export class InvalidTaxonomyError extends Error {
+export class InvalidTaxonomyError extends FigatellultimateError {
   override readonly name = 'InvalidTaxonomyError';
+
+  constructor(message: string, options?: ErrorOptions) {
+    super('invalid-taxonomy', message, options);
+  }
 }
 
 /** A closed list of terms that the frontmatter can reference, with optional pure data per term. */

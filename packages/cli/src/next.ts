@@ -32,6 +32,7 @@
  */
 import { join, relative } from 'node:path';
 
+import { createError } from '@figatellultimate/core';
 import { copyIntoOutput, prerenderedSites } from '@figatellultimate/fs-node/next-build';
 
 import type { NextSettings } from './input/next-app.js';
@@ -197,7 +198,8 @@ async function buildContent(phase: string, options: NextPluginOptions, next: Nex
     const code = await run(['build', ...own], () => undefined, next);
 
     if (code !== 0)
-      throw new Error(
+      throw createError(
+        'next-build-failed',
         `withFigatellultimateNext: figatellultimate build failed (exit code ${String(code)}): fix the problems in its output above.`,
       );
 

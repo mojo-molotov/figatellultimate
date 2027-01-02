@@ -15,6 +15,8 @@
  *     - Every dated entry appears once, in its year, newest first; equal dates keep their given order.
  *     - Undated entries are left out.
  */
+import { createRangeError } from '@figatellultimate/core';
+
 import { formatDate } from './dates.js';
 import { parseDate } from './shared.js';
 
@@ -91,7 +93,10 @@ export function splitArchiveBatches(
   locale: string,
 ): readonly (readonly ArchiveBatchItem[])[] {
   if (!Number.isInteger(batchSize) || batchSize < 1)
-    throw new RangeError(`batchSize must be a positive integer, got ${String(batchSize)}.`);
+    throw createRangeError(
+      'invalid-batch-size',
+      `batchSize must be a positive integer, got ${String(batchSize)}. Pass an integer >= 1.`,
+    );
 
   const flat: ArchiveBatchItem[] = [];
 

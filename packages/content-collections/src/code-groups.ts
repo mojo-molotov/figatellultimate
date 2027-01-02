@@ -20,7 +20,7 @@
  *     - A marker belongs to one group at most.
  */
 
-import { codeGroupMarkerConflict, DEFAULT_CODE_GROUPS } from '@figatellultimate/core';
+import { codeGroupMarkerConflict, createTypeError, DEFAULT_CODE_GROUPS } from '@figatellultimate/core';
 
 /** A group of tabs: the markers of its blocks. Their labels are translated at render time. */
 export interface CodeGroup {
@@ -61,7 +61,8 @@ function tabsOf(groups: Readonly<Record<string, CodeGroup>>): ReadonlyMap<string
   const conflict = codeGroupMarkerConflict(groups);
 
   if (conflict !== undefined)
-    throw new TypeError(
+    throw createTypeError(
+      'invalid-code-group',
       `rehypeCodeGroups: the marker "${conflict.marker}" belongs to the groups "${conflict.first}" and ` +
         `"${conflict.second}"; give it to one group only.`,
     );

@@ -34,6 +34,8 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 
+import { createError } from '@figatellultimate/core';
+
 /**
  * What `withPrecompiledMessages` reads of a Next configuration: structural, so that the app's own Next version types
  * it (its `NextConfig` stays its own).
@@ -75,7 +77,8 @@ export function withPrecompiledMessages<C extends TurbopackConfig>(
   try {
     formatOnly = resolve('use-intl/format-message/format-only', resolve('next-intl/plugin', join(cwd, 'package.json')));
   } catch (error) {
-    throw new Error(
+    throw createError(
+      'missing-next-intl',
       `withPrecompiledMessages: next-intl cannot be resolved from ${cwd} (${error instanceof Error ? error.message : String(error)}). Install next-intl in the app.`,
       { cause: error },
     );
@@ -139,7 +142,8 @@ export function cspHashOf(source: string): string {
 
 function normalizeNonce(value: string, directiveName: string): string {
   if (value.length === 0 || /[\s;,'"`]/.test(value)) {
-    throw new Error(
+    throw createError(
+      'invalid-security-header',
       `Invalid CSP nonce for ${directiveName}: must be non-empty and free of whitespace, quotes, "," and ";".`,
     );
   }
@@ -182,7 +186,8 @@ function directive(name: string, base: readonly string[], extra?: readonly strin
   const broken = sources.find((source) => /[;,\r\n]/.test(source));
 
   if (broken !== undefined)
-    throw new Error(
+    throw createError(
+      'invalid-security-header',
       `Invalid CSP source for ${name}: ${JSON.stringify(broken)}. Write one source per item, without ";" or ",".`,
     );
 

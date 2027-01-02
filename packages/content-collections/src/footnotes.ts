@@ -13,6 +13,8 @@
  *       return links of a note before it renders the next ones.
  */
 
+import { createError } from '@figatellultimate/core';
+
 /** What a page calls its notes and where its citations come from. */
 export interface FootnoteOptions {
   /** The hidden heading that describes each reference. */
@@ -143,7 +145,8 @@ export function remarkCitations(bibliography: Readonly<Record<string, string>>) 
         const source = bibliography[key];
 
         if (!Object.hasOwn(bibliography, key) || typeof source !== 'string' || !source.trim())
-          throw new Error(
+          throw createError(
+            'missing-bibliography-entry',
             `Missing bibliography entry for [@${key}]. Add its text to the page’s bibliography, then save the Content Collections config if a watch is running. To show the marker as it is, write \\[@${key}].`,
           );
 
@@ -192,7 +195,8 @@ export function remarkCitations(bibliography: Readonly<Record<string, string>>) 
         if (literals[marker++] === true) continue;
 
         if (match[2] === '')
-          throw new Error(
+          throw createError(
+            'unfinished-citation',
             `Unfinished citation "${match[0].slice(0, 40)}": close it with ], and keep its key free of Markdown.`,
           );
 

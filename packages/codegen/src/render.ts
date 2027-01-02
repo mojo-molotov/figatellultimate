@@ -14,7 +14,7 @@
  *
  * Invariant: every generated module typechecks, its order and its documentation kept (`emit.test.ts`).
  */
-import { GENERATED_HEADER } from '@figatellultimate/core';
+import { createError, GENERATED_HEADER } from '@figatellultimate/core';
 import {
   IndentationText,
   NewLineKind,
@@ -233,7 +233,10 @@ export function render(
   const problem = declaration.diagnostics?.[0];
 
   if (problem !== undefined) {
-    throw new Error(`Cannot declare ${base}.ts: ${ts.flattenDiagnosticMessageText(problem.messageText, ' ')}`);
+    throw createError(
+      'codegen-declaration-failed',
+      `Cannot declare ${base}.ts: ${ts.flattenDiagnosticMessageText(problem.messageText, ' ')}`,
+    );
   }
 
   files.push({

@@ -23,7 +23,7 @@
  *     - Fence labels stay outside the code and the selected lines retain their syntax colors.
  *     - A fixed list names each language once, aliases included.
  */
-import type { MdxHighlightLanguages } from '@figatellultimate/core';
+import { createTypeError, FigatellultimateError, type MdxHighlightLanguages } from '@figatellultimate/core';
 import type { RehypeShikiCoreOptions } from '@shikijs/rehype/core';
 import rehypeShikiFromHighlighter from '@shikijs/rehype/core';
 import {
@@ -97,12 +97,15 @@ interface HighlightNode {
 }
 
 /** A code block of a page is in a language the fixed list of `mdx.highlight.languages` leaves out. */
-export class UnlistedLanguageError extends Error {
+export class UnlistedLanguageError extends FigatellultimateError {
   override readonly name = 'UnlistedLanguageError';
 
   /** @param language - The language, as the block names it. */
   constructor(readonly language: string) {
-    super(`a code block is in "${language}", which \`mdx.highlight.languages\` does not list: add it to the list`);
+    super(
+      'unlisted-code-language',
+      `a code block is in "${language}", which \`mdx.highlight.languages\` does not list: add it to the list`,
+    );
   }
 }
 
@@ -131,12 +134,17 @@ export function shikiLanguages<const Names extends readonly BundledLanguage[]>(
   for (const name of languages) {
     const language = LANGUAGES.get(name);
 
-    if (language === undefined) throw new TypeError(`shikiLanguages: Shiki has no language "${name}".`);
+    if (language === undefined)
+      throw createTypeError(
+        'invalid-shiki-language',
+        `shikiLanguages: Shiki has no language "${name}". Use a bundled Shiki language id or alias.`,
+      );
 
     const previous = named.get(language);
 
     if (previous !== undefined)
-      throw new TypeError(
+      throw createTypeError(
+        'invalid-shiki-language',
         previous === name
           ? `shikiLanguages: "${name}" is listed twice.`
           : `shikiLanguages: "${previous}" and "${name}" are the same language, keep one.`,

@@ -53,6 +53,7 @@ import type { Writable } from 'node:stream';
 
 import { isCancel, isCI, isTTY, multiselect } from '@clack/prompts';
 import type { ReadingMemo } from '@figatellultimate/codegen';
+import { diagnosticDocUrl } from '@figatellultimate/core';
 
 import { addHelp, completionSpec, HELP, parseCli, type Command, type ParsedArgs } from './input/args.js';
 import { generateCompletions } from './input/completions.js';
@@ -339,10 +340,12 @@ function runSearchCommand(ui: Ui, command: Command, cwd: string): Promise<number
         result.diagnostics.flatMap((d) => [
           `${ui.style.red('✗')} ${d.url === null ? d.file : `${d.url} ${ui.style.dim(`(${d.file})`)}`} ${d.code}${d.message === undefined ? '' : `: ${d.message}`}`,
           `  ${ui.style.cyan('→')} ${SEARCH_ADVICE[d.code]}`,
+          `  ${ui.style.dim(diagnosticDocUrl(d.code))}`,
         ]),
         result.diagnostics.map(({ code, url, file, message }) => ({
           severity: 'error',
           code,
+          docsUrl: diagnosticDocUrl(code),
           file,
           ...(url === null ? {} : { url }),
           message: searchMessage({ code, url, file, message }),
