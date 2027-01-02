@@ -81,6 +81,8 @@ afterEach(() => {
   delete root.dataset['sitePaletteSwitch'];
   localStorage.clear();
   Reflect.deleteProperty(document, 'startViewTransition');
+
+  for (const link of document.head.querySelectorAll('link[data-site-theme-sheet]')) link.remove();
 });
 
 describe('AppearancePicker', () => {
@@ -548,6 +550,110 @@ describe('AppearancePicker', () => {
       'scandola',
     ]);
   });
+
+  it.skipIf(inBrowser)(
+    'loads an explicit paletteStylesheets URL without stylesheetBase and renders palettes without swatches',
+    async () => {
+      const user = userEvent.setup();
+
+      render(
+        <AppearancePicker
+          layouts={['maquis']}
+          palettes={['maquis', 'bavella']}
+          ownPalette={{ maquis: 'maquis' }}
+          paletteStylesheets={{ bavella: '/palettes/bavella.css' }}
+          names={{ layouts: { maquis: '«Maquis»' }, palettes: { maquis: '«Maquis»', bavella: '«Bavella»' } }}
+          labels={LABELS}
+          swatches={{
+            maquis: { light: '#ffffff', dark: '#121212', accent: '#1d4ed8', nightAccent: '#7aa2ff', bar: '#ffffff' },
+          }}
+        />,
+      );
+
+      await user.click(screen.getByRole('button', { name: LABELS.trigger }));
+
+      const bavella = option(LABELS.colors, '«Bavella»');
+
+      expect(bavella.querySelector('[data-slot="appearance-swatch"]')).toBeNull();
+      await user.click(bavella);
+      expect(network.requested()).toEqual(['/palettes/bavella.css']);
+      await network.answer('/palettes/bavella.css');
+      await waitFor(() => {
+        expect(root.dataset['sitePalette']).toBe('bavella');
+      });
+      expect(localStorage.getItem(SITE_PALETTE_STORAGE_KEY)).toBe('bavella');
+    },
+  );
+
+  it.skipIf(inBrowser)(
+    'ignores index-0 custom URLs, empty paletteStylesheets entries, and prototype properties when loading stylesheets',
+    async () => {
+      const user = userEvent.setup();
+      const customSheets: Readonly<Record<string, string>> = { olive: '/palettes/olive.css', bavella: '' };
+
+      const { unmount } = render(
+        <AppearancePicker<string, string>
+          layouts={['maquis']}
+          palettes={['olive', 'bavella', 'toString']}
+          ownPalette={{ maquis: 'olive' }}
+          paletteStylesheets={customSheets}
+          names={{
+            layouts: { maquis: '«Maquis»' },
+            palettes: { olive: '«Olive»', bavella: '«Bavella»', toString: '«ToString»' },
+          }}
+          labels={LABELS}
+        />,
+      );
+
+      await user.click(screen.getByRole('button', { name: LABELS.trigger }));
+      await user.click(option(LABELS.colors, '«Bavella»'));
+      expect([root.dataset['sitePalette'], network.requested()]).toEqual(['bavella', []]);
+
+      await user.click(option(LABELS.colors, '«ToString»'));
+      expect([root.dataset['sitePalette'], network.requested()]).toEqual(['toString', []]);
+
+      await user.click(option(LABELS.colors, '«Olive»'));
+      expect([root.dataset['sitePalette'], network.requested()]).toEqual(['olive', []]);
+
+      unmount();
+      delete root.dataset['siteTheme'];
+      delete root.dataset['sitePalette'];
+      localStorage.clear();
+
+      // With stylesheetBase, empty entries and prototype keys fall back to `<stylesheetBase>palette-<name>.css`.
+      const emptyBavella: Readonly<Record<string, string>> = { bavella: '' };
+
+      render(
+        <AppearancePicker<string, string>
+          layouts={['maquis']}
+          palettes={['maquis', 'bavella', 'toString']}
+          ownPalette={{ maquis: 'maquis' }}
+          stylesheetBase="/themes/"
+          paletteStylesheets={emptyBavella}
+          names={{
+            layouts: { maquis: '«Maquis»' },
+            palettes: { maquis: '«Maquis»', bavella: '«Bavella»', toString: '«ToString»' },
+          }}
+          labels={LABELS}
+        />,
+      );
+
+      await user.click(screen.getByRole('button', { name: LABELS.trigger }));
+      await user.click(option(LABELS.colors, '«Bavella»'));
+      expect(network.requested()).toEqual(['/themes/palette-bavella.css']);
+      await network.answer('/themes/palette-bavella.css');
+      await waitFor(() => {
+        expect(root.dataset['sitePalette']).toBe('bavella');
+      });
+
+      await user.click(option(LABELS.colors, '«ToString»'));
+      expect(network.requested()).toEqual(['/themes/palette-bavella.css', '/themes/palette-toString.css']);
+      await network.answer('/themes/palette-toString.css');
+      await waitFor(() => {
+        expect(root.dataset['sitePalette']).toBe('toString');
+      });
+    },
+  );
 
   it('restores the remembered appearance on remount, when the page reset <html> (a root layout re-rendered)', async () => {
     localStorage.setItem(SITE_THEME_STORAGE_KEY, 'scandola');

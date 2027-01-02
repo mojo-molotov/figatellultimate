@@ -21,4 +21,5 @@
 - Components are styled by one stylesheet through `data-slot` and `--fig-*` tokens.
 - `@figatellultimate/visual-effects` holds the decorative effects; `@figatellultimate/themes` decides where they show and how they look.
 - A theme is `base.css`, a layout (`maquis.css`, `scandola.css`: the shapes) and a palette (`palette-maquis.css`, `palette-calanque.css`, `palette-scandola.css`: the colors). Any layout goes with any palette, picked by `<html data-site-theme>` and `data-site-palette`.
+- `SiteAppearance` (`@figatellultimate/ui/scripts`) also accepts `paletteStylesheets`, mapping custom palette names to explicit stylesheet URLs loaded on demand by `AppearancePicker` and render-blocking before first paint by `siteAppearanceScript`.
 - With Tailwind CSS v4 (optional), `@figatellultimate/themes/tailwind.css` binds its utilities to the tokens (`bg-surface`, `text-fg`, `rounded-fig`, `max-w-narrow`, spacing from `--fig-space`, `dark:`), above every layer: a utility wins over the layouts and the palettes, so take its colors from the tokens.

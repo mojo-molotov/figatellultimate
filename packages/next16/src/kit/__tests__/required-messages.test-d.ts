@@ -1,9 +1,10 @@
+import { THEME_APPEARANCE } from '@figatellultimate/themes';
 import { createTranslator } from 'use-intl';
 import { describe, expectTypeOf, it } from 'vitest';
 
 import type { BlogStaticLabelKey } from '../create-blog.js';
 import type { SectionsStaticLabelKey } from '../create-sections.js';
-import type { SiteStaticLabelKey } from '../create-site.js';
+import { createNextSite, type SiteStaticLabelKey } from '../create-site.js';
 import { blogUiMessageSchema, sectionsUiMessageSchema, siteUiMessageSchema } from '../messages.js';
 import type { AcceptedKeys, RequiredMessages } from '../required-messages.js';
 import {
@@ -91,5 +92,111 @@ describe('required messages', () => {
     expectTypeOf(sectionsT).toBeFunction();
     expectTypeOf(blogT).toBeFunction();
     expectTypeOf(fullT).toBeFunction();
+  });
+
+  it('types custom palettes beside or instead of shipped ones without requiring unused shipped palette keys', () => {
+    const compile = <K extends string>(key: K): { readonly key: K; readonly message: string } => ({
+      key,
+      message: '',
+    });
+
+    const fullT = createTranslator({ locale: 'en', messages: { ui: siteUiMessageSchema } });
+
+    const core = createNextSiteCore(manifest, {
+      site: { origin: 'https://example.com', defaultLocale: 'en' },
+      i18n: {
+        getTranslations: () => Promise.resolve(fullT),
+        getLocale: () => Promise.resolve('en'),
+        compileFor: () => Promise.resolve(compile),
+      },
+      toMarkdown: (body: string) => body,
+    });
+
+    // Custom palette beside the shipped ones keeps ownPalette and translator typed.
+    createNextSite(core, {
+      appearance: {
+        ...THEME_APPEARANCE,
+        palettes: [
+          ...THEME_APPEARANCE.palettes,
+          { name: 'bavella', label: (tr) => tr('ui.appearance.trigger'), stylesheet: '/palettes/bavella.css' },
+        ],
+      },
+      mdx: { render: () => null },
+    });
+
+    // Replacing all shipped palettes omits ui.appearance.{maquis,calanque,scandola} from required messages.
+    const { trigger, layouts, centered, full, brightness, system, light, dark, colors, close } =
+      siteUiMessageSchema.appearance;
+
+    const customOnlyT = createTranslator({
+      locale: 'en',
+      messages: {
+        ui: {
+          ...siteUiMessageSchema,
+          appearance: { trigger, layouts, centered, full, brightness, system, light, dark, colors, close },
+        },
+      },
+    });
+
+    const customOnlyCore = createNextSiteCore(manifest, {
+      site: { origin: 'https://example.com', defaultLocale: 'en' },
+      i18n: {
+        getTranslations: () => Promise.resolve(customOnlyT),
+        getLocale: () => Promise.resolve('en'),
+        compileFor: () => Promise.resolve(compile),
+      },
+      toMarkdown: (body: string) => body,
+    });
+
+    createNextSite(customOnlyCore, {
+      appearance: {
+        layouts: ['maquis', 'scandola'],
+        palettes: [{ name: 'bavella', label: 'Bavella', stylesheet: '/palettes/bavella.css' }],
+        ownPalette: { maquis: 'bavella', scandola: 'bavella' },
+      },
+      mdx: { render: () => null },
+    });
+
+    createNextSite(customOnlyCore, {
+      appearance: {
+        layouts: ['maquis', 'scandola'],
+        palettes: [{ name: 'bavella', label: 'Bavella', stylesheet: '/palettes/bavella.css' }],
+        // @ts-expect-error -- ownPalette must point to a declared palette name, not an omitted shipped palette.
+        ownPalette: { maquis: 'bavella', scandola: 'scandola' },
+      },
+      mdx: { render: () => null },
+    });
+
+    createNextSite(core, {
+      appearance: {
+        layouts: ['maquis', 'scandola'],
+        palettes: [
+          { name: 'bavella', label: (tr) => tr('ui.appearance.trigger'), stylesheet: '/palettes/bavella.css' },
+        ],
+        // @ts-expect-error -- ownPalette rejects undeclared shipped palettes even when the translator has full siteUiMessageSchema.
+        ownPalette: { maquis: 'bavella', scandola: 'scandola' },
+      },
+      mdx: { render: () => null },
+    });
+
+    createNextSite(core, {
+      appearance: {
+        layouts: ['maquis', 'scandola'],
+        palettes: ['maquis', { name: 'bavella', label: 'Bavella', stylesheet: '/palettes/bavella.css' }],
+        // @ts-expect-error -- ownPalette rejects shipped palettes omitted from a mixed palettes array.
+        ownPalette: { maquis: 'maquis', scandola: 'scandola' },
+      },
+      mdx: { render: () => null },
+    });
+
+    // @ts-expect-error -- including a shipped palette requires its ui.appearance.<name> message key.
+    createNextSite(customOnlyCore, {
+      appearance: {
+        layouts: ['maquis', 'scandola'],
+        palettes: ['maquis', { name: 'bavella', label: 'Bavella', stylesheet: '/palettes/bavella.css' }],
+        ownPalette: { maquis: 'maquis', scandola: 'bavella' },
+      },
+      mdx: { render: () => null },
+    });
   });
 });

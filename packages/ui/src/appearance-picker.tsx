@@ -147,7 +147,7 @@ export interface AppearancePickerProps<L extends string, P extends string> exten
    * one shows its name alone. The design system knows no palette's colors, so the app gives them, as its palettes set
    * them.
    */
-  readonly swatches?: Readonly<Record<P, AppearanceSwatch>> | undefined;
+  readonly swatches?: Readonly<Partial<Record<P, AppearanceSwatch | undefined>>> | undefined;
   /** How a layout is applied, e.g. `siteThemeTransition` of `@figatellultimate/visual-effects` (a blur); default at once. */
   readonly transition?: ((apply: () => void) => void) | undefined;
   /**
@@ -268,6 +268,7 @@ export function AppearancePicker<L extends string, P extends string>({
   palettes,
   ownPalette,
   stylesheetBase,
+  paletteStylesheets,
   storageKeys = {},
   names,
   labels,
@@ -321,21 +322,38 @@ export function AppearancePicker<L extends string, P extends string>({
 
   /** Loads what an appearance needs, the page's attributes pinned to what it shows. */
   const load = (next: { readonly layout: L; readonly palette: P }): Promise<boolean>[] => {
-    if (stylesheetBase === undefined || layout === undefined || palette === undefined) return [];
+    if (layout === undefined || palette === undefined) return [];
+
+    const layoutHref =
+      next.layout === layouts[0] || stylesheetBase === undefined ? undefined : `${stylesheetBase}${next.layout}.css`;
+
+    const rawCustomPaletteHref =
+      paletteStylesheets !== undefined && Object.hasOwn(paletteStylesheets, next.palette)
+        ? paletteStylesheets[next.palette]
+        : undefined;
+
+    const customPaletteHref =
+      typeof rawCustomPaletteHref === 'string' && rawCustomPaletteHref !== '' ? rawCustomPaletteHref : undefined;
+
+    const paletteHref =
+      next.palette === palettes[0]
+        ? undefined
+        : (customPaletteHref ??
+          (stylesheetBase === undefined ? undefined : `${stylesheetBase}palette-${next.palette}.css`));
 
     return [
-      ...(next.layout === layouts[0]
+      ...(layoutHref === undefined
         ? []
         : [
-            ensureStylesheet(`${stylesheetBase}${next.layout}.css`, next.layout, {
+            ensureStylesheet(layoutHref, next.layout, {
               attribute: 'siteTheme',
               value: layout,
             }),
           ]),
-      ...(next.palette === palettes[0]
+      ...(paletteHref === undefined
         ? []
         : [
-            ensureStylesheet(`${stylesheetBase}palette-${next.palette}.css`, `palette-${next.palette}`, {
+            ensureStylesheet(paletteHref, `palette-${next.palette}`, {
               attribute: 'sitePalette',
               value: palette,
             }),
@@ -636,8 +654,11 @@ export function AppearancePicker<L extends string, P extends string>({
             {group(
               labels.colors,
               'palette',
-              palettes.map((candidate) =>
-                option(
+              palettes.map((candidate) => {
+                const paletteSwatch =
+                  swatches !== undefined && Object.hasOwn(swatches, candidate) ? swatches[candidate] : undefined;
+
+                return option(
                   candidate,
                   names.palettes[candidate],
                   candidate === palette,
@@ -648,10 +669,10 @@ export function AppearancePicker<L extends string, P extends string>({
                     ahead: () => {
                       if (layout !== undefined) prefetch({ layout, palette: candidate });
                     },
-                    figure: swatches === undefined ? undefined : swatch(swatches[candidate]),
+                    figure: paletteSwatch === undefined ? undefined : swatch(paletteSwatch),
                   },
-                ),
-              ),
+                );
+              }),
               paletteOptions,
             )}
           </div>

@@ -1,8 +1,10 @@
 // @vitest-environment happy-dom
 import { THEME_APPEARANCE } from '@figatellultimate/themes';
 import type { CodeGroupProps, NavbarPosition } from '@figatellultimate/ui';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { SITE_PALETTE_STORAGE_KEY } from '@figatellultimate/ui/scripts';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ThemeProvider } from '@wrksz/themes';
+import type { IBrowserSettings } from 'happy-dom';
 import type { Metadata } from 'next';
 import { isValidElement, Suspense, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
@@ -18,8 +20,17 @@ vi.mock('next/navigation.js', () => ({
 }));
 
 import { paginationLabelsFrom } from '../blog.js';
-import { createNextSite, NextEntryPage, NextSiteFooter, NextSiteShell, NextUiProvider } from '../index.js';
+import {
+  createNextSite,
+  NextEntryPage,
+  NextLocaleDocument,
+  NextSiteFooter,
+  NextSiteShell,
+  NextUiProvider,
+  type NextLocaleDocumentProps,
+} from '../index.js';
 import { createNextMdxComponents } from '../mdx.js';
+import { NextSiteHeader, type NextSiteHeaderProps } from '../site-header.js';
 import { createNextArchiveBatches, createNextSectionBatches, createNextSiteCore } from '../routes.js';
 import { createNextSections, NextArchivePages } from '../sections.js';
 import { loadSectionBatch } from '../section-loaders.js';
@@ -777,5 +788,432 @@ describe('@figatellultimate/next16/kit: site', () => {
 
     expect(screen.getByTestId('page-extra')).toBeTruthy();
     expect(screen.getByTestId('entry-extra')).toBeTruthy();
+  });
+
+  describe('custom palettes in createNextSite', () => {
+    const translator = (key: string): string => key;
+
+    const makeCore = (translate: (key: string) => string = translator) =>
+      createNextSiteCore(
+        {
+          locales: { list: ['en'], default: 'en', info: { en: { label: 'English', dir: 'ltr' } } },
+          urls: {
+            mounted: [],
+            findByUrl: () => Promise.resolve(undefined),
+            pageAt: () => Promise.resolve(undefined),
+            routeParamsOf: () => [],
+            segmentsOf: (url) => url.split('/').filter(Boolean),
+            urlOf: (_locale, segments = []) => `/${segments.join('/')}`,
+            metadataFields: { pages: { title: 'title' } },
+            pageSegment: 'page',
+          },
+          navigationOf: () => [],
+        },
+        {
+          site: { name: 'Demo', origin: 'https://example.com', defaultLocale: 'en' },
+          i18n: {
+            getTranslations: () => Promise.resolve(translate),
+            getLocale: () => Promise.resolve('en'),
+            compileFor: () => Promise.resolve(<K extends string>(key: K) => ({ key, message: '' })),
+          },
+          toMarkdown: (body) => body,
+        },
+      );
+
+    const bavella = {
+      name: 'bavella',
+      label: (t: (key: string) => string) => t('ui.appearance.bavella'),
+      swatches: {
+        light: '#f4f7f2',
+        dark: '#101913',
+        accent: '#1b6637',
+        nightAccent: '#72d694',
+        bar: '#f4f7f2',
+      },
+      stylesheet: '/palettes/bavella.css',
+    } as const;
+
+    const isHappyDom = (api: unknown): api is { readonly settings: IBrowserSettings } =>
+      typeof api === 'object' && api !== null && 'settings' in api;
+
+    const enableLocalStylesheets = () => {
+      const api: unknown = Reflect.get(window, 'happyDOM');
+
+      if (!isHappyDom(api)) throw new Error('Expected happy-dom environment with window.happyDOM.settings');
+
+      const { settings } = api;
+      const previousLoading = settings.enableCSSFileLoading;
+      const previousInterceptor = settings.fetch.interceptor;
+      const requested: string[] = [];
+
+      settings.enableCSSFileLoading = true;
+      settings.fetch.interceptor = {
+        beforeAsyncRequest: ({ request, window: page }) => {
+          requested.push(new URL(request.url).pathname);
+
+          return Promise.resolve(new page.Response('', { headers: { 'content-type': 'text/css' } }));
+        },
+      };
+
+      return {
+        requested: () => [...requested],
+        restore: () => {
+          settings.enableCSSFileLoading = previousLoading;
+          settings.fetch.interceptor = previousInterceptor;
+        },
+      };
+    };
+
+    const hydrateHeader = (header: ReactNode): HTMLElement => {
+      const page = (
+        <ThemeProvider>
+          <NextUiProvider>{header}</NextUiProvider>
+        </ThemeProvider>
+      );
+
+      const container = document.body.appendChild(document.createElement('div'));
+
+      container.innerHTML = renderToString(page);
+      render(page, { container, hydrate: true });
+
+      return container;
+    };
+
+    afterEach(() => {
+      delete document.documentElement.dataset['siteTheme'];
+      delete document.documentElement.dataset['sitePalette'];
+      localStorage.clear();
+
+      for (const link of document.head.querySelectorAll('link[data-site-theme-sheet]')) link.remove();
+    });
+
+    it('offers a custom palette beside the shipped ones, lets a reader pick it by keyboard, and restores it before first paint', async () => {
+      const css = enableLocalStylesheets();
+
+      try {
+        const translate = (key: string): string => (key === 'ui.appearance.bavella' ? 'Bavella' : key);
+
+        const siteKit = createNextSite(makeCore(translate), {
+          appearance: {
+            ...THEME_APPEARANCE,
+            stylesheetBase: '/themes/',
+            palettes: [...THEME_APPEARANCE.palettes, bavella],
+          },
+          mdx: { render: () => <p>Rendered</p> },
+        });
+
+        hydrateHeader(await siteKit.SiteHeader({ locale: 'en', url: '/docs' }));
+
+        fireEvent.click(screen.getByRole('button', { name: 'ui.appearance.trigger' }));
+        const paletteGroup = screen.getByRole('group', { name: 'ui.appearance.colors' });
+        const bavellaButton = within(paletteGroup).getByRole('button', { name: 'Bavella' });
+        const swatch = bavellaButton.querySelector<HTMLElement>('[data-slot="appearance-swatch"]');
+
+        expect(swatch?.style.getPropertyValue('--appearance-swatch-accent')).toBe('#1b6637');
+
+        // Keyboard navigation: move from the previous option to Bavella with ArrowRight, then activate.
+        const scandolaButton = within(paletteGroup).getByRole('button', { name: 'ui.appearance.scandola' });
+
+        await act(async () => {
+          scandolaButton.focus();
+          fireEvent.keyDown(scandolaButton, { key: 'ArrowRight' });
+          await Promise.resolve();
+        });
+        expect(document.activeElement).toBe(bavellaButton);
+
+        await act(async () => {
+          fireEvent.click(bavellaButton);
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+
+        await waitFor(() => {
+          expect(document.documentElement.dataset['sitePalette']).toBe('bavella');
+        });
+        expect(localStorage.getItem(SITE_PALETTE_STORAGE_KEY)).toBe('bavella');
+        expect(css.requested()).toContain('/palettes/bavella.css');
+
+        // Simulate a reload: unmount the previous page, clear DOM state and run the pre-paint inline script.
+        cleanup();
+        delete document.documentElement.dataset['siteTheme'];
+        delete document.documentElement.dataset['sitePalette'];
+
+        for (const link of document.head.querySelectorAll('link[data-site-theme-sheet]')) link.remove();
+
+        const layoutElement = await siteKit.LocaleLayout({
+          params: Promise.resolve({ locale: 'en' }),
+          children: <main>Page</main>,
+        });
+
+        expect(isValidElement<NextLocaleDocumentProps<string>>(layoutElement)).toBe(true);
+
+        if (isValidElement<NextLocaleDocumentProps<string>>(layoutElement)) {
+          const docMarkup = renderToString(<NextLocaleDocument {...layoutElement.props} footer={null} />);
+          const scripts = [...docMarkup.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, body]) => body ?? '');
+          const appearanceScript = scripts.find((body) => body.includes('/palettes/bavella.css'));
+
+          expect(appearanceScript).toBeDefined();
+          // eslint-disable-next-line @typescript-eslint/no-implied-eval, @typescript-eslint/no-unsafe-call -- runs the kit's own inline pre-paint script in happy-dom.
+          new Function(appearanceScript ?? '')();
+        }
+
+        expect(document.documentElement.dataset['sitePalette']).toBe('bavella');
+        const prePaintLink = document.head.querySelector('link[data-site-theme-sheet="palette-bavella"]');
+
+        expect(prePaintLink?.getAttribute('href')).toBe('/palettes/bavella.css');
+        expect(prePaintLink?.getAttribute('blocking')).toBe('render');
+      } finally {
+        css.restore();
+      }
+    });
+
+    it('lets a site replace the shipped palettes with its own and emits the default palette stylesheet in <head>', async () => {
+      const seenKeys: string[] = [];
+
+      const translate = (key: string): string => {
+        seenKeys.push(key);
+
+        return key;
+      };
+
+      const siteKit = createNextSite(makeCore(translate), {
+        appearance: {
+          layouts: ['maquis', 'scandola'],
+          palettes: [
+            { name: 'bavella', label: 'Bavella', swatches: bavella.swatches, stylesheet: '/palettes/bavella.css' },
+            { name: 'restonica', label: 'Restonica', stylesheet: '/palettes/restonica.css' },
+          ],
+          ownPalette: { maquis: 'bavella', scandola: 'restonica' },
+          stylesheetBase: '/themes/',
+        },
+        mdx: { render: () => <p>Rendered</p> },
+      });
+
+      hydrateHeader(await siteKit.SiteHeader({ locale: 'en', url: '/docs' }));
+
+      expect(seenKeys).not.toContain('ui.appearance.maquis');
+      expect(seenKeys).not.toContain('ui.appearance.calanque');
+      expect(seenKeys).not.toContain('ui.appearance.scandola');
+
+      fireEvent.click(screen.getByRole('button', { name: 'ui.appearance.trigger' }));
+      const paletteGroup = screen.getByRole('group', { name: 'ui.appearance.colors' });
+
+      expect(
+        within(paletteGroup)
+          .getAllByRole('button')
+          .map((button) => button.textContent),
+      ).toEqual(['Bavella', 'Restonica']);
+
+      const layoutElement = await siteKit.LocaleLayout({
+        params: Promise.resolve({ locale: 'en' }),
+        children: <main>Page</main>,
+      });
+
+      expect(isValidElement<NextLocaleDocumentProps<string>>(layoutElement)).toBe(true);
+
+      if (isValidElement<NextLocaleDocumentProps<string>>(layoutElement)) {
+        const docMarkup = renderToString(<NextLocaleDocument {...layoutElement.props} footer={null} />);
+
+        expect(docMarkup).toContain(
+          '<link rel="stylesheet" href="/palettes/bavella.css" data-site-theme-sheet="palette-bavella"/>',
+        );
+      }
+    });
+
+    it('omits the shipped swatch when a custom palette reuses a shipped palette name without swatches, including across RSC serialization', async () => {
+      const siteKit = createNextSite(makeCore(), {
+        appearance: {
+          layouts: ['maquis', 'scandola'],
+          palettes: [{ name: 'maquis', label: 'Custom Maquis', stylesheet: '/palettes/custom-maquis.css' }, 'calanque'],
+          ownPalette: { maquis: 'maquis', scandola: 'calanque' },
+          stylesheetBase: '/themes/',
+        },
+        mdx: { render: () => <p>Rendered</p> },
+      });
+
+      const headerElement = await siteKit.SiteHeader({ locale: 'en', url: '/docs' });
+
+      if (!isValidElement<NextSiteHeaderProps<string, string, string, string>>(headerElement)) {
+        throw new Error('Expected siteKit.SiteHeader to return a React element');
+      }
+
+      // React Flight strips undefined-valued object keys when reviving props on the client.
+      const revivedSwatches = Object.fromEntries(
+        Object.entries(headerElement.props.swatches ?? {}).filter(([, value]) => value !== undefined),
+      );
+
+      expect(Object.hasOwn(revivedSwatches, 'maquis')).toBe(false);
+      expect(Object.hasOwn(revivedSwatches, 'calanque')).toBe(true);
+
+      hydrateHeader(<NextSiteHeader {...headerElement.props} swatches={revivedSwatches} />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'ui.appearance.trigger' }));
+
+      const paletteGroup = screen.getByRole('group', { name: 'ui.appearance.colors' });
+      const customMaquis = within(paletteGroup).getByRole('button', { name: 'Custom Maquis' });
+      const shippedCalanque = within(paletteGroup).getByRole('button', { name: 'ui.appearance.calanque' });
+
+      expect(customMaquis.querySelector('[data-slot="appearance-swatch"]')).toBeNull();
+      expect(shippedCalanque.querySelector('[data-slot="appearance-swatch"]')).not.toBeNull();
+    });
+
+    it('accepts an https:// stylesheet URL on a custom palette', async () => {
+      const siteKit = createNextSite(makeCore(), {
+        appearance: {
+          ...THEME_APPEARANCE,
+          stylesheetBase: '/themes/',
+          palettes: [
+            ...THEME_APPEARANCE.palettes,
+            { name: 'bavella', label: 'Bavella', stylesheet: 'https://cdn.example.com/bavella.css' },
+          ],
+        },
+        mdx: { render: () => <p>Rendered</p> },
+      });
+
+      const layoutElement = await siteKit.LocaleLayout({
+        params: Promise.resolve({ locale: 'en' }),
+        children: <main>Page</main>,
+      });
+
+      expect(isValidElement<NextLocaleDocumentProps<string>>(layoutElement)).toBe(true);
+
+      if (isValidElement<NextLocaleDocumentProps<string>>(layoutElement)) {
+        const docMarkup = renderToString(<NextLocaleDocument {...layoutElement.props} footer={null} />);
+
+        expect(docMarkup).toContain('https://cdn.example.com/bavella.css');
+      }
+    });
+
+    it.each([
+      [
+        'missing label',
+        { name: 'bavella', stylesheet: '/palettes/bavella.css' },
+        /custom palette "bavella" is missing a `label`.*Add a non-empty `label`/s,
+      ],
+      [
+        'blank label',
+        { name: 'bavella', label: '   ', stylesheet: '/palettes/bavella.css' },
+        /custom palette "bavella" is missing a `label`.*Add a non-empty `label`/s,
+      ],
+      [
+        'missing stylesheet',
+        { name: 'bavella', label: 'Bavella' },
+        /custom palette "bavella" is missing a `stylesheet`.*Add a `stylesheet` URL/s,
+      ],
+      [
+        'blank stylesheet',
+        { name: 'bavella', label: 'Bavella', stylesheet: '  ' },
+        /custom palette "bavella" is missing a `stylesheet`.*Add a `stylesheet` URL/s,
+      ],
+      [
+        'javascript: stylesheet URL',
+        { name: 'bavella', label: 'Bavella', stylesheet: 'javascript:alert(1)' },
+        /invalid `stylesheet`.*root-relative path starting with "\/"/s,
+      ],
+      [
+        'data: stylesheet URL',
+        { name: 'bavella', label: 'Bavella', stylesheet: 'data:text/css,body{color:red}' },
+        /invalid `stylesheet`.*root-relative path starting with "\/"/s,
+      ],
+      [
+        'insecure http: stylesheet URL',
+        { name: 'bavella', label: 'Bavella', stylesheet: 'http://cdn.example.com/bavella.css' },
+        /invalid `stylesheet`.*an "https:\/\/" URL/s,
+      ],
+      [
+        'protocol-relative stylesheet URL',
+        { name: 'bavella', label: 'Bavella', stylesheet: '//evil.example/bavella.css' },
+        /invalid `stylesheet`.*root-relative path starting with "\/"/s,
+      ],
+      [
+        'relative stylesheet URL without leading slash',
+        { name: 'bavella', label: 'Bavella', stylesheet: 'palettes/bavella.css' },
+        /invalid `stylesheet`.*root-relative path starting with "\/"/s,
+      ],
+      [
+        'missing name',
+        { label: 'Bavella', stylesheet: '/palettes/bavella.css' },
+        /is missing a `name`.*Add a non-empty palette name/s,
+      ],
+      [
+        'hostile name',
+        { name: '</script><script>', label: 'Bad', stylesheet: '/palettes/bad.css' },
+        /has an invalid `name`.*Use lowercase letters, digits, hyphens or underscores/s,
+      ],
+      [
+        'incomplete swatches',
+        { name: 'bavella', label: 'Bavella', stylesheet: '/palettes/bavella.css', swatches: { light: '#fff' } },
+        /invalid `swatches`: missing or empty dark, accent, nightAccent, bar/,
+      ],
+    ])('refuses a custom palette with %s and explains how to fix it', (_, invalidPalette, expectedError) => {
+      expect(() => {
+        Reflect.apply(createNextSite, undefined, [
+          makeCore(),
+          {
+            appearance: {
+              ...THEME_APPEARANCE,
+              palettes: [...THEME_APPEARANCE.palettes, invalidPalette],
+            },
+            mdx: { render: () => null },
+          },
+        ]);
+      }).toThrow(expectedError);
+    });
+
+    it('refuses unknown bare palette names, duplicate names, broken ownPalette, and empty label functions', async () => {
+      expect(() => {
+        Reflect.apply(createNextSite, undefined, [
+          makeCore(),
+          {
+            appearance: {
+              ...THEME_APPEARANCE,
+              palettes: [...THEME_APPEARANCE.palettes, 'bavella'],
+            },
+            mdx: { render: () => null },
+          },
+        ]);
+      }).toThrow(/unknown palette "bavella".*pass an object with `name`, `label`, `stylesheet`/);
+
+      expect(() =>
+        createNextSite(makeCore(), {
+          appearance: {
+            ...THEME_APPEARANCE,
+            palettes: [
+              ...THEME_APPEARANCE.palettes,
+              { name: 'maquis', label: 'Duplicate', stylesheet: '/palettes/maquis.css' },
+            ],
+          },
+          mdx: { render: () => null },
+        }),
+      ).toThrow(/duplicate palette "maquis"/);
+
+      expect(() => {
+        Reflect.apply(createNextSite, undefined, [
+          makeCore(),
+          {
+            appearance: {
+              layouts: ['maquis', 'scandola'],
+              palettes: [{ name: 'bavella', label: 'Bavella', stylesheet: '/palettes/bavella.css' }],
+              ownPalette: { maquis: 'bavella', scandola: 'scandola' },
+            },
+            mdx: { render: () => null },
+          },
+        ]);
+      }).toThrow(/appearance\.ownPalette\.scandola refers to "scandola".*Update `ownPalette\.scandola`/);
+
+      const siteKit = createNextSite(makeCore(), {
+        appearance: {
+          ...THEME_APPEARANCE,
+          palettes: [
+            ...THEME_APPEARANCE.palettes,
+            { name: 'empty', label: () => '   ', stylesheet: '/palettes/empty.css' },
+          ],
+        },
+        mdx: { render: () => null },
+      });
+
+      await expect(siteKit.SiteHeader({ locale: 'en', url: '/docs' })).rejects.toThrow(
+        /custom palette "empty" returned an empty `label`/,
+      );
+    });
   });
 });

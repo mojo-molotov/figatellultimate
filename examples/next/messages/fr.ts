@@ -251,6 +251,7 @@ const ui = {
     maquis: 'Maquis',
     calanque: 'Calanque',
     scandola: 'Scandola',
+    bavella: 'Bavella',
   },
   footer: { nav: 'Plan du site', made: 'Fait avec', love: 'amour', backToTop: 'Retour haut de page' },
   pager: { nav: 'Pages précédente et suivante', previous: 'Précédent', next: 'Suivant' },

@@ -22,7 +22,7 @@ import en from '../messages/en.ts';
 import fr from '../messages/fr.ts';
 import { THEME_SWATCHES as SWATCHES } from '@figatellultimate/themes';
 import redirects from '../redirects.json' with { type: 'json' };
-import { site } from '../site.ts';
+import { BAVELLA_PALETTE, site } from '../site.ts';
 import { findBlogFolderByUrl } from '#figatellultimate/blog';
 import { listingFacets } from '@figatellultimate/site/blog';
 
@@ -1364,6 +1364,7 @@ for (const url of ['/', '/en/docs/cli']) {
   check(html.includes('data-slot="appearance-trigger"'), `${url}: no appearance button in the header`);
   check(!html.includes('data-slot="site-theme"'), `${url}: the footer still has the former theme picker`);
   check(html.includes('/themes/'), `${url}: siteAppearanceScript missing the lazy stylesheets' prefix`);
+  check(html.includes('/palettes/bavella.css'), `${url}: siteAppearanceScript missing custom bavella palette`);
 }
 
 const noindex = mountedUrls.filter((item) => !item.indexed);
@@ -2092,6 +2093,16 @@ check(
   '/themes/calanque.css: the former theme still served',
 );
 
+// The example's own custom palette stylesheet lives in `public/palettes/bavella.css` and is gated on its name.
+{
+  const bavellaCss = readFileSync(join(import.meta.dirname, '..', 'public', 'palettes', 'bavella.css'), 'utf8');
+
+  check(
+    /\[data-site-palette=['"]?bavella['"]?\]/.test(bavellaCss),
+    '/palettes/bavella.css: custom palette stylesheet missing or ungated',
+  );
+}
+
 // The picker's swatches are each palette's own colors: its page by day and by night, each one's accent, its navbar by
 // day (its own bar's color, the page's otherwise), as its stylesheet sets them (the maquis palette's, the design
 // system's tokens).
@@ -2122,8 +2133,21 @@ check(
     return normalizeHex(new RegExp(`${name}:\\s*(#[0-9a-f]{3,6})(?:;|\\}|\\s)`, 'i').exec(block)?.[1]);
   };
 
-  for (const [palette, swatch] of Object.entries(SWATCHES)) {
-    const source = palette === 'maquis' ? css('ui/dist/styles.css') : css(`themes/dist/palette-${palette}.css`);
+  const paletteSwatches = {
+    ...SWATCHES,
+    [BAVELLA_PALETTE.name]: BAVELLA_PALETTE.swatches,
+  };
+
+  for (const [palette, swatch] of Object.entries(paletteSwatches)) {
+    const source =
+      palette === 'maquis'
+        ? css('ui/dist/styles.css')
+        : palette === BAVELLA_PALETTE.name
+          ? readFileSync(
+              join(import.meta.dirname, '..', 'public', ...BAVELLA_PALETTE.stylesheet.replace(/^\/+/, '').split('/')),
+              'utf8',
+            )
+          : css(`themes/dist/palette-${palette}.css`);
 
     const gate =
       palette === 'maquis'

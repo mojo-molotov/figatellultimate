@@ -16,12 +16,21 @@ import { HomeJourney } from '../components/content/home-journey';
 import { StylingReference } from '../components/content/styling-reference';
 import { TailwindDemo } from '../components/content/tailwind-demo';
 import { GitHubIcon } from '../components/layout/github-icon';
-import { APPEARANCE, REPOSITORY_URL } from '../site';
+import { APPEARANCE, BAVELLA_PALETTE, REPOSITORY_URL } from '../site';
 import { siteCore } from './routes';
 
 /** Bound React site kit shared by every page and layout route of the example app. */
 export const siteKit = createNextSite(siteCore, {
-  appearance: APPEARANCE,
+  appearance: {
+    ...APPEARANCE,
+    palettes: [
+      ...APPEARANCE.palettes,
+      {
+        ...BAVELLA_PALETTE,
+        label: (t) => t('ui.appearance.bavella'),
+      },
+    ],
+  },
   toc: { maxDepth: 4 },
   backToTop: {
     label: (t) => t('ui.backToTop'),

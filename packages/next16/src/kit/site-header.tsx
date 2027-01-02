@@ -12,7 +12,7 @@ import {
   type NavigationNode,
 } from '@figatellultimate/site';
 import type { SitePalette, SiteTheme } from '@figatellultimate/themes';
-import { Breadcrumb, type NavbarPosition } from '@figatellultimate/ui';
+import { Breadcrumb, type AppearanceSwatch, type NavbarPosition } from '@figatellultimate/ui';
 import { navbarScript, type SiteAppearance } from '@figatellultimate/ui/scripts';
 import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
 import type { ReactNode } from 'react';
@@ -24,6 +24,7 @@ export interface NextSiteHeaderProps<
   K extends string = string,
   KTooShort extends keyof RegisteredTable = keyof RegisteredTable,
   KFound extends keyof RegisteredTable = keyof RegisteredTable,
+  P extends string = SitePalette,
 > {
   readonly locale: string;
   readonly dir?: 'ltr' | 'rtl' | undefined;
@@ -37,11 +38,13 @@ export interface NextSiteHeaderProps<
   readonly links: readonly LocaleLink[];
   /** Serializable map from locale code to native display label. */
   readonly localeNames: Readonly<Record<string, string>>;
-  readonly labels: NextHeaderLabels<Precompiled<KTooShort>, Precompiled<KFound>>;
+  readonly labels: NextHeaderLabels<Precompiled<KTooShort>, Precompiled<KFound>, P>;
   /** Accessible landmark label for `<Breadcrumb>`. */
   readonly breadcrumbLabel: string;
   /** Site appearance definition passed to `<AppearancePicker>`. */
-  readonly appearance: SiteAppearance<SiteTheme, SitePalette>;
+  readonly appearance: SiteAppearance<SiteTheme, P>;
+  /** Optional palette swatch map; replaces shipped `THEME_SWATCHES` when provided. */
+  readonly swatches?: Readonly<Partial<Record<P, AppearanceSwatch>>> | undefined;
   /** Searchable collection names mounted in Pagefind. */
   readonly searchable: readonly string[];
   /** URL segment used for paginated pages (`pageSegment`). */
@@ -99,6 +102,7 @@ export function NextSiteHeader<
   K extends string = string,
   KTooShort extends keyof RegisteredTable = keyof RegisteredTable,
   KFound extends keyof RegisteredTable = keyof RegisteredTable,
+  P extends string = SitePalette,
 >({
   locale,
   dir,
@@ -110,6 +114,7 @@ export function NextSiteHeader<
   labels,
   breadcrumbLabel,
   appearance,
+  swatches,
   searchable,
   segment,
   title,
@@ -124,7 +129,7 @@ export function NextSiteHeader<
   scandolaSearchCovers,
   searchFilter,
   searchInitial,
-}: NextSiteHeaderProps<K, KTooShort, KFound>): ReactNode {
+}: NextSiteHeaderProps<K, KTooShort, KFound, P>): ReactNode {
   return (
     <header>
       <NextHeaderBar
@@ -136,6 +141,7 @@ export function NextSiteHeader<
         localeNames={localeNames}
         labels={labels}
         appearance={appearance}
+        swatches={swatches}
         listing={listing}
         searchable={searchable}
         segment={segment}

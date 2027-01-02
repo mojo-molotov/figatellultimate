@@ -23,13 +23,13 @@ import type { NextErrorContextValue } from './error-page.js';
 import { NextUiProvider } from './ui-provider.js';
 
 /** Props of `NextLocaleDocument`. */
-export interface NextLocaleDocumentProps {
+export interface NextLocaleDocumentProps<P extends string = SitePalette> {
   /** Active locale code for `<html lang>`. */
   readonly locale: string;
   /** Writing direction for `<html dir>`. */
   readonly dir: 'ltr' | 'rtl';
   /** Appearance configuration injected before first paint by `siteAppearanceScript`. */
-  readonly appearance: SiteAppearance<SiteTheme, SitePalette>;
+  readonly appearance: SiteAppearance<SiteTheme, P>;
   /** Accessible label for the keyboard `<SkipLink>`. */
   readonly skipLabel: string;
   /** Optional RSS feed URL emitted as `<link rel="alternate" type="application/rss+xml">`. */
@@ -65,7 +65,7 @@ export interface NextLocaleDocumentProps {
  *   {children}
  * </NextLocaleDocument>
  */
-export function NextLocaleDocument({
+export function NextLocaleDocument<P extends string = SitePalette>({
   locale,
   dir,
   appearance,
@@ -79,13 +79,28 @@ export function NextLocaleDocument({
   bodyEnd,
   error,
   children,
-}: NextLocaleDocumentProps): ReactNode {
+}: NextLocaleDocumentProps<P>): ReactNode {
+  const defaultPalette = appearance.palettes[0];
+
+  const rawDefaultSheet =
+    defaultPalette !== undefined &&
+    appearance.paletteStylesheets !== undefined &&
+    Object.hasOwn(appearance.paletteStylesheets, defaultPalette)
+      ? appearance.paletteStylesheets[defaultPalette]
+      : undefined;
+
+  const defaultPaletteSheet =
+    typeof rawDefaultSheet === 'string' && rawDefaultSheet !== '' ? rawDefaultSheet : undefined;
+
   return (
     <html lang={locale} dir={dir} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: tocScript() }} />
         <script dangerouslySetInnerHTML={{ __html: archiveViewScript() }} />
         <script dangerouslySetInnerHTML={{ __html: filteredListingScript(undefined, POSTS_SELECTION) }} />
+        {defaultPalette === undefined || defaultPaletteSheet === undefined ? null : (
+          <link rel="stylesheet" href={defaultPaletteSheet} data-site-theme-sheet={`palette-${defaultPalette}`} />
+        )}
         {/* nosemgrep: react-dangerouslysetinnerhtml -- the script escapes what it is given (`scripts.test.ts`) */}
         <script dangerouslySetInnerHTML={{ __html: siteAppearanceScript(appearance) }} />
         {feedUrl === undefined ? null : <link rel="alternate" type="application/rss+xml" href={feedUrl} />}
