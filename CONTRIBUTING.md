@@ -43,13 +43,14 @@ git config --add remote.origin.fetch '^refs/heads/reports/*'
 Stop test runners and watchers first. From the repository root, preview the ignored files Git would remove.
 
 ```sh
-git clean -ndX -- allure-results/ allure-report/ coverage/ tooling/.tmp/ 'packages/*/.tmp/' 'packages/*/coverage/'
+git clean -ndX -- allure-results/ allure-report/ coverage/ tooling/.tmp/
+find packages -maxdepth 2 -type d \( -name .tmp -o -name coverage \) -exec git clean -ndX -- {} +
 ```
 
-- `allure-results/` holds raw results and attachments from CI or runs with `ALLURE=1`. `allure-report/` holds the rendered report. Keep either if you still need that run. The command leaves `history.jsonl` in place.
-- Root and package `coverage/` folders hold generated coverage data. Tests under `tooling/` and individual packages create temporary projects in their own `.tmp/` folders. Interrupted runs can leave those projects behind.
+- `allure-results/` holds raw results and attachments from CI or runs with `ALLURE=1`. `allure-report/` holds the rendered report. Keep either if you still need that run. The first command leaves `history.jsonl` in place.
+- Root `coverage/` holds generated coverage data from workspace scripts (a direct Vitest coverage run inside a package can also create `packages/<name>/coverage/`). Tests under `tooling/` and individual packages create temporary projects in their own `.tmp/` folders. Interrupted runs can leave those projects behind.
 
-Inspect the contents of each listed directory. To remove the listed files, repeat the command with `-fdX` in place of `-ndX`. Omit any path you want to keep.
+Inspect the contents of each listed directory. To remove the listed files, repeat each command with `-fdX` in place of `-ndX`. Omit any path you want to keep. Avoid passing wildcard pathspecs such as `'packages/*/.tmp/'` directly to `git clean -X`, because Git expands them across sibling ignored directories like `node_modules/` and `dist/`.
 
 **Check the root `.tmp/` separately.** It can hold the only copies of task notes and backups (`todo-notes/`, `todo-copies/`), review records, audit evidence and unfinished work. Inspect hidden files too. Copy anything you still need outside the repository and verify the copies. Git cannot restore ignored files. Only when everything left is disposable, preview with `git clean -ndX -- .tmp/` and remove it with `git clean -fdX -- .tmp/`.
 
