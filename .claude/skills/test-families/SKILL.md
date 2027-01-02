@@ -100,7 +100,7 @@ Open **Tags** in any report, including one built with `pnpm allure`. Each test a
 
 Add a tag when someone filtering across packages or within a large suite would want that subset. Reuse an area where it fits, for example `search` for the CLI's indexing tests. Use `accessibility` for keyboard, focus, assistive technology or reduced motion, `watch` for rebuilds on file changes, `seo` for indexing and metadata, `docs` for documentation checks and `codeql` for the rule results. Reserve `security` for the selection below.
 
-Put the annotation at the end of the individual test title, after any severity. Allure reads the title passed to `it`, including `it.each`, and strips the annotations from the displayed name. A `describe` title stays in the suite path.
+Put `@allure.label.tag:*` at the end of the individual `it` title, after any severity (`tooling/__tests__/agent-file-rules.test.ts`). Allure strips the annotations from the displayed name while `describe` titles stay in the suite path.
 
 ```ts
 it('returns focus to the trigger when the menu closes @allure.label.severity:critical @allure.label.tag:accessibility', async () => {

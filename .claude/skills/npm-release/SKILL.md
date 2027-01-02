@@ -58,14 +58,10 @@ Then pick the path: **monorepo → changesets** (the de facto standard; `referen
 
 ## Step 2: Package hygiene (per public package)
 
-Check, and fix with the user's agreement:
+Standard manifest invariants (`exports`/`publishConfig.exports` condition ordering, `type: "module"`, `sideEffects`, `files`, `engines`, `repository`, `workspace:*` deps) are checked by `tooling/__tests__/workspace.test.ts` and `tooling/__tests__/agent-file-rules.test.ts`; README parity is checked by `tooling/__tests__/readmes.test.ts` (see `.claude/skills/docs-writing/references/readme-writing.md`). Check, and fix with the user's agreement:
 
-- `name`, `version`, `description`, `license`, `repository` (with `directory` in a monorepo), `homepage`, `bugs`, `keywords`, `engines`.
-- `exports` as the single source of entry points (with `types` conditions first in each entry), `type: "module"` for ESM, `sideEffects` when true.
-- `files` (an allowlist, usually `["dist"]`). npm always adds `package.json`, `README*`, `LICENSE*` from the package's own folder. In a monorepo, **pnpm** copies the workspace root's LICENSE into a package that has none; **npm and Yarn don't**, so a root-only LICENSE ships in no tarball there, which breaks the MIT/Apache requirement to include the notice. Check the packed tarball rather than assuming.
-- A README per package: what it does, install, one example. It is the npm page. Its shape and checks are in `.claude/skills/docs-writing/references/readme-writing.md` (Step 4).
-- Workspace-only conditions (e.g. a `source` export condition) must be replaced at pack time (`publishConfig.exports` with pnpm) or removed.
-- No dependency on a private workspace package (pnpm refuses: `ERR_PNPM_PRIVATE_WORKSPACE_DEPENDENCY`); bundle it or publish it.
+- `description`, `homepage`, `bugs`, `keywords`, and no dependency on a private workspace package (pnpm refuses with `ERR_PNPM_PRIVATE_WORKSPACE_DEPENDENCY`).
+- In a monorepo, **pnpm** copies the workspace root's LICENSE into a package that has none; **npm and Yarn don't**, so check the packed tarball rather than assuming.
 
 Read `pnpm package:report` first, on built packages: what changed since the version on npm, and the changesets that announce too little (`.claude/rules/public-contracts.md`).
 
