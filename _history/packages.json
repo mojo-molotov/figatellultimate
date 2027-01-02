@@ -1,0 +1,17 @@
+{
+  "family": "packages",
+  "title": "Packages against npm",
+  "frequency": "push",
+  "published": "2027-01-02T18:25:18.235Z",
+  "counts": {
+    "passed": 18
+  },
+  "commit": {
+    "sha": "51de6f1",
+    "url": "https://github.com/mojo-molotov/figatellultimate/commit/51de6f12975529f4bb323214b4dcd7f419b4243e"
+  },
+  "run": {
+    "number": "60",
+    "url": "https://github.com/mojo-molotov/figatellultimate/actions/runs/53338828403"
+  }
+}
