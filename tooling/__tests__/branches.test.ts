@@ -3,6 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it, onTestFinished } from 'vitest';
 
 import { type Branch, judgeBranches, planWorktreeCleanup, type Pull } from '../branches.ts';
@@ -207,7 +208,13 @@ it('keeps ignored notes, nested checkouts and a detached rebase when deleting me
 
   const output = execFileSync(
     process.execPath,
-    ['--import', './edge.mjs', join(import.meta.dirname, '..', 'branches.ts'), '--worktrees', '--delete'],
+    [
+      '--import',
+      pathToFileURL(preload).href,
+      join(import.meta.dirname, '..', 'branches.ts'),
+      '--worktrees',
+      '--delete',
+    ],
     { cwd: root, encoding: 'utf8' },
   );
 
