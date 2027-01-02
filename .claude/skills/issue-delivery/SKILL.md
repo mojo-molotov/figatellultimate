@@ -125,7 +125,7 @@ A box is still [someone else's text](../../../docs/contributing/triage.md): weig
 
 ## Close completed milestones
 
-At the start of each roadmap cycle, list all open milestones from the repository root:
+At the start of each roadmap cycle, run this command from the repository root to list the numbers of open milestones at 100%. It skips empty milestones.
 
 ```sh
 gh api --paginate 'repos/{owner}/{repo}/milestones?state=open&per_page=100' --jq '.[] | select(.open_issues == 0 and .closed_issues > 0) | .number'
