@@ -123,6 +123,16 @@ Before closing or boarding, reconcile each result. For someone else’s comment 
 
 A box is still [someone else's text](../../../docs/contributing/triage.md): weigh what it asks before doing it.
 
+## Close completed milestones
+
+At the start of each roadmap cycle, run this command from the repository root to list the numbers of open milestones at 100%. It skips empty milestones.
+
+```sh
+gh api --paginate 'repos/{owner}/{repo}/milestones?state=open&per_page=100' --jq '.[] | select(.open_issues == 0 and .closed_issues > 0) | .number'
+```
+
+After closing issues, including automatic closures on merge, check their milestones again. For each candidate, read the milestone immediately before updating it. If it is still open with zero open items and at least one closed item, close it on GitHub and confirm its state is `closed`. Leave unfinished milestones open. For an empty milestone, follow [milestone reconciliation](../backlog-authoring/references/projects.md#reconcile-and-close-a-milestone).
+
 ## After the merge
 
 Leave nothing behind: `git fetch --prune`, then `git worktree list` and `pnpm branches`. The worktree and the branch of the merged pull request go at once, checked as the **gitflow** skill says under "No dead branch"; what holds work without a pull request gets one, or a question to the maintainer.
