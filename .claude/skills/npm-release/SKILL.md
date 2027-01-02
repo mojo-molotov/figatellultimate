@@ -18,14 +18,15 @@ Facts in this skill are dated **December 2026**. The npm registry changes its ru
 
 In this repository, this path comes first, and the steps below say how to do each part. Read `.github/workflows/release.yml` before answering anything about a release: it decides what can happen.
 
-1. Merge the Dependabot pull requests (Step 3), then do the comment and README pass (Step 4).
-2. A package at `0.0.0` was never given a version. The user chooses the first one, and a changeset for every public package carries it: the workflow refuses to publish `0.0.0`.
-3. Run `release.yml` in mode `release`: while changesets wait, it opens the version pull request and nothing else. The user reviews and merges it.
-4. Run it in mode `rehearse`: it packs the packages, installs each one alone, then builds a new site from them and stops on any line nobody has reviewed ([what to do then](../../../docs/operations/releases.md#acceptance-testing-before-publication)), on Linux and Windows, Node 24 and 26. It publishes nothing.
-5. For a package npm does not know yet, the user makes the first publish themselves, then attaches its trusted publisher: workflow `release.yml`, environment `npm`, direct publish allowed (Step 8).
-6. Run it in mode `release` again: it publishes to npm, once the user has approved the `npm` environment on GitHub. It reads the packages back from npm, then posts a short announcement in [Discussions](https://github.com/mojo-molotov/figatellultimate/discussions/categories/announcements), written from the changesets by `tooling/release/announce.mts`.
+1. **Pre-release audit decision**: decide whether a `repo-audit` is needed (**none**, **partial**, or **full**) using [Pre-release audit decision](../../../docs/operations/releases.md#pre-release-audit-decision) and record the outcome (skip reason or audited sides and commit SHA; keep `.tmp/audit/<YYYY-MM-DD>.md` in the local summary). Always a maintainer decision, never a CI agent job.
+2. Merge the Dependabot pull requests (Step 3), then do the comment and README pass (Step 4).
+3. A package at `0.0.0` was never given a version. The user chooses the first one, and a changeset for every public package carries it: the workflow refuses to publish `0.0.0`.
+4. Run `release.yml` in mode `release`: while changesets wait, it opens the version pull request and nothing else. The user reviews and merges it.
+5. Run it in mode `rehearse`: it packs the packages, installs each one alone, then builds a new site from them and stops on any line nobody has reviewed ([what to do then](../../../docs/operations/releases.md#acceptance-testing-before-publication)), on Linux and Windows, Node 24 and 26. It publishes nothing.
+6. For a package npm does not know yet, the user makes the first publish themselves, then attaches its trusted publisher: workflow `release.yml`, environment `npm`, direct publish allowed (Step 8).
+7. Run it in mode `release` again: it publishes to npm, once the user has approved the `npm` environment on GitHub. It reads the packages back from npm, then posts a short announcement in [Discussions](https://github.com/mojo-molotov/figatellultimate/discussions/categories/announcements), written from the changesets by `tooling/release/announce.mts`.
 
-Steps 3 and 6 are the user's to start, or to ask for by name. Asked only to "publish" or to "ship it", report where the repository stands on this path, what blocks the next step and who can do it, and propose the rehearsal.
+Steps 4 and 7 are the user's to start, or to ask for by name. Asked only to "publish" or to "ship it", report where the repository stands on this path, what blocks the next step and who can do it, and propose the rehearsal.
 
 The announcement thanks external contributors once each from [credit trailers](../gitflow/references/commits.md#contributor-credit) since the previous package release tag, including changes outside packages. It omits bots and the repository owner. A package changelog uses its own changeset text, so put the thanks in a separate paragraph without issue or pull request numbers. Only the first paragraph of a change appears in the announcement.
 
@@ -135,13 +136,13 @@ Read `references/npm-setup.md` and turn it into a checklist for the user, one co
 
 ## Step 9: Release day and after
 
-Before: the Dependabot pull requests of Step 3 merged; the comment and README pass of Step 4 done and committed; `pnpm check`-equivalent green on the release commit; tarball verification green; `changeset status` shows the expected bumps; the user has done Step 8.
+Before: [Pre-release audit decision](../../../docs/operations/releases.md#pre-release-audit-decision) recorded; Step 3 Dependabot PRs merged; Step 4 comments/READMEs committed; `pnpm check` and tarball verification green; `changeset status` expected; Step 8 done.
 
 After the publish job:
 
 - `npm view <pkg>@<version> dist.attestations --json` (or the npmjs.com page) shows provenance for each package; `npm audit signatures` in a fresh consumer passes.
 - Install from the real registry into a clean directory and run the same smoke import as Step 5.
-- The announcement is posted, and reads well: on the release commit, `node tooling/release/announce.mts` prints it again without posting. A dull one means dull changesets: edit the post, and write the next ones for users. For a first publish made by hand (path, point 5), run it with `--post` once the user agrees.
+- The announcement is posted, and reads well: on the release commit, `node tooling/release/announce.mts` prints it again without posting. A dull one means dull changesets: edit the post, and write the next ones for users. For a first publish made by hand (path, point 6), run it with `--post` once the user agrees.
 - Git tags and GitHub releases exist for each package; dormant checks that depended on "first release" (e.g. breaking-change gates keyed on `0.0.0`) are now active: tell the user.
 
 ## When something goes wrong
