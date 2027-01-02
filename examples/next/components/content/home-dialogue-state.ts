@@ -89,8 +89,7 @@ export const DIALOGUE_PANELS: readonly DialoguePanelSpec[] = [
   {
     id: 'pietra',
     sprite: 'pietra',
-    accent: '#fbbf24',
-    accentInk: '#1c1917',
+    accent: '#c77d1a',
     frame: STROLLERS.pietra.frame,
     portraitHeight: 1.13,
     portraitRatio: 0.69,
