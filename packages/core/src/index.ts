@@ -27,6 +27,7 @@ export { DEFAULT_EXTENSIONS } from './paths/parse/context.js';
 export { grammarShape } from './paths/parse/shape.js';
 export { analyze, hasErrors, type Analysis, type AnalyzeInput, type SourceInput } from './paths/analyze.js';
 export { assemble, type Assembly, type AssembleInput, type Entry } from './content/assemble.js';
+export { withoutCode } from './content/code.js';
 export { deadLinks, siteAddressesOf, type DeadLinksInput, type SiteAddresses } from './content/links.js';
 export { localImageReferences, type ImageReference, type ImageSource } from './content/images.js';
 export { readingOf, WORDS_PER_MINUTE, type Reading } from './content/reading.js';

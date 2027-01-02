@@ -17,7 +17,8 @@
  *       line with relative links, which only a reader of its v2.1 resolves; on the example's file of 20 links it saves
  *       672 bytes of 4,122, and 14 once compressed.
  *     - `llms-full.txt` is not in the proposal: an extra many tools read, kept apart so that `llms.txt` stays exactly
- *       its format. Each page follows a rule and its source, its own H1 kept.
+ *       its format. Each page follows a rule and its source, its own H1 kept, and colliding handwritten footnote
+ *       identifiers across pages are scoped per page so notes never cross-link when parsed as one document.
  *     - A page's Markdown is written by the MDX tool's adapter (`@figatellultimate/content-collections/llms`, which
  *       parses MDX): these helpers have no dependency.
  *     - A term's page (a tag's, when its taxonomy exposes them) has no Markdown of its own: it is written here, its
@@ -30,6 +31,7 @@
  *     - The output follows the spec's grammar whatever the texts hold (a property).
  *     - A Markdown URL leads back to its page (a round trip).
  */
+import { scopePageFootnotes } from './llms-footnotes.js';
 import { absoluteOn, oneLine, text } from './shared.js';
 import type { MetadataFields, MountedUrl, Site } from './types.js';
 
@@ -524,11 +526,12 @@ export function llmsTxtOf(input: LlmsInput): string {
 export function llmsFullOf(input: LlmsFullInput): string {
   const absolute = absoluteOn(input.site);
   const summary = input.summary === undefined ? '' : oneLine(input.summary);
+  const bodies = scopePageFootnotes(input.pages.map((page) => page.markdown.trimEnd()));
 
   return [
     heading(input.title),
     '',
     ...(summary === '' ? [] : [`> ${summary}`, '']),
-    ...input.pages.flatMap((page) => ['---', '', `Source: ${absolute(page.url)}`, '', page.markdown.trimEnd(), '']),
+    ...input.pages.flatMap((page, index) => ['---', '', `Source: ${absolute(page.url)}`, '', bodies[index] ?? '', '']),
   ].join('\n');
 }

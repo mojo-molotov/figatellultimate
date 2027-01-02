@@ -210,6 +210,86 @@ describe('llmsFullOf', () => {
       ].join('\n'),
     );
   });
+
+  it('scopes colliding footnotes per page while leaving code, escapes, comments, URLs and shared citations untouched', () => {
+    const output = llmsFullOf({
+      title: 'figatellultimate',
+      pages: [
+        {
+          url: '/a.md',
+          markdown: [
+            'Note[^Map] and `[^map]` and \\[^map] and [x](https://x.com/[^map]) and ![alt [^map]](https://x.com/a.png).',
+            '<!-- [^map] -->',
+            '```md',
+            '[^map]',
+            '[^map]: Fenced.',
+            '```',
+            '    [^map]: Indented code.',
+            '    Still indented [^map].',
+            '',
+            'Shared[^citation-a].',
+            '',
+            '[^map]: Map of A.',
+            '',
+            '    Second paragraph citing [^map].',
+            '[^p2-map]: Already on page one.',
+            '[^citation-a]: Atlas',
+          ].join('\n'),
+        },
+        {
+          url: '/b.md',
+          markdown: ['Note[^map] and shared[^citation-a].', '', '[^map]: Map of B.', '[^citation-a]: Atlas'].join('\n'),
+        },
+        {
+          url: '/c.md',
+          markdown: 'Literal undefined [^map] stays literal.\n',
+        },
+      ],
+      site,
+    });
+
+    const [, pageA = '', pageB = '', pageC = ''] = output.split('\n---\n');
+
+    expect(pageA).toContain(
+      'Note[^p1-map] and `[^map]` and \\[^map] and [x](https://x.com/[^map]) and ![alt [^map]](https://x.com/a.png).',
+    );
+    expect(pageA).toContain('<!-- [^map] -->');
+    expect(pageA).toContain('```md\n[^map]\n[^map]: Fenced.\n```');
+    expect(pageA).toContain('    [^map]: Indented code.\n    Still indented [^map].');
+    expect(pageA).toContain('[^p1-map]: Map of A.\n\n    Second paragraph citing [^p1-map].');
+    expect(pageA).toContain('[^p2-map]: Already on page one.');
+    expect(pageA).toContain('Shared[^citation-a].');
+    expect(pageA).toContain('[^citation-a]: Atlas');
+
+    // Page B avoids colliding with page A's pre-existing [^p2-map] and keeps shared bibliography citations.
+    expect(pageB).toContain('Note[^p2-2-map] and shared[^citation-a].');
+    expect(pageB).toContain('[^p2-2-map]: Map of B.');
+    expect(pageB).toContain('[^citation-a]: Atlas');
+
+    // Page C has no definition for [^map], so its literal text is untouched and cannot bind to page A or B.
+    expect(pageC).toContain('Literal undefined [^map] stays literal.');
+  });
+
+  it('leaves non-colliding footnotes untouched and disambiguates differing citation-* definitions', () => {
+    const output = llmsFullOf({
+      title: 'figatellultimate',
+      pages: [
+        {
+          url: '/a.md',
+          markdown: 'Unique[^solo] and custom[^citation-a].\n\n[^solo]: Solo.\n[^citation-a]: Handwritten.\n',
+        },
+        { url: '/b.md', markdown: 'Source[^citation-a].\n\n[^citation-a]: Atlas\n' },
+      ],
+      site,
+    });
+
+    expect(output).toContain('Unique[^solo]');
+    expect(output).toContain('[^solo]: Solo.');
+    expect(output).toContain('custom[^p1-citation-a].');
+    expect(output).toContain('[^p1-citation-a]: Handwritten.');
+    expect(output).toContain('Source[^p2-citation-a].');
+    expect(output).toContain('[^p2-citation-a]: Atlas');
+  });
 });
 
 describe('isLlmsExposed and exposedPagesOf', () => {
