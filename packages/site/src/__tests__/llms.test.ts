@@ -354,6 +354,57 @@ describe('llmsFullOf', () => {
     expect(noDefA).toContain('Paragraph line\n    [^a]: Not a def.');
     expect(noDefB).toContain('See [^p2-a].\n\n[^p2-a]: Note B.');
   });
+
+  it('preserves inline image destinations/titles and rewrites footnotes in [Label]: prose lines', () => {
+    const output = llmsFullOf({
+      title: 'figatellultimate',
+      pages: [
+        {
+          url: '/a.md',
+          markdown: [
+            '![alt [^a]](https://x.com/[^a].png "title [^a]") and ![](https://x.com/[^a].png).',
+            '[![nested [^a]](https://x.com/[^a].png)](https://x.com/[^a])',
+            '[Note]: This explains [^a].',
+            'Paragraph line',
+            '[Note]: [^a]',
+            '',
+            '[ref]: https://example.com/[^a] "ref [^a]"',
+            '[^a]: Note A.',
+          ].join('\n'),
+        },
+        {
+          url: '/b.md',
+          markdown: 'See [^a].\n\n[^a]: Note B.\n',
+        },
+      ],
+      site,
+    });
+
+    const [, pageA = '', pageB = ''] = output.split('\n---\n');
+
+    expect(pageA).toContain('![alt [^a]](https://x.com/[^a].png "title [^a]") and ![](https://x.com/[^a].png).');
+    expect(pageA).toContain('[![nested [^a]](https://x.com/[^a].png)](https://x.com/[^a])');
+    expect(pageA).toContain('[Note]: This explains [^p1-a].');
+    expect(pageA).toContain('Paragraph line\n[Note]: [^p1-a]');
+    expect(pageA).toContain('[ref]: https://example.com/[^a] "ref [^a]"');
+    expect(pageA).toContain('[^p1-a]: Note A.');
+    expect(pageB).toContain('See [^p2-a].\n\n[^p2-a]: Note B.');
+
+    // A prose [Note]: line mentioning an undefined [^a] still prevents Page 2 from keeping bare [^a].
+    const crossPage = llmsFullOf({
+      title: 'figatellultimate',
+      pages: [
+        { url: '/a.md', markdown: '[Note]: Literal [^a] without definition.\n' },
+        { url: '/b.md', markdown: 'See [^a].\n\n[^a]: Note B.\n' },
+      ],
+      site,
+    });
+
+    const [, crossA = '', crossB = ''] = crossPage.split('\n---\n');
+
+    expect(crossA).toContain('[Note]: Literal [^a] without definition.');
+    expect(crossB).toContain('See [^p2-a].\n\n[^p2-a]: Note B.');
+  });
 });
 
 describe('isLlmsExposed and exposedPagesOf', () => {

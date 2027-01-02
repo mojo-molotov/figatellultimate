@@ -47,7 +47,11 @@ const QUOTE_STEP = /^ {0,3}> ?/;
 const TOP_DEF_LINE = /^(?<indent> {0,3})\[\^(?<label>(?:\\\]|[^\s[\]\0])+)\]:/;
 const NESTED_DEF_LINE = /^(?<indent> {4,7})\[\^(?<label>(?:\\\]|[^\s[\]\0])+)\]:/;
 const LIST_LINE = /^ {0,3}(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)/;
-const REF_LINK_DEF = /^ {0,3}\[(?!\^)(?:\\[\s\S]|[^[\]\\])+\]:/;
+const HEADING_LINE = /^ {0,3}#{1,6}(?:[ \t]|$)/;
+
+const REF_LINK_DEF =
+  /^ {0,3}\[(?!\^)(?:\\[^\r\n]|[^[\]\\])+\]:[ \t]*(?:<[^<>\r\n]*>|[^\s<>]+)(?:[ \t]+(?:"(?:\\[^\r\n]|[^"\r\n\\])*"|'(?:\\[^\r\n]|[^'\r\n\\])*'|\((?:\\[^\r\n]|[^()\r\n\\])*\)))?[ \t]*\r?$/;
+
 const FOOTNOTE_REF = /\[\^((?:\\\]|[^\s[\]\0])+)\]/g;
 const HTML_COMMENT = /<!--[\s\S]*?-->/g;
 const AUTOLINK = /<[a-zA-Z][a-zA-Z\d+.-]*:[^\s<>]+>/g;
@@ -110,6 +114,7 @@ function maskNonProse(markdown: string): MaskedPage {
 
   const continuationLines = new Set<number>();
   let afterBlank = true;
+  let canStartRefDef = true;
   let inContinuation = false;
   let inIndentedCode = false;
   let inNestedIndentedCode = false;
@@ -120,6 +125,7 @@ function maskNonProse(markdown: string): MaskedPage {
 
     if (rest.trim() === '') {
       afterBlank = true;
+      canStartRefDef = true;
       continue;
     }
 
@@ -135,6 +141,7 @@ function maskNonProse(markdown: string): MaskedPage {
       }
 
       afterBlank = false;
+      canStartRefDef = false;
       continue;
     }
 
@@ -148,13 +155,21 @@ function maskNonProse(markdown: string): MaskedPage {
       }
 
       afterBlank = false;
+      canStartRefDef = false;
       continue;
     }
 
     inIndentedCode = false;
 
-    if (TOP_DEF_LINE.test(rest) || LIST_LINE.test(rest)) inContinuation = true;
-    else if (REF_LINK_DEF.test(rest)) lines[index] = maskInert(line);
+    if (TOP_DEF_LINE.test(rest) || LIST_LINE.test(rest)) {
+      inContinuation = true;
+      canStartRefDef = false;
+    } else if (canStartRefDef && REF_LINK_DEF.test(rest)) {
+      lines[index] = maskInert(line);
+      canStartRefDef = true;
+    } else {
+      canStartRefDef = HEADING_LINE.test(rest);
+    }
 
     afterBlank = false;
   }
@@ -163,7 +178,7 @@ function maskNonProse(markdown: string): MaskedPage {
     .join('\n')
     .replaceAll(HTML_COMMENT, maskInert)
     .replaceAll(AUTOLINK, maskInert)
-    .replaceAll(IMAGE_ALT, maskInert)
+    .replaceAll(IMAGE_ALT, (match) => `${maskInert(match.slice(0, -1))}]`)
     .replaceAll(LINK_DESTINATION, (match) => `]${maskInert(match.slice(1))}`);
 
   return { masked, continuationLines };
