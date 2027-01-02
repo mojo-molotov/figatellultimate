@@ -16,7 +16,7 @@ import { HomeJourney } from '../components/content/home-journey';
 import { StylingReference } from '../components/content/styling-reference';
 import { TailwindDemo } from '../components/content/tailwind-demo';
 import { GitHubIcon } from '../components/layout/github-icon';
-import { APPEARANCE, REPOSITORY_URL } from '../site';
+import { APPEARANCE, BAVELLA_PALETTE, REPOSITORY_URL } from '../site';
 import { siteCore } from './routes';
 
 /** Bound React site kit shared by every page and layout route of the example app. */
@@ -26,16 +26,8 @@ export const siteKit = createNextSite(siteCore, {
     palettes: [
       ...APPEARANCE.palettes,
       {
-        name: 'bavella',
+        ...BAVELLA_PALETTE,
         label: (t) => t('ui.appearance.bavella'),
-        swatches: {
-          light: '#f4f7f2',
-          dark: '#101913',
-          accent: '#1b6637',
-          nightAccent: '#72d694',
-          bar: '#f4f7f2',
-        },
-        stylesheet: '/palettes/bavella.css',
       },
     ],
   },

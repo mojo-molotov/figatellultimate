@@ -83,7 +83,7 @@ export interface NextHeaderBarProps<
   /** Site appearance definition passed to `<AppearancePicker>`. */
   readonly appearance: SiteAppearance<SiteTheme, P>;
   /** Optional swatch overrides or custom palette swatches merged with shipped `THEME_SWATCHES`. */
-  readonly swatches?: Readonly<Partial<Record<P, AppearanceSwatch>>> | undefined;
+  readonly swatches?: Readonly<Partial<Record<P, AppearanceSwatch | undefined>>> | undefined;
   /** Paginated listing descriptors per locale so the locale switcher follows `/page/N`. */
   readonly listing?: ListingLocales | undefined;
   /** Searchable collection names mounted in Pagefind. */
@@ -154,7 +154,7 @@ export function NextHeaderBar<
   const links = usePagedLocaleLinks(serverLinks, { locale, listing, segment });
   const { theme, setTheme } = useTheme();
 
-  const resolvedSwatches: Readonly<Partial<Record<string, AppearanceSwatch>>> =
+  const resolvedSwatches: Readonly<Partial<Record<string, AppearanceSwatch | undefined>>> =
     swatches === undefined ? THEME_SWATCHES : { ...THEME_SWATCHES, ...swatches };
 
   return (

@@ -157,12 +157,44 @@ describe('required messages', () => {
       mdx: { render: () => null },
     });
 
-    // @ts-expect-error -- ownPalette must point to a declared palette name, not an omitted shipped palette.
     createNextSite(customOnlyCore, {
       appearance: {
         layouts: ['maquis', 'scandola'],
         palettes: [{ name: 'bavella', label: 'Bavella', stylesheet: '/palettes/bavella.css' }],
+        // @ts-expect-error -- ownPalette must point to a declared palette name, not an omitted shipped palette.
         ownPalette: { maquis: 'bavella', scandola: 'scandola' },
+      },
+      mdx: { render: () => null },
+    });
+
+    createNextSite(core, {
+      appearance: {
+        layouts: ['maquis', 'scandola'],
+        palettes: [
+          { name: 'bavella', label: (tr) => tr('ui.appearance.trigger'), stylesheet: '/palettes/bavella.css' },
+        ],
+        // @ts-expect-error -- ownPalette rejects undeclared shipped palettes even when the translator has full siteUiMessageSchema.
+        ownPalette: { maquis: 'bavella', scandola: 'scandola' },
+      },
+      mdx: { render: () => null },
+    });
+
+    createNextSite(core, {
+      appearance: {
+        layouts: ['maquis', 'scandola'],
+        palettes: ['maquis', { name: 'bavella', label: 'Bavella', stylesheet: '/palettes/bavella.css' }],
+        // @ts-expect-error -- ownPalette rejects shipped palettes omitted from a mixed palettes array.
+        ownPalette: { maquis: 'maquis', scandola: 'scandola' },
+      },
+      mdx: { render: () => null },
+    });
+
+    // @ts-expect-error -- including a shipped palette requires its ui.appearance.<name> message key.
+    createNextSite(customOnlyCore, {
+      appearance: {
+        layouts: ['maquis', 'scandola'],
+        palettes: ['maquis', { name: 'bavella', label: 'Bavella', stylesheet: '/palettes/bavella.css' }],
+        ownPalette: { maquis: 'maquis', scandola: 'bavella' },
       },
       mdx: { render: () => null },
     });

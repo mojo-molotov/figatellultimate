@@ -144,6 +144,65 @@ describe('siteAppearanceScript', () => {
     expect(sheets()).toEqual([['/palettes/bavella.css', 'render']]);
   });
 
+  it('skips dead sheet machinery for a custom palette at index 0, empty stylesheet entries, and prototype keys', () => {
+    const firstOnly = siteAppearanceScript({
+      layouts: ['maquis'],
+      palettes: ['olive', 'maquis'],
+      ownPalette: { maquis: 'olive' },
+      paletteStylesheets: { olive: '/palettes/olive.css' },
+    });
+
+    expect(firstOnly).toContain('function a(){}');
+    expect(firstOnly).not.toContain('/palettes/olive.css');
+
+    const emptyOnly = siteAppearanceScript({
+      layouts: ['maquis'],
+      palettes: ['maquis', 'bavella'],
+      ownPalette: { maquis: 'maquis' },
+      paletteStylesheets: { bavella: '' },
+    });
+
+    expect(emptyOnly).toContain('function a(){}');
+    localStorage.setItem(SITE_PALETTE_STORAGE_KEY, 'bavella');
+    run(emptyOnly);
+    expect([root.dataset['sitePalette'], sheets()]).toEqual(['bavella', []]);
+
+    delete root.dataset['siteTheme'];
+    delete root.dataset['sitePalette'];
+
+    // With stylesheetBase, an empty-string custom override falls back to the base prefix.
+    run(
+      siteAppearanceScript({
+        layouts: ['maquis'],
+        palettes: ['maquis', 'bavella'],
+        ownPalette: { maquis: 'maquis' },
+        stylesheetBase: '/themes/',
+        paletteStylesheets: { bavella: '' },
+      }),
+    );
+    expect(sheets()).toEqual([['/themes/palette-bavella.css', 'render']]);
+
+    for (const link of document.head.querySelectorAll('link[data-site-theme-sheet]')) link.remove();
+
+    delete root.dataset['siteTheme'];
+    delete root.dataset['sitePalette'];
+
+    // Prototype keys on paletteStylesheets (such as `toString`) are never read as custom stylesheet URLs.
+    const emptyMap: Readonly<Record<string, string>> = {};
+
+    const protoOnly = siteAppearanceScript<string, string>({
+      layouts: ['maquis'],
+      palettes: ['maquis', 'toString'],
+      ownPalette: { maquis: 'maquis' },
+      paletteStylesheets: emptyMap,
+    });
+
+    expect(protoOnly).toContain('function a(){}');
+    localStorage.setItem(SITE_PALETTE_STORAGE_KEY, 'toString');
+    run(protoOnly);
+    expect([root.dataset['sitePalette'], sheets()]).toEqual(['toString', []]);
+  });
+
   it.each([
     ['appearance', siteAppearanceScript(APPEARANCE)],
     ['brightness', themeScript],

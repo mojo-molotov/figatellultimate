@@ -48,7 +48,7 @@ export interface NextSiteAppearance<
 /** Normalized appearance state produced by `resolveSiteAppearance` for `NextLocaleDocument` and `NextSiteHeader`. */
 export interface ResolvedSiteAppearance<T> {
   readonly appearance: SiteAppearance<SiteTheme, string>;
-  readonly swatches: Readonly<Partial<Record<string, AppearanceSwatch>>>;
+  readonly swatches: Readonly<Record<string, AppearanceSwatch | undefined>>;
   readonly paletteLabels: (
     t: T,
     translateShipped: (palette: SitePalette) => string,
@@ -82,7 +82,7 @@ function isSafeStylesheetUrl(value: string): boolean {
   try {
     const parsed = new URL(value);
 
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    return parsed.protocol === 'https:';
   } catch {
     return false;
   }
@@ -140,8 +140,11 @@ function validateSwatches(name: string, swatches: unknown): AppearanceSwatch {
  * @throws {Error} When a custom palette lacks a valid `name`, `label`, or `stylesheet`, duplicates a palette name,
  *   declares invalid `swatches`, or leaves `ownPalette` pointing to an undeclared palette.
  */
-export function resolveSiteAppearance<Shipped extends SitePalette, Custom extends string, T>(
-  input: NextSiteAppearance<Shipped, Custom, T>,
+export function resolveSiteAppearance<T>(
+  input: Pick<NextSiteAppearance<SitePalette, string, T>, 'layouts' | 'stylesheetBase' | 'moved' | 'storageKeys'> & {
+    readonly palettes: readonly (SitePalette | CustomPalette<string, T>)[];
+    readonly ownPalette: Readonly<Record<SiteTheme, string>>;
+  },
 ): ResolvedSiteAppearance<T> {
   if (input.layouts.length === 0) {
     throw new Error(
@@ -160,7 +163,7 @@ export function resolveSiteAppearance<Shipped extends SitePalette, Custom extend
   const paletteNames: string[] = [];
   const seen = new Set<string>();
   const paletteStylesheets: Record<string, string> = {};
-  const swatches: Record<string, AppearanceSwatch> = {};
+  const swatches: Record<string, AppearanceSwatch | undefined> = {};
 
   const labelResolvers: readonly (
     | { readonly kind: 'shipped'; readonly name: SitePalette }
@@ -244,6 +247,7 @@ export function resolveSiteAppearance<Shipped extends SitePalette, Custom extend
     const rawSwatches: unknown = Reflect.get(entry, 'swatches');
 
     if (rawSwatches !== undefined) swatches[rawName] = validateSwatches(rawName, rawSwatches);
+    else if (isShippedPalette(rawName)) swatches[rawName] = undefined;
 
     const resolveLabel: string | ((t: T) => unknown) =
       typeof rawLabel === 'function'

@@ -147,7 +147,7 @@ export interface AppearancePickerProps<L extends string, P extends string> exten
    * one shows its name alone. The design system knows no palette's colors, so the app gives them, as its palettes set
    * them.
    */
-  readonly swatches?: Readonly<Partial<Record<P, AppearanceSwatch>>> | undefined;
+  readonly swatches?: Readonly<Partial<Record<P, AppearanceSwatch | undefined>>> | undefined;
   /** How a layout is applied, e.g. `siteThemeTransition` of `@figatellultimate/visual-effects` (a blur); default at once. */
   readonly transition?: ((apply: () => void) => void) | undefined;
   /**
@@ -327,10 +327,18 @@ export function AppearancePicker<L extends string, P extends string>({
     const layoutHref =
       next.layout === layouts[0] || stylesheetBase === undefined ? undefined : `${stylesheetBase}${next.layout}.css`;
 
+    const rawCustomPaletteHref =
+      paletteStylesheets !== undefined && Object.hasOwn(paletteStylesheets, next.palette)
+        ? paletteStylesheets[next.palette]
+        : undefined;
+
+    const customPaletteHref =
+      typeof rawCustomPaletteHref === 'string' && rawCustomPaletteHref !== '' ? rawCustomPaletteHref : undefined;
+
     const paletteHref =
       next.palette === palettes[0]
         ? undefined
-        : (paletteStylesheets?.[next.palette] ??
+        : (customPaletteHref ??
           (stylesheetBase === undefined ? undefined : `${stylesheetBase}palette-${next.palette}.css`));
 
     return [
@@ -646,8 +654,11 @@ export function AppearancePicker<L extends string, P extends string>({
             {group(
               labels.colors,
               'palette',
-              palettes.map((candidate) =>
-                option(
+              palettes.map((candidate) => {
+                const paletteSwatch =
+                  swatches !== undefined && Object.hasOwn(swatches, candidate) ? swatches[candidate] : undefined;
+
+                return option(
                   candidate,
                   names.palettes[candidate],
                   candidate === palette,
@@ -658,10 +669,10 @@ export function AppearancePicker<L extends string, P extends string>({
                     ahead: () => {
                       if (layout !== undefined) prefetch({ layout, palette: candidate });
                     },
-                    figure: swatches?.[candidate] === undefined ? undefined : swatch(swatches[candidate]),
+                    figure: paletteSwatch === undefined ? undefined : swatch(paletteSwatch),
                   },
-                ),
-              ),
+                );
+              }),
               paletteOptions,
             )}
           </div>

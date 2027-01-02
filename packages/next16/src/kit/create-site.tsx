@@ -162,6 +162,20 @@ type SiteBaseStaticLabelKey = Exclude<
 type SiteRequiredLabelKey<Shipped extends SitePalette = never> =
   SiteBaseStaticLabelKey | `ui.appearance.${Shipped}` | 'ui.image.open';
 
+/** Extracts the shipped palette literals present in `appearance.palettes`. */
+type ShippedPaletteOf<Entry> = Extract<Entry, SitePalette>;
+
+/** Extracts the custom palette names present in `appearance.palettes`. */
+type CustomPaletteNameOf<Entry> = Entry extends { readonly name: infer Name extends string } ? Name : never;
+
+/** Appearance option accepted by `createNextSite`, preserving exact shipped and custom palette inference. */
+type CreateNextSiteAppearance<T, Palettes extends readonly (SitePalette | CustomPalette<string, NoInfer<T>>)[]> = Omit<
+  NextSiteAppearance<NoInfer<ShippedPaletteOf<Palettes[number]>>, NoInfer<CustomPaletteNameOf<Palettes[number]>>, T>,
+  'palettes'
+> & {
+  readonly palettes: Palettes;
+};
+
 /** UI options of `createNextSite`. */
 export interface CreateNextSiteOptions<
   L extends string,
@@ -367,42 +381,22 @@ export function createNextSite<
   Compiler extends SearchCompiledLoader<Precompiled<KTooShort>, Precompiled<KFound>>,
   KTooShort extends keyof RegisteredTable = keyof RegisteredTable,
   KFound extends keyof RegisteredTable = keyof RegisteredTable,
-  const Custom extends string = never,
+  const Palettes extends readonly (SitePalette | CustomPalette<string, NoInfer<T>>)[] = readonly (
+    SitePalette | CustomPalette<string, NoInfer<T>>
+  )[],
 >(
   core: NextSiteCore<L, Base, C, K, Found, T, Compiler>,
-  options: CreateNextSiteOptions<L, T, never, Custom> & RequiredMessages<T, SiteRequiredLabelKey>,
-): NextSiteKit<L, Base, C, K, Found, T, Compiler>;
-export function createNextSite<
-  L extends string,
-  Base extends string,
-  C extends string,
-  K extends string,
-  Found extends NextSiteLookupResult<L, C>,
-  T extends SiteTranslator<K>,
-  Compiler extends SearchCompiledLoader<Precompiled<KTooShort>, Precompiled<KFound>>,
-  KTooShort extends keyof RegisteredTable = keyof RegisteredTable,
-  KFound extends keyof RegisteredTable = keyof RegisteredTable,
-  const Shipped extends SitePalette = SitePalette,
-  const Custom extends string = never,
->(
-  core: NextSiteCore<L, Base, C, K, Found, T, Compiler>,
-  options: CreateNextSiteOptions<L, T, Shipped, Custom> & RequiredMessages<T, SiteRequiredLabelKey<NoInfer<Shipped>>>,
-): NextSiteKit<L, Base, C, K, Found, T, Compiler>;
-export function createNextSite<
-  L extends string,
-  Base extends string,
-  C extends string,
-  K extends string,
-  Found extends NextSiteLookupResult<L, C>,
-  T extends SiteTranslator<K>,
-  Compiler extends SearchCompiledLoader<Precompiled<KTooShort>, Precompiled<KFound>>,
-  KTooShort extends keyof RegisteredTable = keyof RegisteredTable,
-  KFound extends keyof RegisteredTable = keyof RegisteredTable,
-  Shipped extends SitePalette = SitePalette,
-  Custom extends string = string,
->(
-  core: NextSiteCore<L, Base, C, K, Found, T, Compiler>,
-  options: CreateNextSiteOptions<L, T, Shipped, Custom> & RequiredMessages<T, SiteRequiredLabelKey<Shipped>>,
+  options: Omit<
+    CreateNextSiteOptions<
+      L,
+      T,
+      NoInfer<ShippedPaletteOf<Palettes[number]>>,
+      NoInfer<CustomPaletteNameOf<Palettes[number]>>
+    >,
+    'appearance'
+  > & {
+    readonly appearance: CreateNextSiteAppearance<T, Palettes>;
+  } & RequiredMessages<T, SiteRequiredLabelKey<NoInfer<ShippedPaletteOf<Palettes[number]>>>>,
 ): NextSiteKit<L, Base, C, K, Found, T, Compiler> {
   const { site, locales, urls, addresses, navigationOf, i18n, llms, hasAgents, isEntry } = core;
   const { appearance: rawAppearance, mdx, toc, search, header, footer, head, backToTop } = options;

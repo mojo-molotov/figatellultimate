@@ -24,13 +24,15 @@ describe('lazyStylesheetsOf and isBrightness', () => {
     expect(
       lazyStylesheetsOf({ layouts: ['maquis', 'scandola'], palettes: ['maquis', 'calanque', 'scandola'] }),
     ).toEqual(['scandola', 'palette-calanque', 'palette-scandola']);
+    const customSheets: Readonly<Record<string, string>> = { bavella: '/palettes/bavella.css', empty: '' };
+
     expect(
-      lazyStylesheetsOf({
+      lazyStylesheetsOf<string, string>({
         layouts: ['maquis', 'scandola'],
-        palettes: ['maquis', 'calanque', 'bavella'],
-        paletteStylesheets: { bavella: '/palettes/bavella.css' },
+        palettes: ['maquis', 'calanque', 'bavella', 'empty', 'toString'],
+        paletteStylesheets: customSheets,
       }),
-    ).toEqual(['scandola', 'palette-calanque']);
+    ).toEqual(['scandola', 'palette-calanque', 'palette-empty', 'palette-toString']);
     expect(lazyStylesheetsOf({ layouts: ['maquis'], palettes: ['maquis'] })).toEqual([]);
   });
 
