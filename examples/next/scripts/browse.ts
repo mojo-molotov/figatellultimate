@@ -1406,14 +1406,27 @@ scenario('Appearance', 'Custom palette keyboard selection and pre-paint reload',
     () => getComputedStyle(document.documentElement).getPropertyValue('--fig-bg').trim() === '#f4f7f2',
   );
 
-  const reloaded = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+  let delayedSheet = false;
 
-  await reloaded.addInitScript(() => {
-    localStorage.setItem('figatellultimate-site-palette', 'bavella');
+  await custom.route('**/palettes/bavella.css', async (route) => {
+    delayedSheet = true;
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    await route.continue();
   });
-  await reloaded.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
+  await custom.addInitScript(() => {
+    requestAnimationFrame(() => {
+      Reflect.set(
+        window,
+        '__firstPaintBg',
+        getComputedStyle(document.documentElement).getPropertyValue('--fig-bg').trim(),
+      );
+    });
+  });
+  await custom.reload({ waitUntil: 'networkidle' });
+  await custom.waitForFunction(() => Reflect.get(window, '__firstPaintBg') !== undefined);
+  const firstPaintBg: unknown = await custom.evaluate(() => Reflect.get(window, '__firstPaintBg'));
 
-  const prePaint = await reloaded.evaluate(() => {
+  const prePaint = await custom.evaluate(() => {
     const link = document.head.querySelector<HTMLLinkElement>('link[data-site-theme-sheet="palette-bavella"]');
 
     return {
@@ -1425,15 +1438,16 @@ scenario('Appearance', 'Custom palette keyboard selection and pre-paint reload',
   });
 
   check(
-    prePaint.palette === 'bavella' &&
+    delayedSheet &&
+      prePaint.palette === 'bavella' &&
       prePaint.href === '/palettes/bavella.css' &&
       prePaint.blocking === 'render' &&
+      firstPaintBg === '#f4f7f2' &&
       prePaint.bg === '#f4f7f2',
-    `custom palette bavella did not apply before first paint on reload: ${JSON.stringify(prePaint)}`,
+    `custom palette bavella did not apply before first paint on reload: ${JSON.stringify({ delayedSheet, firstPaintBg, prePaint })}`,
   );
 
   await custom.close();
-  await reloaded.close();
 });
 
 // A search result's line, too long for one line, breaks between its trail and its date, the date never leaving its

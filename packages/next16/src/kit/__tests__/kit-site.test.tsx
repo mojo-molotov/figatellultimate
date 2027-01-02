@@ -838,7 +838,7 @@ describe('@figatellultimate/next16/kit: site', () => {
     const enableLocalStylesheets = () => {
       const api: unknown = Reflect.get(window, 'happyDOM');
 
-      if (!isHappyDom(api)) return () => undefined;
+      if (!isHappyDom(api)) throw new Error('Expected happy-dom environment with window.happyDOM.settings');
 
       const { settings } = api;
       const previousLoading = settings.enableCSSFileLoading;
@@ -929,8 +929,7 @@ describe('@figatellultimate/next16/kit: site', () => {
           expect(document.documentElement.dataset['sitePalette']).toBe('bavella');
         });
         expect(localStorage.getItem(SITE_PALETTE_STORAGE_KEY)).toBe('bavella');
-
-        if (typeof css !== 'function') expect(css.requested()).toContain('/palettes/bavella.css');
+        expect(css.requested()).toContain('/palettes/bavella.css');
 
         // Simulate a reload: unmount the previous page, clear DOM state and run the pre-paint inline script.
         cleanup();
@@ -962,7 +961,7 @@ describe('@figatellultimate/next16/kit: site', () => {
         expect(prePaintLink?.getAttribute('href')).toBe('/palettes/bavella.css');
         expect(prePaintLink?.getAttribute('blocking')).toBe('render');
       } finally {
-        if (typeof css !== 'function') css.restore();
+        css.restore();
       }
     });
 
@@ -1019,6 +1018,55 @@ describe('@figatellultimate/next16/kit: site', () => {
       }
     });
 
+    it('omits the shipped swatch when a custom palette reuses a shipped palette name without swatches', async () => {
+      const siteKit = createNextSite(makeCore(), {
+        appearance: {
+          layouts: ['maquis', 'scandola'],
+          palettes: [{ name: 'maquis', label: 'Custom Maquis', stylesheet: '/palettes/custom-maquis.css' }, 'calanque'],
+          ownPalette: { maquis: 'maquis', scandola: 'calanque' },
+          stylesheetBase: '/themes/',
+        },
+        mdx: { render: () => <p>Rendered</p> },
+      });
+
+      hydrateHeader(await siteKit.SiteHeader({ locale: 'en', url: '/docs' }));
+      fireEvent.click(screen.getByRole('button', { name: 'ui.appearance.trigger' }));
+
+      const paletteGroup = screen.getByRole('group', { name: 'ui.appearance.colors' });
+      const customMaquis = within(paletteGroup).getByRole('button', { name: 'Custom Maquis' });
+      const shippedCalanque = within(paletteGroup).getByRole('button', { name: 'ui.appearance.calanque' });
+
+      expect(customMaquis.querySelector('[data-slot="appearance-swatch"]')).toBeNull();
+      expect(shippedCalanque.querySelector('[data-slot="appearance-swatch"]')).not.toBeNull();
+    });
+
+    it('accepts an https:// stylesheet URL on a custom palette', async () => {
+      const siteKit = createNextSite(makeCore(), {
+        appearance: {
+          ...THEME_APPEARANCE,
+          stylesheetBase: '/themes/',
+          palettes: [
+            ...THEME_APPEARANCE.palettes,
+            { name: 'bavella', label: 'Bavella', stylesheet: 'https://cdn.example.com/bavella.css' },
+          ],
+        },
+        mdx: { render: () => <p>Rendered</p> },
+      });
+
+      const layoutElement = await siteKit.LocaleLayout({
+        params: Promise.resolve({ locale: 'en' }),
+        children: <main>Page</main>,
+      });
+
+      expect(isValidElement<NextLocaleDocumentProps<string>>(layoutElement)).toBe(true);
+
+      if (isValidElement<NextLocaleDocumentProps<string>>(layoutElement)) {
+        const docMarkup = renderToString(<NextLocaleDocument {...layoutElement.props} footer={null} />);
+
+        expect(docMarkup).toContain('https://cdn.example.com/bavella.css');
+      }
+    });
+
     it.each([
       [
         'missing label',
@@ -1049,6 +1097,11 @@ describe('@figatellultimate/next16/kit: site', () => {
         'data: stylesheet URL',
         { name: 'bavella', label: 'Bavella', stylesheet: 'data:text/css,body{color:red}' },
         /invalid `stylesheet`.*root-relative path starting with "\/"/s,
+      ],
+      [
+        'insecure http: stylesheet URL',
+        { name: 'bavella', label: 'Bavella', stylesheet: 'http://cdn.example.com/bavella.css' },
+        /invalid `stylesheet`.*an "https:\/\/" URL/s,
       ],
       [
         'protocol-relative stylesheet URL',

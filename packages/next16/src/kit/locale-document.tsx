@@ -82,8 +82,15 @@ export function NextLocaleDocument<P extends string = SitePalette>({
 }: NextLocaleDocumentProps<P>): ReactNode {
   const defaultPalette = appearance.palettes[0];
 
+  const rawDefaultSheet =
+    defaultPalette !== undefined &&
+    appearance.paletteStylesheets !== undefined &&
+    Object.hasOwn(appearance.paletteStylesheets, defaultPalette)
+      ? appearance.paletteStylesheets[defaultPalette]
+      : undefined;
+
   const defaultPaletteSheet =
-    defaultPalette === undefined ? undefined : appearance.paletteStylesheets?.[defaultPalette];
+    typeof rawDefaultSheet === 'string' && rawDefaultSheet !== '' ? rawDefaultSheet : undefined;
 
   return (
     <html lang={locale} dir={dir} suppressHydrationWarning>

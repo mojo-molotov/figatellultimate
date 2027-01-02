@@ -22,7 +22,7 @@ import en from '../messages/en.ts';
 import fr from '../messages/fr.ts';
 import { THEME_SWATCHES as SWATCHES } from '@figatellultimate/themes';
 import redirects from '../redirects.json' with { type: 'json' };
-import { site } from '../site.ts';
+import { BAVELLA_PALETTE, site } from '../site.ts';
 import { findBlogFolderByUrl } from '#figatellultimate/blog';
 import { listingFacets } from '@figatellultimate/site/blog';
 
@@ -2133,8 +2133,21 @@ check(
     return normalizeHex(new RegExp(`${name}:\\s*(#[0-9a-f]{3,6})(?:;|\\}|\\s)`, 'i').exec(block)?.[1]);
   };
 
-  for (const [palette, swatch] of Object.entries(SWATCHES)) {
-    const source = palette === 'maquis' ? css('ui/dist/styles.css') : css(`themes/dist/palette-${palette}.css`);
+  const paletteSwatches = {
+    ...SWATCHES,
+    [BAVELLA_PALETTE.name]: BAVELLA_PALETTE.swatches,
+  };
+
+  for (const [palette, swatch] of Object.entries(paletteSwatches)) {
+    const source =
+      palette === 'maquis'
+        ? css('ui/dist/styles.css')
+        : palette === BAVELLA_PALETTE.name
+          ? readFileSync(
+              join(import.meta.dirname, '..', 'public', ...BAVELLA_PALETTE.stylesheet.replace(/^\/+/, '').split('/')),
+              'utf8',
+            )
+          : css(`themes/dist/palette-${palette}.css`);
 
     const gate =
       palette === 'maquis'

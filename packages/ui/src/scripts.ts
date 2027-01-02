@@ -136,6 +136,18 @@ export interface SiteAppearance<L extends string, P extends string> {
   readonly storageKeys?: { readonly layout?: string | undefined; readonly palette?: string | undefined } | undefined;
 }
 
+/** Reads a non-empty own stylesheet URL for `palette` from `paletteStylesheets`, ignoring prototype properties. */
+function customPaletteSheet<P extends string>(
+  paletteStylesheets: Readonly<Partial<Record<P, string>>> | undefined,
+  palette: P,
+): string | undefined {
+  if (paletteStylesheets === undefined || !Object.hasOwn(paletteStylesheets, palette)) return undefined;
+
+  const href = paletteStylesheets[palette];
+
+  return typeof href === 'string' && href !== '' ? href : undefined;
+}
+
 /**
  * The inline script that applies the remembered appearance before the first paint, so that the page never flashes the
  * default one: the layout and the palette on `<html>`, and their lazy stylesheets loaded render-blocking. A palette
@@ -167,12 +179,10 @@ export function siteAppearanceScript<L extends string, P extends string>(appeara
 
   const customSheets: Record<string, string> = {};
 
-  if (paletteStylesheets !== undefined) {
-    for (const palette of palettes) {
-      const href = paletteStylesheets[palette];
+  for (const palette of palettes.slice(1)) {
+    const href = customPaletteSheet(paletteStylesheets, palette);
 
-      if (href !== undefined) customSheets[palette] = href;
-    }
+    if (href !== undefined) customSheets[palette] = href;
   }
 
   const hasCustomSheets = Object.keys(customSheets).length > 0;
@@ -225,7 +235,7 @@ export function lazyStylesheetsOf<L extends string, P extends string>(
     ...appearance.layouts.slice(1),
     ...appearance.palettes
       .slice(1)
-      .filter((palette) => appearance.paletteStylesheets?.[palette] === undefined)
+      .filter((palette) => customPaletteSheet(appearance.paletteStylesheets, palette) === undefined)
       .map((palette) => `palette-${palette}`),
   ]);
 }
