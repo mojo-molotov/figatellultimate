@@ -2,6 +2,7 @@
 
 from typing import TYPE_CHECKING, Final, Self, final
 
+from ocarina.custom_errors.test_framework.comparison import ComparisonError
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from pages.site_page import SitePage
@@ -50,8 +51,8 @@ class ReaderPage(SitePage):
         before, after, overflow = self._driver.submit(enlarge)
         if after != before * 2:
             msg = f"{self._path}: the text did not grow ({before} to {after} pixels)"
-            raise AssertionError(msg)
+            raise ComparisonError(msg, expected=f"{before * 2}px", actual=f"{after}px")
         if overflow > 0:
             msg = f"{self._path}: scrolls sideways by {overflow} pixels with a larger text"
-            raise AssertionError(msg)
+            raise ComparisonError(msg, expected="0px", actual=f"{overflow}px")
         return self

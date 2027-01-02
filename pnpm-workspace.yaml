@@ -13,3 +13,6 @@ allowBuilds:
   '@parcel/watcher': false
   '@swc/core': false
   isolated-vm: true
+
+minimumReleaseAgeExclude:
+  - '@ocarina/dashboard@0.4.2'

@@ -21,6 +21,7 @@ from ocarina.infra.playwright.create_drivers_pool import create_playwright_drive
 from ocarina.opinionated.cli.playwright.cli_store_singleton import PlaywrightCliStoreSingleton
 from ocarina.opinionated.cli.playwright.create_cli_store import create_playwright_auto_cli_store
 from ocarina.opinionated.infra.run_id import create_run_id
+from ocarina.opinionated.infra.suite_commit import get_suite_commit
 from ocarina.opinionated.launcher.bootstrap import bootstrap, run_plugins
 from ocarina.opinionated.loggers.print_logger import PrintLogger
 from ocarina.opinionated.plugins.reports.dashboard import generate_dashboard
@@ -37,6 +38,8 @@ if TYPE_CHECKING:
     from ocarina.custom_types.oc_test_layers import TestCycleResults
 
 _EXAMPLE = Path(__file__).resolve().parents[2]
+_REPO_ROOT = _EXAMPLE.parents[1]
+_THEME = _REPO_ROOT / "tooling" / "assets" / "ocarina-theme.json"
 _START_TIMEOUT_S = 30
 _RESULTS = REPORT_DIR / "results"
 _MANIFESTS = REPORT_DIR / "runs"
@@ -121,6 +124,8 @@ def main() -> None:
                 workers=cli("workers"),
                 headless=cli("headless"),
                 wait_timeout=cli("wait_timeout"),
+                commit=get_suite_commit(),
+                app_version=os.environ.get("APP_VERSION"),
             ),
             events=EVENTS.events,
             output_dir=_MANIFESTS,
@@ -131,7 +136,7 @@ def main() -> None:
             generate_dashboard(
                 manifests_dir=_MANIFESTS,
                 output_dir=REPORT_DIR / "dashboard",
-                options=("--keep", "3"),
+                options=("--keep", "3", "--theme", str(_THEME)),
                 logger=PrintLogger(),
             )
 
