@@ -27,8 +27,8 @@ For the project architecture, visit the [dependency graphs](https://mojo-molotov
 
 ### End-to-end and acceptance
 
-- [Example app](https://mojo-molotov.github.io/figatellultimate/example/)
-- [Example app, Ocarina](https://mojo-molotov.github.io/figatellultimate/ocarina/)
+- [Example app (acceptance)](https://mojo-molotov.github.io/figatellultimate/example/)
+- [Example app (end-to-end)](https://mojo-molotov.github.io/figatellultimate/ocarina/)
 - [Scaffolding](https://mojo-molotov.github.io/figatellultimate/scaffolding/)
 
 ### Performance

@@ -153,7 +153,7 @@ jobs:
         uses: ./.github/actions/reports-publish
         with:
           family: example
-          title: Example app
+          title: Example app (acceptance)
           frequency: weekly
           markdown: example-report/report.md
           counts: example-report/results.json
@@ -171,7 +171,7 @@ jobs:
         uses: ./.github/actions/reports-publish
         with:
           family: ocarina
-          title: Example app, Ocarina
+          title: Example app (end-to-end)
           frequency: weekly
           ocarina: ocarina-run
           keep: '3'

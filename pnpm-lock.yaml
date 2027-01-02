@@ -191,8 +191,8 @@ importers:
         specifier: 3.0.0
         version: 3.0.0(@japa/assert@4.2.0(@japa/runner@5.4.0))(@japa/runner@5.4.0)
       '@ocarina/dashboard':
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 0.4.2
+        version: 0.4.2
       '@stylistic/eslint-plugin':
         specifier: 6.1.1
         version: 6.1.1(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))
@@ -1953,9 +1953,9 @@ packages:
   '@nodable/entities@3.1.0':
     resolution: {integrity: sha512-LsS/DjHr+uDM647Gru/cA8+J3a3HfhttwCKLyuoyN7yXTFCxKBtSgMQBvrW9yNPa2/zDRUNuGPaH5QUFoa4arQ==}
 
-  '@ocarina/dashboard@0.1.0':
-    resolution: {integrity: sha512-85Jszr+LvBSSzHuRF1qIWq1qDYp7F3xSj4d102ILmQq7elsuWf5L8tsbKfpL6TaWTEEA3MOXn8PYfAF+P3dCNg==}
-    engines: {node: '>=24'}
+  '@ocarina/dashboard@0.4.2':
+    resolution: {integrity: sha512-deUcNzbwj/mPQ96ZfYmR986E7Lq5p5VoOtmWnAOaN9/DYwa4qZhrLDKCjwoOnG2pmXrLPd1GZhWRfqp5AjFmvA==}
+    engines: {node: '>=26'}
     hasBin: true
 
   '@oxc-parser/binding-android-arm-eabi@0.162.0':
@@ -8435,7 +8435,7 @@ snapshots:
 
   '@nodable/entities@3.1.0': {}
 
-  '@ocarina/dashboard@0.1.0': {}
+  '@ocarina/dashboard@0.4.2': {}
 
   '@oxc-parser/binding-android-arm-eabi@0.162.0':
     optional: true

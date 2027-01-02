@@ -13,7 +13,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "ocarina", specifier = "==1.2.1" },
+    { name = "ocarina", specifier = "==1.4.0" },
     { name = "playwright", specifier = "==1.66.0" },
 ]
 
@@ -140,14 +140,14 @@ wheels = [
 
 [[package]]
 name = "ocarina"
-version = "1.2.1"
+version = "1.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "python-docx" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/27/d8/a7ac7cfd6a0959d8e627a0e3bec136ef145e6a10fbfd1489fba47015af22/ocarina-1.2.1.tar.gz", hash = "sha256:d6b3c5938ca9e9d6e78d30c71e0547b76b7eea361afd76de763f933b305fa906", size = 578101, upload-time = "2026-12-29T15:42:40.128Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/62/e8/f5ce15b5dfa61d0afb844266f197a9c88d556d56aa5df51abb9022ca81a2/ocarina-1.4.0.tar.gz", hash = "sha256:9926d31edfe9120a60b3464fb8061a6070f223e31cc54e97abd1a9cd0fc37389", size = 590012, upload-time = "2027-01-01T04:58:21.677Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f1/a9/1af424020401238ffd7328d69606915779de3fc121c0b0c9e9032942e50f/ocarina-1.2.1-py3-none-any.whl", hash = "sha256:565f113fae8ac3288cb8baef79ce108174e2a60ace46f522aced9abe26cedbad", size = 143157, upload-time = "2026-12-29T15:42:38.907Z" },
+    { url = "https://files.pythonhosted.org/packages/8c/fa/0499d5fc5557b998bfb2c4e7cd5adcf20a7b24a137e964326d8bdbd20bf8/ocarina-1.4.0-py3-none-any.whl", hash = "sha256:f1393e00a1ef67c500817c440d37b12aa34bb84d413574d69e2ac83b501c18f7", size = 145944, upload-time = "2027-01-01T04:58:20.559Z" },
 ]
 
 [[package]]
